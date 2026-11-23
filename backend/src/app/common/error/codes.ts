@@ -1,0 +1,58 @@
+export const HTTP_ERROR_CODES: Record<string, string> = {
+    'AE-400': 'Bad request',
+    'AE-401': 'Unauthorized request',
+    'AE-403': 'Forbidden request',
+    'AE-404': 'Not found',
+    'AE-405': 'Method not allowed',
+    'AE-409': 'Conflict',
+    'AE-422': 'Unprocessable entity',
+    'AE-429': 'Too many requests',
+    'AE-500': 'Internal server error',
+    'AE-502': 'Bad gateway',
+    'AE-503': 'Service unavailable',
+};
+
+export const APP_ERROR_CODES: Record<string, string> = {
+    // Authentication
+    'AE-1001': 'Invalid credentials',
+    'AE-1002': 'Token expired',
+    'AE-1003': 'Token invalid',
+    'AE-1004': 'Account locked',
+    'AE-1005': 'Account deactivated',
+    'AE-1006': 'OTP expired',
+    'AE-1007': 'OTP invalid',
+    'AE-1008': 'OTP max attempts',
+
+    // Authorization
+    'AE-2001': 'Insufficient permissions',
+    'AE-2002': 'Queue access denied',
+    'AE-2003': 'Case ownership violation',
+
+    // Business Logic - Case
+    'AE-3001': 'Invalid case status transition',
+    'AE-3002': 'Case already assigned',
+    'AE-3003': 'Case not assigned',
+    'AE-3004': 'Resolution notes required',
+    'AE-3005': 'Case is closed',
+    'AE-3006': 'Escalation reason required',
+
+    // Business Logic - SLA
+    'AE-3101': 'SLA config not found',
+    'AE-3102': 'Cannot pause regulatory SLA',
+    'AE-3103': 'SLA already paused',
+
+    // External Services
+    'AE-4001': 'Synoriq API error',
+    'AE-4002': 'AI service error',
+    'AE-4003': 'SMS service error',
+    'AE-4004': 'Email service error',
+
+    // Database
+    'AE-5001': 'Database error',
+    'AE-5002': 'Redis error',
+};
+
+export const ERROR_CODES: Record<string, string> = {
+    ...HTTP_ERROR_CODES,
+    ...APP_ERROR_CODES,
+};

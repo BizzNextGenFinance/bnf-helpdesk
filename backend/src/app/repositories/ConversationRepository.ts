@@ -1,0 +1,152 @@
+import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
+import {
+    Conversation,
+    ConversationAttributes,
+    ConversationCreationAttributes,
+    ChannelType,
+    User,
+    Case,
+    Message,
+} from '../models';
+
+export class ConversationRepository extends BaseRepository<
+    Conversation,
+    ConversationAttributes,
+    ConversationCreationAttributes
+> {
+    constructor() {
+        super(Conversation);
+    }
+
+    async findBySessionId(
+        sessionId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<Conversation | null> {
+        return this.findOne({ sessionId } as never, options);
+    }
+
+    async findByCaseId(
+        caseId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<Conversation | null> {
+        return this.findOne({ caseId } as never, options);
+    }
+
+    async findByCustomerMobile(
+        mobile: string,
+        options?: BaseRepositoryOptions
+    ): Promise<Conversation[]> {
+        return this.findMany({ customerMobile: mobile } as never, options);
+    }
+
+    async findActive(options?: BaseRepositoryOptions): Promise<Conversation[]> {
+        return this.findMany({ isActive: true } as never, options);
+    }
+
+    async findActiveByHandler(
+        userId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<Conversation[]> {
+        return this.findMany({ handledBy: userId, isActive: true } as never, options);
+    }
+
+    async findOrCreateBySession(
+        sessionId: string,
+        channel: ChannelType,
+        customerMobile: string,
+        options?: BaseRepositoryOptions
+    ): Promise<Conversation> {
+        const existing = await this.findBySessionId(sessionId, options);
+        if (existing) return existing;
+
+        return this.create(
+            {
+                sessionId,
+                channel,
+                customerMobile,
+                isActive: true,
+                isAiHandling: true,
+            } as ConversationCreationAttributes,
+            options
+        );
+    }
+
+    async markAuthenticated(
+        conversationId: string,
+        customerId: string,
+        customerName: string,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await this.update(
+            conversationId,
+            {
+                customerId,
+                customerName,
+                isAuthenticated: true,
+                authenticatedAt: new Date(),
+            } as never,
+            options
+        );
+    }
+
+    async markHandoverToAgent(
+        conversationId: string,
+        agentId: string,
+        reason: string,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await this.update(
+            conversationId,
+            {
+                isAiHandling: false,
+                aiHandoverAt: new Date(),
+                handoverReason: reason,
+                handledBy: agentId,
+            } as never,
+            options
+        );
+    }
+
+    async markEnded(conversationId: string, options?: BaseRepositoryOptions): Promise<void> {
+        await this.update(
+            conversationId,
+            {
+                isActive: false,
+                endedAt: new Date(),
+            } as never,
+            options
+        );
+    }
+
+    async linkToCase(
+        conversationId: string,
+        caseId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await this.update(conversationId, { caseId } as never, options);
+    }
+
+    async updateLastMessageAt(
+        conversationId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await this.update(conversationId, { lastMessageAt: new Date() } as never, options);
+    }
+
+    async findWithMessages(conversationId: string): Promise<Conversation | null> {
+        return Conversation.findByPk(conversationId, {
+            include: [
+                { model: Case, as: 'case' },
+                { model: User, as: 'handler', attributes: { exclude: ['passwordHash'] } },
+                {
+                    model: Message,
+                    as: 'messages',
+                    limit: 50,
+                    order: [['createdAt', 'DESC']],
+                },
+            ],
+        });
+    }
+}
+
+export const conversationRepository = new ConversationRepository();

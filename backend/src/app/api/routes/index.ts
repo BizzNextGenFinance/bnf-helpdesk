@@ -1,0 +1,20 @@
+import { Router, Request, Response } from 'express';
+import { env } from '../../common/config';
+import healthRoutes from './health.route';
+
+const router = Router();
+
+router.use(healthRoutes);
+
+router.get(`/api/${env.apiVersion}`, (req: Request, res: Response) => {
+    res.json({
+        success: true,
+        data: {
+            message: 'BNF Helpdesk API',
+            version: env.apiVersion,
+            documentation: `/api/${env.apiVersion}/docs`,
+        },
+    });
+});
+
+export default router;

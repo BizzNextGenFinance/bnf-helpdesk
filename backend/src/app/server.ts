@@ -1,0 +1,101 @@
+import express, { Express } from 'express';
+import helmet from 'helmet';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
+
+import { env } from './common/config';
+import logger from './common/logger';
+import { connectDatabase, disconnectDatabase } from './connections/database';
+import { connectRedis, disconnectRedis } from './connections/redis';
+import { corsMiddleware, requestLogger, errorHandler, notFoundHandler } from './api/middlewares';
+import routes from './api/routes';
+
+const createApp = (): Express => {
+    const app = express();
+
+    app.set('trust proxy', 1);
+    app.use(helmet());
+    app.use(corsMiddleware);
+    app.use(compression());
+    app.use(express.json({ limit: '10mb' }));
+    app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+    app.use(requestLogger);
+
+    const limiter = rateLimit({
+        windowMs: env.rateLimit.windowMs,
+        max: env.rateLimit.maxRequests,
+        standardHeaders: true,
+        legacyHeaders: false,
+        message: {
+            success: false,
+            error: 'Too many requests. Please try again later.',
+            code: 'AE-429',
+        },
+        skip: (req) => ['/health', '/live', '/ready'].includes(req.path),
+    });
+    app.use(limiter);
+
+    app.use(routes);
+    app.use(notFoundHandler);
+    app.use(errorHandler);
+
+    return app;
+};
+
+const startServer = async (): Promise<void> => {
+    try {
+        await connectDatabase();
+        logger.info('Database connected');
+
+        await connectRedis();
+        logger.info('Redis connected');
+
+        const app = createApp();
+
+        const server = app.listen(env.port, () => {
+            logger.info(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
+            logger.info(`Health check: http://localhost:${env.port}/health`);
+            logger.info(`API: http://localhost:${env.port}/api/${env.apiVersion}`);
+        });
+
+        const gracefulShutdown = async (signal: string): Promise<void> => {
+            logger.info(`${signal} received. Starting graceful shutdown...`);
+
+            server.close(async () => {
+                logger.info('HTTP server closed');
+
+                try {
+                    await disconnectDatabase();
+                    await disconnectRedis();
+                    logger.info('All connections closed. Exiting...');
+                    process.exit(0);
+                } catch (error) {
+                    logger.error({ error }, 'Error during shutdown');
+                    process.exit(1);
+                }
+            });
+
+            setTimeout(() => {
+                logger.error('Graceful shutdown timed out. Force exiting...');
+                process.exit(1);
+            }, 30000);
+        };
+
+        process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+        process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+        process.on('unhandledRejection', (reason, promise) => {
+            logger.error({ reason, promise }, 'Unhandled Rejection');
+        });
+
+        process.on('uncaughtException', (error) => {
+            logger.fatal({ error }, 'Uncaught Exception');
+            process.exit(1);
+        });
+    } catch (error) {
+        logger.fatal({ error }, 'Failed to start server');
+        process.exit(1);
+    }
+};
+
+startServer();
