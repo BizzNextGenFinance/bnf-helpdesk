@@ -21,6 +21,8 @@ export * from './SystemSetting';
 export * from './Holiday';
 export * from './CaseNumberCounter';
 export * from './CustomerSession';
+export * from './Session';
+export * from './PasswordResetToken';
 
 export { setupAssociations } from './associations';
 
@@ -46,6 +48,8 @@ import { SystemSetting } from './SystemSetting';
 import { Holiday } from './Holiday';
 import { CaseNumberCounter } from './CaseNumberCounter';
 import { CustomerSession } from './CustomerSession';
+import { Session } from './Session';
+import { PasswordResetToken } from './PasswordResetToken';
 
 export const models = {
     User,
@@ -70,4 +74,6 @@ export const models = {
     Holiday,
     CaseNumberCounter,
     CustomerSession,
+    Session,
+    PasswordResetToken,
 };

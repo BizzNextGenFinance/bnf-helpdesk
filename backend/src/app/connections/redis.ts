@@ -51,3 +51,9 @@ export const disconnectRedis = async (): Promise<void> => {
         throw error;
     }
 };
+
+export const isRedisConnected = (): boolean => {
+    return redis.status === 'ready';
+};
+
+export { redis as redisClient };

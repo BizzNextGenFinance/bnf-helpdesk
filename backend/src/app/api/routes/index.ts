@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { env } from '../../common/config';
 import healthRoutes from './health.route';
+import authRoutes from './auth.route';
 
 const router = Router();
 
@@ -16,5 +17,7 @@ router.get(`/api/${env.apiVersion}`, (req: Request, res: Response) => {
         },
     });
 });
+
+router.use(`/api/${env.apiVersion}/auth`, authRoutes);
 
 export default router;

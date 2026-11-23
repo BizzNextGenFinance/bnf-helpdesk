@@ -16,6 +16,8 @@ import { Notification } from './Notification';
 import { InAppNotification } from './InAppNotification';
 import { Attachment } from './Attachment';
 import { AuditLog } from './AuditLog';
+import { Session } from './Session';
+import { PasswordResetToken } from './PasswordResetToken';
 
 export function setupAssociations(): void {
     // User <-> Queue (Many-to-Many through QueueMember)
@@ -120,4 +122,12 @@ export function setupAssociations(): void {
     // AuditLog associations
     AuditLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
     User.hasMany(AuditLog, { foreignKey: 'userId', as: 'auditLogs' });
+
+    // Session associations
+    Session.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+    User.hasMany(Session, { foreignKey: 'userId', as: 'sessions' });
+
+    // PasswordResetToken associations
+    PasswordResetToken.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+    User.hasMany(PasswordResetToken, { foreignKey: 'userId', as: 'passwordResetTokens' });
 }
