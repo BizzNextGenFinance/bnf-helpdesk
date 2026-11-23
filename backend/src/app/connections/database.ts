@@ -1,7 +1,6 @@
 import { Sequelize, Options, Transaction } from 'sequelize';
 import { env } from '../common/config';
 import logger from '../common/logger';
-import { setupAssociations } from '../models';
 
 const dbLogger = logger.child({ context: 'database' });
 
@@ -72,6 +71,8 @@ export const connectDatabase = async (): Promise<void> => {
         await sequelize.authenticate();
         dbLogger.info('Database connection established successfully');
 
+        // Dynamic import to avoid circular dependency
+        const { setupAssociations } = await import('../models/associations');
         setupAssociations();
         dbLogger.info('Model associations configured');
     } catch (error) {
