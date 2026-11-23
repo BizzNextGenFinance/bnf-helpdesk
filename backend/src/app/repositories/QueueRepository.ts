@@ -1,6 +1,6 @@
 import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
 import { Queue, QueueAttributes, QueueCreationAttributes, Case, User, CaseStatus } from '../models';
-import { Op, literal } from 'sequelize';
+import { Op } from 'sequelize';
 
 export interface QueueStats {
     unassignedCount: number;

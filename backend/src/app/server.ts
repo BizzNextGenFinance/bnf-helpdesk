@@ -47,8 +47,12 @@ const startServer = async (): Promise<void> => {
         await connectDatabase();
         logger.info('Database connected');
 
-        await connectRedis();
-        logger.info('Redis connected');
+        try {
+            await connectRedis();
+            logger.info('Redis connected');
+        } catch {
+            logger.warn('Redis not available - running without cache/queue support');
+        }
 
         const app = createApp();
 
