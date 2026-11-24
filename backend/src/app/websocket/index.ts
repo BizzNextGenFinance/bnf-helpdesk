@@ -17,6 +17,7 @@ import {
     registerQueueHandlers,
     joinUserQueues,
     registerPresenceHandlers,
+    registerCaseHandlers,
     handleUserConnect,
     handleUserDisconnect,
 } from './handlers';
@@ -68,6 +69,7 @@ export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer =
         registerChatHandlers(typedSocket);
         registerQueueHandlers(typedSocket);
         registerPresenceHandlers(typedSocket);
+        registerCaseHandlers(typedSocket);
 
         socket.on('disconnect', async (reason) => {
             logger.info(

@@ -1,7 +1,13 @@
 import { Socket } from 'socket.io';
-import { AgentStatus, ROOM_PREFIX, SocketData, PresenceEvent } from '../types';
+import {
+    AgentStatus,
+    ROOM_PREFIX,
+    SocketData,
+    PresenceEvent,
+    OnlineAgentsResponse,
+} from '../types';
 import { socketService } from '../../services/SocketService';
-import { agentPresenceRepository, caseRepository } from '../../repositories';
+import { agentPresenceRepository, caseRepository, queueMemberRepository } from '../../repositories';
 import { AgentPresenceStatus, UserRole, CaseStatus } from '../../models';
 import logger from '../../common/logger';
 
@@ -93,6 +99,84 @@ export const registerPresenceHandlers = (socket: AuthenticatedSocket): void => {
             logger.error({ error, userId: socket.data.user.id }, 'Error updating heartbeat');
         }
     });
+
+    socket.on(
+        'presence:get-online',
+        async (
+            data: { queueId?: string },
+            callback?: (response: OnlineAgentsResponse | { error: string }) => void
+        ) => {
+            try {
+                const { queueId } = data;
+                const user = socket.data.user;
+
+                if (
+                    user.role !== UserRole.ADMIN &&
+                    user.role !== UserRole.GRO &&
+                    user.role !== UserRole.SUPERVISOR
+                ) {
+                    if (callback) {
+                        callback({ error: 'Not authorized to view online agents' });
+                    }
+                    return;
+                }
+
+                const onlineAgents = await agentPresenceRepository.findOnlineAgents();
+                let agents: PresenceEvent[] = [];
+
+                for (const presence of onlineAgents) {
+                    const presenceUser = (
+                        presence as unknown as {
+                            user?: {
+                                id: string;
+                                firstName: string;
+                                lastName: string;
+                                role: UserRole;
+                            };
+                        }
+                    ).user;
+                    if (presenceUser) {
+                        agents.push({
+                            userId: presenceUser.id,
+                            userName: `${presenceUser.firstName} ${presenceUser.lastName}`,
+                            role: presenceUser.role,
+                            status: mapPresenceStatus(presence.status),
+                            activeCaseCount: presence.activeCaseCount,
+                            lastSeen: presence.lastHeartbeat,
+                        });
+                    }
+                }
+
+                if (queueId) {
+                    const queueMembers = await queueMemberRepository.findMembersByQueue(queueId);
+                    const memberIds = queueMembers.map((m) => m.id);
+                    agents = agents.filter((a) => memberIds.includes(a.userId));
+                }
+
+                const response: OnlineAgentsResponse = {
+                    agents,
+                    queueId,
+                };
+
+                if (callback) {
+                    callback(response);
+                }
+
+                logger.debug(
+                    { userId: user.id, queueId, agentCount: agents.length },
+                    'Online agents retrieved'
+                );
+            } catch (error) {
+                logger.error(
+                    { error, userId: socket.data.user.id },
+                    'Error retrieving online agents'
+                );
+                if (callback) {
+                    callback({ error: 'Failed to retrieve online agents' });
+                }
+            }
+        }
+    );
 };
 
 export const handleUserConnect = async (socket: AuthenticatedSocket): Promise<void> => {

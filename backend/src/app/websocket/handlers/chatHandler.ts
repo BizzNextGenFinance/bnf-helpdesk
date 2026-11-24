@@ -2,6 +2,8 @@ import { Socket } from 'socket.io';
 import {
     ChatMessagePayload,
     ChatMessageEvent,
+    ChatHistoryRequest,
+    ChatHistoryResponse,
     TypingEvent,
     ReadReceiptEvent,
     ROOM_PREFIX,
@@ -244,6 +246,115 @@ export const registerChatHandlers = (socket: AuthenticatedSocket): void => {
                     { error, userId: socket.data.user.id },
                     'Error marking message as read'
                 );
+            }
+        }
+    );
+
+    socket.on(
+        'chat:history',
+        async (
+            data: ChatHistoryRequest,
+            callback?: (response: ChatHistoryResponse | { error: string }) => void
+        ) => {
+            try {
+                const { caseId, beforeId, limit = 50 } = data;
+                const user = socket.data.user;
+
+                if (!caseId) {
+                    if (callback) {
+                        callback({ error: 'Case ID is required' });
+                    }
+                    return;
+                }
+
+                const hasAccess = await canAccessCase(socket, caseId);
+                if (!hasAccess) {
+                    if (callback) {
+                        callback({ error: 'Not authorized to access this case' });
+                    }
+                    return;
+                }
+
+                const conversation = await conversationRepository.findByCaseId(caseId);
+                if (!conversation) {
+                    if (callback) {
+                        callback({
+                            caseId,
+                            messages: [],
+                            hasMore: false,
+                            oldestId: null,
+                        });
+                    }
+                    return;
+                }
+
+                const includeInternalNotes =
+                    user.role === UserRole.ADMIN ||
+                    user.role === UserRole.GRO ||
+                    user.role === UserRole.SUPERVISOR ||
+                    user.role === UserRole.AGENT;
+
+                const actualLimit = Math.min(Math.max(limit, 1), 100);
+
+                const messages = await messageRepository.findByConversation(conversation.id, {
+                    includeInternalNotes,
+                    limit: actualLimit + 1,
+                    before: beforeId,
+                });
+
+                const hasMore = messages.length > actualLimit;
+                const resultMessages = hasMore ? messages.slice(0, actualLimit) : messages;
+
+                const chatMessages: ChatMessageEvent[] = resultMessages.map((msg) => {
+                    const msgWithSender = msg as unknown as {
+                        sender?: { firstName: string; lastName: string };
+                    };
+                    const senderName = msgWithSender.sender
+                        ? `${msgWithSender.sender.firstName} ${msgWithSender.sender.lastName}`
+                        : msg.senderType === SenderType.AI
+                          ? 'AI Assistant'
+                          : 'Customer';
+
+                    return {
+                        id: msg.id,
+                        caseId,
+                        conversationId: conversation.id,
+                        content: msg.content,
+                        type: msg.messageType,
+                        sender: {
+                            id: msg.senderId,
+                            name: senderName,
+                            type: msg.senderType,
+                        },
+                        isInternal: msg.isInternalNote,
+                        createdAt: msg.createdAt,
+                    };
+                });
+
+                const response: ChatHistoryResponse = {
+                    caseId,
+                    messages: chatMessages,
+                    hasMore,
+                    oldestId:
+                        chatMessages.length > 0 ? chatMessages[chatMessages.length - 1].id : null,
+                };
+
+                if (callback) {
+                    callback(response);
+                }
+
+                logger.debug(
+                    { userId: user.id, caseId, messageCount: chatMessages.length },
+                    'Chat history retrieved'
+                );
+            } catch (error) {
+                logger.error(
+                    { error, userId: socket.data.user.id },
+                    'Error retrieving chat history'
+                );
+                if (callback) {
+                    callback({ error: 'Failed to retrieve chat history' });
+                }
             }
         }
     );

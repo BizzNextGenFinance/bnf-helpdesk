@@ -199,6 +199,50 @@ export interface SocketError {
     details?: Record<string, unknown>;
 }
 
+export interface ChatHistoryRequest {
+    caseId: string;
+    beforeId?: string;
+    limit?: number;
+}
+
+export interface ChatHistoryResponse {
+    caseId: string;
+    messages: ChatMessageEvent[];
+    hasMore: boolean;
+    oldestId: string | null;
+}
+
+export interface CaseDetailEvent {
+    caseId: string;
+    caseNumber: string;
+    customerId: string;
+    customerName: string;
+    customerMobile: string;
+    customerEmail: string | null;
+    loanAccountNumber: string | null;
+    status: CaseStatus;
+    priority: CasePriority;
+    channel: ChannelType;
+    isEscalated: boolean;
+    isSensitive: boolean;
+    escalationCount: number;
+    reopenCount: number;
+    category: { id: string; code: string; name: string } | null;
+    assignedQueue: { id: string; code: string; name: string } | null;
+    assignedAgent: { id: string; name: string; email: string } | null;
+    resolutionSummary: string | null;
+    resolutionAction: string | null;
+    resolvedAt: Date | null;
+    closedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface OnlineAgentsResponse {
+    agents: PresenceEvent[];
+    queueId?: string;
+}
+
 export interface ClientToServerEvents {
     'chat:join': (data: { caseId: string }) => void;
     'chat:leave': (data: { caseId: string }) => void;
@@ -208,12 +252,31 @@ export interface ClientToServerEvents {
     ) => void;
     'chat:typing': (data: { caseId: string; conversationId?: string; isTyping: boolean }) => void;
     'chat:read': (data: { caseId: string; conversationId: string; messageId: string }) => void;
+    'chat:history': (
+        data: ChatHistoryRequest,
+        callback?: (response: ChatHistoryResponse | { error: string }) => void
+    ) => void;
+
+    'case:subscribe': (data: { caseId: string }) => void;
+    'case:unsubscribe': (data: { caseId: string }) => void;
+    'case:get-details': (
+        data: { caseId: string },
+        callback?: (response: CaseDetailEvent | { error: string }) => void
+    ) => void;
 
     'presence:status': (data: { status: AgentStatus }) => void;
     'presence:heartbeat': () => void;
+    'presence:get-online': (
+        data: { queueId?: string },
+        callback?: (response: OnlineAgentsResponse | { error: string }) => void
+    ) => void;
 
     'queue:join': (data: { queueId: string }) => void;
     'queue:leave': (data: { queueId: string }) => void;
+    'queue:get-stats': (
+        data: { queueId: string },
+        callback?: (response: QueueStatsEvent | { error: string }) => void
+    ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -221,12 +284,14 @@ export interface ServerToClientEvents {
     'chat:typing': (data: TypingEvent) => void;
     'chat:read': (data: ReadReceiptEvent) => void;
     'chat:ai-response': (data: AIResponseEvent) => void;
+    'chat:history': (data: ChatHistoryResponse) => void;
 
     'case:created': (data: CaseEvent) => void;
     'case:updated': (data: CaseEvent) => void;
     'case:assigned': (data: CaseAssignmentEvent) => void;
     'case:escalated': (data: CaseEscalationEvent) => void;
     'case:note-added': (data: CaseNoteEvent) => void;
+    'case:details': (data: CaseDetailEvent) => void;
 
     'queue:case-added': (data: QueueCaseEvent) => void;
     'queue:case-removed': (data: QueueCaseEvent) => void;
@@ -235,6 +300,7 @@ export interface ServerToClientEvents {
     'presence:user-online': (data: PresenceEvent) => void;
     'presence:user-offline': (data: PresenceEvent) => void;
     'presence:status-changed': (data: PresenceEvent) => void;
+    'presence:online-list': (data: OnlineAgentsResponse) => void;
 
     'notification:sla-warning': (data: SLAWarningEvent) => void;
     'notification:sla-breach': (data: SLABreachEvent) => void;

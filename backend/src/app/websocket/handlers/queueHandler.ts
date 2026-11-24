@@ -1,8 +1,13 @@
 import { Socket } from 'socket.io';
-import { ROOM_PREFIX, SocketData } from '../types';
+import { ROOM_PREFIX, SocketData, QueueStatsEvent } from '../types';
 import { socketService } from '../../services/SocketService';
-import { queueRepository, queueMemberRepository } from '../../repositories';
-import { UserRole } from '../../models';
+import {
+    queueRepository,
+    queueMemberRepository,
+    caseRepository,
+    agentPresenceRepository,
+} from '../../repositories';
+import { UserRole, CaseStatus, AgentPresenceStatus } from '../../models';
 import logger from '../../common/logger';
 
 type AuthenticatedSocket = Socket<
@@ -75,6 +80,102 @@ export const registerQueueHandlers = (socket: AuthenticatedSocket): void => {
 
         logger.info({ userId: socket.data.user.id, queueId }, 'User left queue room');
     });
+
+    socket.on(
+        'queue:get-stats',
+        async (
+            data: { queueId: string },
+            callback?: (response: QueueStatsEvent | { error: string }) => void
+        ) => {
+            try {
+                const { queueId } = data;
+                const user = socket.data.user;
+
+                if (!queueId) {
+                    if (callback) {
+                        callback({ error: 'Queue ID is required' });
+                    }
+                    return;
+                }
+
+                const hasAccess = await canAccessQueue(socket, queueId);
+                if (!hasAccess) {
+                    if (callback) {
+                        callback({ error: 'Not authorized to access this queue' });
+                    }
+                    return;
+                }
+
+                const queue = await queueRepository.findById(queueId);
+                if (!queue) {
+                    if (callback) {
+                        callback({ error: 'Queue not found' });
+                    }
+                    return;
+                }
+
+                const cases = await caseRepository.findByQueue(queueId);
+                const totalCases = cases.length;
+                const newCases = cases.filter((c) => c.status === CaseStatus.NEW).length;
+                const inProgressCases = cases.filter(
+                    (c) =>
+                        c.status === CaseStatus.IN_PROGRESS ||
+                        c.status === CaseStatus.ASSIGNED ||
+                        c.status === CaseStatus.ACKNOWLEDGED
+                ).length;
+                const escalatedCases = cases.filter((c) => c.isEscalated).length;
+
+                const queueMembers = await queueMemberRepository.findMembersByQueue(queueId);
+                const memberIds = queueMembers.map((m) => m.id);
+
+                const onlineAgents = await agentPresenceRepository.findOnlineAgents();
+                const queueOnlineAgents = onlineAgents.filter(
+                    (p) => p.userId && memberIds.includes(p.userId)
+                );
+                const availableAgents = queueOnlineAgents.filter(
+                    (p) => p.status === AgentPresenceStatus.AVAILABLE
+                ).length;
+
+                const createdAts = cases
+                    .filter((c) => c.status === CaseStatus.NEW && !c.assignedTo)
+                    .map((c) => c.createdAt.getTime());
+                const avgWaitTimeMinutes =
+                    createdAts.length > 0
+                        ? Math.round(
+                              (Date.now() -
+                                  createdAts.reduce((a, b) => a + b, 0) / createdAts.length) /
+                                  60000
+                          )
+                        : 0;
+
+                const stats: QueueStatsEvent = {
+                    queueId,
+                    queueName: queue.name,
+                    totalCases,
+                    newCases,
+                    inProgressCases,
+                    escalatedCases,
+                    avgWaitTimeMinutes,
+                    onlineAgents: queueOnlineAgents.length,
+                    availableAgents,
+                };
+
+                if (callback) {
+                    callback(stats);
+                }
+
+                logger.debug({ userId: user.id, queueId }, 'Queue stats retrieved');
+            } catch (error) {
+                logger.error(
+                    { error, userId: socket.data.user.id },
+                    'Error retrieving queue stats'
+                );
+                if (callback) {
+                    callback({ error: 'Failed to retrieve queue stats' });
+                }
+            }
+        }
+    );
 };
 
 export const joinUserQueues = async (socket: AuthenticatedSocket): Promise<void> => {
