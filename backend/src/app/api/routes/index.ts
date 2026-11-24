@@ -6,6 +6,7 @@ import userRoutes from './user.route';
 import profileRoutes from './profile.route';
 import queueRoutes from './queue.route';
 import categoryRoutes from './category.route';
+import caseRoutes from './case.route';
 
 const router = Router();
 
@@ -27,5 +28,6 @@ router.use(`/api/${env.apiVersion}/users`, userRoutes);
 router.use(`/api/${env.apiVersion}/profile`, profileRoutes);
 router.use(`/api/${env.apiVersion}/queues`, queueRoutes);
 router.use(`/api/${env.apiVersion}/categories`, categoryRoutes);
+router.use(`/api/${env.apiVersion}/cases`, caseRoutes);
 
 export default router;

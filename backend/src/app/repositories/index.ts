@@ -19,6 +19,7 @@ export * from './CaseAssignmentHistoryRepository';
 export * from './EscalationHistoryRepository';
 export * from './SessionRepository';
 export * from './PasswordResetTokenRepository';
+export * from './CaseNoteRepository';
 
 import { userRepository } from './UserRepository';
 import { queueRepository } from './QueueRepository';
@@ -40,6 +41,7 @@ import { caseAssignmentHistoryRepository } from './CaseAssignmentHistoryReposito
 import { escalationHistoryRepository } from './EscalationHistoryRepository';
 import { sessionRepository } from './SessionRepository';
 import { passwordResetTokenRepository } from './PasswordResetTokenRepository';
+import { caseNoteRepository } from './CaseNoteRepository';
 
 export const repositories = {
     user: userRepository,
@@ -62,4 +64,5 @@ export const repositories = {
     escalationHistory: escalationHistoryRepository,
     session: sessionRepository,
     passwordResetToken: passwordResetTokenRepository,
+    caseNote: caseNoteRepository,
 };

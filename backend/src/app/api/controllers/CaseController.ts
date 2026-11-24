@@ -1,0 +1,560 @@
+import { Request, Response, NextFunction } from 'express';
+import { caseService } from '../../services/CaseService';
+import { userService } from '../../services/UserService';
+import { UserRole, CaseStatus } from '../../models';
+import { Forbidden } from '../../common/error';
+
+class CaseController {
+    async createCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const dto = req.body;
+            const createdBy = req.user?.id;
+
+            const caseData = await caseService.createCase(dto, createdBy);
+
+            res.status(201).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getCaseById(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            const caseData = await caseService.getCaseById(id);
+
+            if (viewerRole === UserRole.AGENT) {
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getCaseByCaseNumber(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { caseNumber } = req.params;
+
+            const caseData = await caseService.getCaseByCaseNumber(caseNumber);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async listCases(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const viewerRole = req.user!.role;
+            const viewerId = req.user!.id;
+
+            const {
+                status,
+                priority,
+                channel,
+                queueId,
+                agentId,
+                categoryId,
+                customerId,
+                customerMobile,
+                isEscalated,
+                isSensitive,
+                dateFrom,
+                dateTo,
+                search,
+                page,
+                pageSize,
+                sortBy,
+                sortOrder,
+            } = req.query;
+
+            let effectiveAgentId = agentId as string | undefined;
+            let effectiveQueueId = queueId as string | undefined;
+
+            if (viewerRole === UserRole.AGENT) {
+                effectiveAgentId = viewerId;
+            } else if (viewerRole === UserRole.SUPERVISOR) {
+                const userQueues = await userService.getUserQueues(viewerId);
+                if (!effectiveQueueId && userQueues.length > 0) {
+                    effectiveQueueId = userQueues.map((q) => q.id).join(',');
+                } else if (effectiveQueueId) {
+                    const hasAccess = userQueues.some((q) => q.id === effectiveQueueId);
+                    if (!hasAccess) {
+                        throw new Forbidden('Queue access denied', 'AE-2002');
+                    }
+                }
+            }
+
+            const result = await caseService.listCases(
+                {
+                    status: status as CaseStatus[] | undefined,
+                    priority: priority as never,
+                    channel: channel as never,
+                    queueId: effectiveQueueId,
+                    agentId: effectiveAgentId,
+                    categoryId: categoryId as string,
+                    customerId: customerId as string,
+                    customerMobile: customerMobile as string,
+                    isEscalated: isEscalated as boolean | undefined,
+                    isSensitive: isSensitive as boolean | undefined,
+                    dateFrom: dateFrom as Date | undefined,
+                    dateTo: dateTo as Date | undefined,
+                    search: search as string,
+                },
+                {
+                    page: Number(page) || 1,
+                    pageSize: Number(pageSize) || 20,
+                    sortBy: sortBy as string,
+                    sortOrder: sortOrder as 'asc' | 'desc',
+                }
+            );
+
+            res.status(200).json({
+                success: true,
+                data: result.data,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                    pagination: {
+                        page: result.pagination.page,
+                        pageSize: result.pagination.pageSize,
+                        total: result.pagination.totalItems,
+                        totalPages: result.pagination.totalPages,
+                    },
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async updateCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const dto = req.body;
+            const updatedBy = req.user!.id;
+            const viewerRole = req.user!.role;
+
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== updatedBy) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const updatedCase = await caseService.updateCase(id, dto, updatedBy);
+
+            res.status(200).json({
+                success: true,
+                data: updatedCase,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async acknowledgeCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const acknowledgedBy = req.user!.id;
+
+            const caseData = await caseService.acknowledgeCase(id, acknowledgedBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async assignCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { agentId } = req.body;
+            const assignedBy = req.user!.id;
+            const viewerRole = req.user!.role;
+
+            if (viewerRole === UserRole.SUPERVISOR) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedQueue) {
+                    const canManage = await userService.canManageQueue(
+                        viewerRole,
+                        assignedBy,
+                        caseData.assignedQueue.id
+                    );
+                    if (!canManage) {
+                        throw new Forbidden('Queue access denied', 'AE-2002');
+                    }
+                }
+            }
+
+            const caseData = await caseService.assignCase(id, agentId, assignedBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async autoAssign(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+
+            const caseData = await caseService.autoAssignCase(id);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async reassignCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { agentId, reason } = req.body;
+            const reassignedBy = req.user!.id;
+
+            const caseData = await caseService.reassignCase(id, agentId, reassignedBy, reason);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async unassignCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body || {};
+            const unassignedBy = req.user!.id;
+
+            const caseData = await caseService.unassignCase(id, unassignedBy, reason);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async startProgress(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const agentId = req.user!.id;
+
+            const caseData = await caseService.startProgress(id, agentId);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async setAwaitingCustomer(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body;
+            const setBy = req.user!.id;
+
+            const caseData = await caseService.setAwaitingCustomer(id, reason, setBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async setAwaitingInternal(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body;
+            const setBy = req.user!.id;
+
+            const caseData = await caseService.setAwaitingInternal(id, reason, setBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async setAwaitingExternal(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body;
+            const setBy = req.user!.id;
+
+            const caseData = await caseService.setAwaitingExternal(id, reason, setBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async resolveCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const dto = req.body;
+            const resolvedBy = req.user!.id;
+            const viewerRole = req.user!.role;
+
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== resolvedBy) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const caseData = await caseService.resolveCase(id, dto, resolvedBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async closeCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { closureReason } = req.body || {};
+            const closedBy = req.user!.id;
+
+            const caseData = await caseService.closeCase(id, closedBy, closureReason);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async reopenCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body;
+            const reopenedBy = req.user!.id;
+
+            const caseData = await caseService.reopenCase(id, reason, reopenedBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async withdrawCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body;
+            const withdrawnBy = req.user?.id;
+
+            const caseData = await caseService.withdrawCase(id, reason, withdrawnBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async escalateCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const dto = req.body;
+            const escalatedBy = req.user!.id;
+
+            const caseData = await caseService.escalateCase(id, dto, escalatedBy);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async addNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const dto = req.body;
+            const createdBy = req.user!.id;
+
+            const note = await caseService.addNote(id, dto, createdBy);
+
+            res.status(201).json({
+                success: true,
+                data: note,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getNotes(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const viewerRole = req.user?.role;
+
+            const includeInternal = viewerRole !== undefined;
+
+            const notes = await caseService.getNotes(id, { includeInternal });
+
+            res.status(200).json({
+                success: true,
+                data: notes,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+
+            const history = await caseService.getHistory(id);
+
+            res.status(200).json({
+                success: true,
+                data: history,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getValidTransitions(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+
+            const transitions = await caseService.getValidTransitionsForCase(id);
+
+            res.status(200).json({
+                success: true,
+                data: { validTransitions: transitions },
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+}
+
+export const caseController = new CaseController();

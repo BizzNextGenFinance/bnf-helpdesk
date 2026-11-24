@@ -78,6 +78,24 @@ export const APP_ERROR_CODES: Record<string, string> = {
     'AE-CAT007': 'Max category depth exceeded',
     'AE-CAT008': 'Queue not found for category link',
 
+    // Case Management
+    'AE-CASE001': 'Case not found',
+    'AE-CASE002': 'Invalid status transition',
+    'AE-CASE003': 'Case already assigned',
+    'AE-CASE004': 'Case not assigned to you',
+    'AE-CASE005': 'Resolution required',
+    'AE-CASE006': 'Escalation reason required',
+    'AE-CASE007': 'Cannot modify closed case',
+    'AE-CASE008': 'Agent not in case queue',
+    'AE-CASE009': 'Case already resolved',
+    'AE-CASE010': 'Invalid case priority',
+    'AE-CASE011': 'Case not assigned',
+    'AE-CASE012': 'No agents available in queue',
+    'AE-CASE013': 'Queue not assigned to case',
+    'AE-CASE014': 'Withdrawal reason required',
+    'AE-CASE015': 'Reopen reason required',
+    'AE-CASE016': 'Case is in terminal state',
+
     // Database
     'AE-5001': 'Database error',
     'AE-5002': 'Redis error',

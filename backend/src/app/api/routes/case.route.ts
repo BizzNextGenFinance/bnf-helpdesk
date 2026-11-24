@@ -1,0 +1,201 @@
+import { Router } from 'express';
+import { caseController } from '../controllers/CaseController';
+import { requireAuth, requireRole } from '../middlewares/auth';
+import { validate } from '../middlewares/validate';
+import {
+    createCaseSchema,
+    updateCaseSchema,
+    listCasesSchema,
+    caseIdParamSchema,
+    caseNumberParamSchema,
+    assignCaseSchema,
+    reassignCaseSchema,
+    awaitingReasonSchema,
+    resolveCaseSchema,
+    closeCaseSchema,
+    reopenCaseSchema,
+    withdrawCaseSchema,
+    escalateCaseSchema,
+    addNoteSchema,
+} from '../validators/caseValidators';
+import { UserRole } from '../../models';
+
+const router = Router();
+
+router.post(
+    '/',
+    requireAuth,
+    validate(createCaseSchema),
+    caseController.createCase.bind(caseController)
+);
+
+router.get(
+    '/',
+    requireAuth,
+    validate(listCasesSchema),
+    caseController.listCases.bind(caseController)
+);
+
+router.get(
+    '/number/:caseNumber',
+    requireAuth,
+    validate(caseNumberParamSchema),
+    caseController.getCaseByCaseNumber.bind(caseController)
+);
+
+router.get(
+    '/:id',
+    requireAuth,
+    validate(caseIdParamSchema),
+    caseController.getCaseById.bind(caseController)
+);
+
+router.patch(
+    '/:id',
+    requireAuth,
+    validate(updateCaseSchema),
+    caseController.updateCase.bind(caseController)
+);
+
+router.post(
+    '/:id/acknowledge',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.acknowledgeCase.bind(caseController)
+);
+
+router.post(
+    '/:id/assign',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    validate(assignCaseSchema),
+    caseController.assignCase.bind(caseController)
+);
+
+router.post(
+    '/:id/auto-assign',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    validate(caseIdParamSchema),
+    caseController.autoAssign.bind(caseController)
+);
+
+router.post(
+    '/:id/reassign',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    validate(reassignCaseSchema),
+    caseController.reassignCase.bind(caseController)
+);
+
+router.post(
+    '/:id/unassign',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    validate(caseIdParamSchema),
+    caseController.unassignCase.bind(caseController)
+);
+
+router.post(
+    '/:id/start',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.startProgress.bind(caseController)
+);
+
+router.post(
+    '/:id/await-customer',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(awaitingReasonSchema),
+    caseController.setAwaitingCustomer.bind(caseController)
+);
+
+router.post(
+    '/:id/await-internal',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(awaitingReasonSchema),
+    caseController.setAwaitingInternal.bind(caseController)
+);
+
+router.post(
+    '/:id/await-external',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(awaitingReasonSchema),
+    caseController.setAwaitingExternal.bind(caseController)
+);
+
+router.post(
+    '/:id/resolve',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(resolveCaseSchema),
+    caseController.resolveCase.bind(caseController)
+);
+
+router.post(
+    '/:id/close',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    validate(closeCaseSchema),
+    caseController.closeCase.bind(caseController)
+);
+
+router.post(
+    '/:id/reopen',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    validate(reopenCaseSchema),
+    caseController.reopenCase.bind(caseController)
+);
+
+router.post(
+    '/:id/withdraw',
+    requireAuth,
+    validate(withdrawCaseSchema),
+    caseController.withdrawCase.bind(caseController)
+);
+
+router.post(
+    '/:id/escalate',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(escalateCaseSchema),
+    caseController.escalateCase.bind(caseController)
+);
+
+router.post(
+    '/:id/notes',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(addNoteSchema),
+    caseController.addNote.bind(caseController)
+);
+
+router.get(
+    '/:id/notes',
+    requireAuth,
+    validate(caseIdParamSchema),
+    caseController.getNotes.bind(caseController)
+);
+
+router.get(
+    '/:id/history',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.getHistory.bind(caseController)
+);
+
+router.get(
+    '/:id/transitions',
+    requireAuth,
+    validate(caseIdParamSchema),
+    caseController.getValidTransitions.bind(caseController)
+);
+
+export default router;

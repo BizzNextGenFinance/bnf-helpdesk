@@ -1,0 +1,1271 @@
+import {
+    Case,
+    CaseStatus,
+    CasePriority,
+    ChannelType,
+    AssignmentType,
+    EscalationType,
+    EscalationTrigger,
+    UserRole,
+    UserStatus,
+    Category,
+    Queue,
+    User,
+} from '../models';
+import {
+    caseRepository,
+    categoryRepository,
+    queueRepository,
+    queueMemberRepository,
+    caseStatusHistoryRepository,
+    caseAssignmentHistoryRepository,
+    escalationHistoryRepository,
+    caseNoteRepository,
+    userRepository,
+    PaginatedResult,
+    PaginationParams,
+    CaseFilterDto as RepoFilterDto,
+} from '../repositories';
+import { NotFound, BusinessError, Forbidden } from '../common/error';
+import {
+    isValidTransition,
+    getValidTransitions,
+    isTerminalStatus,
+    isClosedStatus,
+    ACTIVE_STATUSES,
+} from '../common/utils/caseStateMachine';
+import { sequelize } from '../connections/database';
+import logger from '../common/logger';
+
+export interface CreateCaseDto {
+    customerId: string;
+    customerName: string;
+    customerMobile: string;
+    customerEmail?: string;
+    loanAccountNumber?: string;
+    categoryId: string;
+    priority?: CasePriority;
+    channel: ChannelType;
+    isSensitive?: boolean;
+}
+
+export interface UpdateCaseDto {
+    customerName?: string;
+    customerEmail?: string;
+    loanAccountNumber?: string;
+    categoryId?: string;
+    priority?: CasePriority;
+    isSensitive?: boolean;
+}
+
+export interface CaseFilterDto {
+    status?: CaseStatus | CaseStatus[];
+    priority?: CasePriority | CasePriority[];
+    channel?: ChannelType;
+    queueId?: string;
+    agentId?: string;
+    categoryId?: string;
+    customerId?: string;
+    customerMobile?: string;
+    isEscalated?: boolean;
+    isSensitive?: boolean;
+    dateFrom?: Date;
+    dateTo?: Date;
+    search?: string;
+}
+
+export interface ResolveCaseDto {
+    resolutionSummary: string;
+    resolutionAction?: string;
+}
+
+export interface EscalateCaseDto {
+    reason: string;
+    escalateTo?: 'SUPERVISOR' | 'GRO';
+}
+
+export interface AddNoteDto {
+    content: string;
+    isInternal?: boolean;
+}
+
+export interface UserBasicInfo {
+    id: string;
+    firstName: string;
+    lastName: string;
+    role?: UserRole;
+}
+
+export interface QueueBasicInfo {
+    id: string;
+    code: string;
+    name: string;
+}
+
+export interface CategoryBasicInfo {
+    id: string;
+    code: string;
+    name: string;
+}
+
+export interface CaseResponse {
+    id: string;
+    caseNumber: string;
+    customerId: string;
+    customerName: string;
+    customerMobile: string;
+    customerEmail: string | null;
+    loanAccountNumber: string | null;
+    status: CaseStatus;
+    priority: CasePriority;
+    channel: ChannelType;
+    isEscalated: boolean;
+    isSensitive: boolean;
+    escalationCount: number;
+    reopenCount: number;
+    category: CategoryBasicInfo | null;
+    assignedQueue: QueueBasicInfo | null;
+    assignedAgent: UserBasicInfo | null;
+    resolutionSummary: string | null;
+    resolutionAction: string | null;
+    resolvedAt: Date | null;
+    resolvedBy: UserBasicInfo | null;
+    closedAt: Date | null;
+    closedBy: UserBasicInfo | null;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface CaseNoteResponse {
+    id: string;
+    content: string;
+    isInternal: boolean;
+    createdBy: UserBasicInfo;
+    createdAt: Date;
+}
+
+export interface CaseHistoryEntry {
+    id: string;
+    type: 'STATUS_CHANGE' | 'ASSIGNMENT' | 'ESCALATION' | 'NOTE_ADDED';
+    description: string;
+    fromValue: string | null;
+    toValue: string | null;
+    performedBy: UserBasicInfo | null;
+    isSystem: boolean;
+    metadata: Record<string, unknown> | null;
+    timestamp: Date;
+}
+
+class CaseService {
+    async createCase(dto: CreateCaseDto, createdBy?: string): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const category = await categoryRepository.findById(dto.categoryId);
+            if (!category) {
+                throw new NotFound('Category not found', 'AE-CAT001');
+            }
+
+            if (!category.isActive) {
+                throw new BusinessError('Category is inactive', 'AE-CAT005');
+            }
+
+            const caseNumber = await caseRepository.generateCaseNumber({ transaction });
+
+            let assignedQueueId: string | null = null;
+            if (category.defaultQueueId) {
+                const queue = await queueRepository.findById(category.defaultQueueId);
+                if (queue?.isActive) {
+                    assignedQueueId = queue.id;
+                }
+            }
+
+            const newCase = await caseRepository.create(
+                {
+                    caseNumber,
+                    customerId: dto.customerId,
+                    customerName: dto.customerName,
+                    customerMobile: dto.customerMobile,
+                    customerEmail: dto.customerEmail || null,
+                    loanAccountNumber: dto.loanAccountNumber || null,
+                    categoryId: dto.categoryId,
+                    priority: dto.priority || CasePriority.MEDIUM,
+                    channel: dto.channel,
+                    status: CaseStatus.NEW,
+                    assignedQueueId,
+                    isSensitive: dto.isSensitive || category.isSensitive || false,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                newCase.id,
+                null,
+                CaseStatus.NEW,
+                createdBy || null,
+                { isSystem: !createdBy, transaction }
+            );
+
+            if (assignedQueueId) {
+                await caseAssignmentHistoryRepository.createEntry(
+                    newCase.id,
+                    AssignmentType.QUEUE_ASSIGNMENT,
+                    {
+                        toQueueId: assignedQueueId,
+                        isSystem: true,
+                        reason: 'Auto-assigned based on category default queue',
+                        transaction,
+                    }
+                );
+            }
+
+            await transaction.commit();
+
+            logger.info({ caseId: newCase.id, caseNumber, createdBy }, 'Case created successfully');
+
+            return this.getCaseById(newCase.id);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async getCaseById(caseId: string): Promise<CaseResponse> {
+        const caseData = await caseRepository.findWithDetails(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        return this.toCaseResponse(caseData);
+    }
+
+    async getCaseByCaseNumber(caseNumber: string): Promise<CaseResponse> {
+        const caseData = await caseRepository.findByCaseNumber(caseNumber);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        return this.getCaseById(caseData.id);
+    }
+
+    async listCases(
+        filters: CaseFilterDto,
+        pagination: PaginationParams
+    ): Promise<PaginatedResult<CaseResponse>> {
+        const repoFilters: RepoFilterDto = {
+            status: Array.isArray(filters.status)
+                ? filters.status
+                : filters.status
+                  ? [filters.status]
+                  : undefined,
+            priority: Array.isArray(filters.priority)
+                ? filters.priority
+                : filters.priority
+                  ? [filters.priority]
+                  : undefined,
+            categoryId: filters.categoryId,
+            assignedTo: filters.agentId,
+            queueId: filters.queueId,
+            isEscalated: filters.isEscalated,
+            isSensitive: filters.isSensitive,
+            search: filters.search,
+            fromDate: filters.dateFrom,
+            toDate: filters.dateTo,
+        };
+
+        const result = await caseRepository.findWithFilters(repoFilters, pagination);
+
+        const data = result.data.map((c) => this.toCaseResponse(c));
+
+        return {
+            data,
+            pagination: result.pagination,
+        };
+    }
+
+    async updateCase(caseId: string, dto: UpdateCaseDto, updatedBy: string): Promise<CaseResponse> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        if (isClosedStatus(caseData.status) && caseData.status !== CaseStatus.RESOLVED) {
+            throw new BusinessError('Cannot modify closed case', 'AE-CASE007');
+        }
+
+        if (dto.categoryId && dto.categoryId !== caseData.categoryId) {
+            const category = await categoryRepository.findById(dto.categoryId);
+            if (!category) {
+                throw new NotFound('Category not found', 'AE-CAT001');
+            }
+            if (!category.isActive) {
+                throw new BusinessError('Category is inactive', 'AE-CAT005');
+            }
+        }
+
+        await caseRepository.update(caseId, {
+            ...(dto.customerName && { customerName: dto.customerName }),
+            ...(dto.customerEmail !== undefined && { customerEmail: dto.customerEmail || null }),
+            ...(dto.loanAccountNumber !== undefined && {
+                loanAccountNumber: dto.loanAccountNumber || null,
+            }),
+            ...(dto.categoryId && { categoryId: dto.categoryId }),
+            ...(dto.priority && { priority: dto.priority }),
+            ...(dto.isSensitive !== undefined && { isSensitive: dto.isSensitive }),
+        });
+
+        logger.info({ caseId, updatedBy }, 'Case updated');
+
+        return this.getCaseById(caseId);
+    }
+
+    async acknowledgeCase(caseId: string, acknowledgedBy: string): Promise<CaseResponse> {
+        return this.transitionStatus(
+            caseId,
+            CaseStatus.ACKNOWLEDGED,
+            acknowledgedBy,
+            'Case acknowledged'
+        );
+    }
+
+    async assignCase(caseId: string, agentId: string, assignedBy: string): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (isClosedStatus(caseData.status)) {
+                throw new BusinessError('Cannot modify closed case', 'AE-CASE007');
+            }
+
+            const agent = await userRepository.findById(agentId);
+            if (!agent) {
+                throw new NotFound('Agent not found', 'AE-USER001');
+            }
+
+            if (agent.status !== UserStatus.ACTIVE) {
+                throw new BusinessError('Agent is not active', 'AE-USER005');
+            }
+
+            if (!caseData.assignedQueueId) {
+                throw new BusinessError('Queue not assigned to case', 'AE-CASE013');
+            }
+
+            const isAgentInQueue = await queueMemberRepository.isMember(
+                caseData.assignedQueueId,
+                agentId
+            );
+            if (!isAgentInQueue) {
+                throw new BusinessError('Agent not in case queue', 'AE-CASE008');
+            }
+
+            const previousAgentId = caseData.assignedTo;
+            let newStatus = caseData.status;
+
+            if (
+                caseData.status === CaseStatus.NEW ||
+                caseData.status === CaseStatus.ACKNOWLEDGED ||
+                caseData.status === CaseStatus.ESCALATED
+            ) {
+                newStatus = CaseStatus.ASSIGNED;
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    assignedTo: agentId,
+                    assignedAt: new Date(),
+                    status: newStatus,
+                },
+                { transaction }
+            );
+
+            if (newStatus !== caseData.status) {
+                await caseStatusHistoryRepository.createEntry(
+                    caseId,
+                    caseData.status,
+                    newStatus,
+                    assignedBy,
+                    { transaction }
+                );
+            }
+
+            await caseAssignmentHistoryRepository.createEntry(
+                caseId,
+                previousAgentId ? AssignmentType.REASSIGNMENT : AssignmentType.USER_ASSIGNMENT,
+                {
+                    fromUserId: previousAgentId || undefined,
+                    toUserId: agentId,
+                    assignedBy,
+                    transaction,
+                }
+            );
+
+            await transaction.commit();
+
+            logger.info({ caseId, agentId, assignedBy }, 'Case assigned');
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async autoAssignCase(caseId: string): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (!caseData.assignedQueueId) {
+                throw new BusinessError('Queue not assigned to case', 'AE-CASE013');
+            }
+
+            const queueMembers = await queueMemberRepository.findMembersByQueue(
+                caseData.assignedQueueId
+            );
+
+            const activeAgents = queueMembers.filter(
+                (m) =>
+                    m.status === UserStatus.ACTIVE &&
+                    (m.role === UserRole.AGENT ||
+                        m.role === UserRole.SUPERVISOR ||
+                        m.role === UserRole.GRO)
+            );
+
+            if (activeAgents.length === 0) {
+                throw new BusinessError('No agents available in queue', 'AE-CASE012');
+            }
+
+            const agentCounts = await Promise.all(
+                activeAgents.map(async (agent) => ({
+                    agentId: agent.id,
+                    count: await caseRepository.countByAssignedUser(agent.id, ACTIVE_STATUSES),
+                }))
+            );
+
+            agentCounts.sort((a, b) => a.count - b.count);
+            const selectedAgent = agentCounts[0];
+
+            await caseRepository.update(
+                caseId,
+                {
+                    assignedTo: selectedAgent.agentId,
+                    assignedAt: new Date(),
+                    status: CaseStatus.ASSIGNED,
+                },
+                { transaction }
+            );
+
+            if (caseData.status !== CaseStatus.ASSIGNED) {
+                await caseStatusHistoryRepository.createEntry(
+                    caseId,
+                    caseData.status,
+                    CaseStatus.ASSIGNED,
+                    null,
+                    { isSystem: true, reason: 'Auto-assignment', transaction }
+                );
+            }
+
+            await caseAssignmentHistoryRepository.createEntry(
+                caseId,
+                AssignmentType.AUTO_ASSIGNMENT,
+                {
+                    toUserId: selectedAgent.agentId,
+                    isSystem: true,
+                    reason: 'Round-robin auto-assignment',
+                    transaction,
+                }
+            );
+
+            await transaction.commit();
+
+            logger.info(
+                { caseId, agentId: selectedAgent.agentId },
+                'Case auto-assigned via round-robin'
+            );
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async reassignCase(
+        caseId: string,
+        newAgentId: string,
+        reassignedBy: string,
+        reason?: string
+    ): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (isClosedStatus(caseData.status)) {
+                throw new BusinessError('Cannot modify closed case', 'AE-CASE007');
+            }
+
+            const agent = await userRepository.findById(newAgentId);
+            if (!agent) {
+                throw new NotFound('Agent not found', 'AE-USER001');
+            }
+
+            if (!caseData.assignedQueueId) {
+                throw new BusinessError('Queue not assigned to case', 'AE-CASE013');
+            }
+
+            const isAgentInQueue = await queueMemberRepository.isMember(
+                caseData.assignedQueueId,
+                newAgentId
+            );
+            if (!isAgentInQueue) {
+                throw new BusinessError('Agent not in case queue', 'AE-CASE008');
+            }
+
+            const previousAgentId = caseData.assignedTo;
+
+            await caseRepository.update(
+                caseId,
+                {
+                    assignedTo: newAgentId,
+                    assignedAt: new Date(),
+                },
+                { transaction }
+            );
+
+            await caseAssignmentHistoryRepository.createEntry(caseId, AssignmentType.REASSIGNMENT, {
+                fromUserId: previousAgentId || undefined,
+                toUserId: newAgentId,
+                assignedBy: reassignedBy,
+                reason,
+                transaction,
+            });
+
+            await transaction.commit();
+
+            logger.info(
+                { caseId, fromAgent: previousAgentId, toAgent: newAgentId, reassignedBy },
+                'Case reassigned'
+            );
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async unassignCase(
+        caseId: string,
+        unassignedBy: string,
+        reason?: string
+    ): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (!caseData.assignedTo) {
+                throw new BusinessError('Case not assigned', 'AE-CASE011');
+            }
+
+            if (isClosedStatus(caseData.status)) {
+                throw new BusinessError('Cannot modify closed case', 'AE-CASE007');
+            }
+
+            const previousAgentId = caseData.assignedTo;
+            const newStatus = CaseStatus.ACKNOWLEDGED;
+
+            await caseRepository.update(
+                caseId,
+                {
+                    assignedTo: null,
+                    assignedAt: null,
+                    pickedAt: null,
+                    status: newStatus,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                newStatus,
+                unassignedBy,
+                { reason, transaction }
+            );
+
+            await caseAssignmentHistoryRepository.createEntry(caseId, AssignmentType.REASSIGNMENT, {
+                fromUserId: previousAgentId,
+                assignedBy: unassignedBy,
+                reason: reason || 'Case unassigned',
+                transaction,
+            });
+
+            await transaction.commit();
+
+            logger.info({ caseId, previousAgentId, unassignedBy }, 'Case unassigned');
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async startProgress(caseId: string, agentId: string): Promise<CaseResponse> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        if (caseData.assignedTo !== agentId) {
+            throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+        }
+
+        const transaction = await sequelize.transaction();
+
+        try {
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.IN_PROGRESS,
+                    pickedAt: caseData.pickedAt || new Date(),
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                CaseStatus.IN_PROGRESS,
+                agentId,
+                { transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info({ caseId, agentId }, 'Case progress started');
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async setAwaitingCustomer(
+        caseId: string,
+        reason: string,
+        setBy: string
+    ): Promise<CaseResponse> {
+        return this.transitionStatus(caseId, CaseStatus.AWAIT_CUSTOMER, setBy, reason);
+    }
+
+    async setAwaitingInternal(
+        caseId: string,
+        reason: string,
+        setBy: string
+    ): Promise<CaseResponse> {
+        return this.transitionStatus(caseId, CaseStatus.AWAIT_INTERNAL, setBy, reason);
+    }
+
+    async setAwaitingExternal(
+        caseId: string,
+        reason: string,
+        setBy: string
+    ): Promise<CaseResponse> {
+        return this.transitionStatus(caseId, CaseStatus.AWAIT_EXTERNAL, setBy, reason);
+    }
+
+    async resolveCase(
+        caseId: string,
+        dto: ResolveCaseDto,
+        resolvedBy: string
+    ): Promise<CaseResponse> {
+        if (!dto.resolutionSummary?.trim()) {
+            throw new BusinessError('Resolution required', 'AE-CASE005');
+        }
+
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (!isValidTransition(caseData.status, CaseStatus.RESOLVED)) {
+                throw new BusinessError(
+                    `Invalid status transition from ${caseData.status} to ${CaseStatus.RESOLVED}`,
+                    'AE-CASE002'
+                );
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.RESOLVED,
+                    resolutionSummary: dto.resolutionSummary,
+                    resolutionAction: dto.resolutionAction || null,
+                    resolvedAt: new Date(),
+                    resolvedBy,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                CaseStatus.RESOLVED,
+                resolvedBy,
+                { notes: dto.resolutionSummary, transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info({ caseId, resolvedBy }, 'Case resolved');
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async closeCase(
+        caseId: string,
+        closedBy: string,
+        closureReason?: string
+    ): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (!isValidTransition(caseData.status, CaseStatus.CLOSED)) {
+                throw new BusinessError(
+                    `Invalid status transition from ${caseData.status} to ${CaseStatus.CLOSED}`,
+                    'AE-CASE002'
+                );
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.CLOSED,
+                    closedAt: new Date(),
+                    closedBy,
+                    closureReason: closureReason || null,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                CaseStatus.CLOSED,
+                closedBy,
+                { reason: closureReason, transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info({ caseId, closedBy }, 'Case closed');
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async reopenCase(caseId: string, reason: string, reopenedBy: string): Promise<CaseResponse> {
+        if (!reason?.trim()) {
+            throw new BusinessError('Reopen reason required', 'AE-CASE015');
+        }
+
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (!isValidTransition(caseData.status, CaseStatus.REOPENED)) {
+                throw new BusinessError(
+                    `Invalid status transition from ${caseData.status} to ${CaseStatus.REOPENED}`,
+                    'AE-CASE002'
+                );
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.REOPENED,
+                    reopenCount: caseData.reopenCount + 1,
+                    lastReopenedAt: new Date(),
+                    resolvedAt: null,
+                    resolvedBy: null,
+                    resolutionSummary: null,
+                    resolutionAction: null,
+                    closedAt: null,
+                    closedBy: null,
+                    closureReason: null,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                CaseStatus.REOPENED,
+                reopenedBy,
+                { reason, transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info(
+                { caseId, reopenedBy, reopenCount: caseData.reopenCount + 1 },
+                'Case reopened'
+            );
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async withdrawCase(
+        caseId: string,
+        reason: string,
+        withdrawnBy?: string
+    ): Promise<CaseResponse> {
+        if (!reason?.trim()) {
+            throw new BusinessError('Withdrawal reason required', 'AE-CASE014');
+        }
+
+        return this.transitionStatus(caseId, CaseStatus.WITHDRAWN, withdrawnBy || null, reason);
+    }
+
+    async escalateCase(
+        caseId: string,
+        dto: EscalateCaseDto,
+        escalatedBy: string
+    ): Promise<CaseResponse> {
+        if (!dto.reason?.trim()) {
+            throw new BusinessError('Escalation reason required', 'AE-CASE006');
+        }
+
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (!isValidTransition(caseData.status, CaseStatus.ESCALATED)) {
+                throw new BusinessError(
+                    `Invalid status transition from ${caseData.status} to ${CaseStatus.ESCALATED}`,
+                    'AE-CASE002'
+                );
+            }
+
+            let targetQueueId: string | null = null;
+            let targetUserId: string | null = null;
+
+            if (dto.escalateTo === 'GRO') {
+                const groQueue = await queueRepository.findGroQueue();
+                if (groQueue) {
+                    targetQueueId = groQueue.id;
+                    const groMembers = await queueMemberRepository.findMembersByQueue(groQueue.id);
+                    const activeGro = groMembers.find(
+                        (m) => m.role === UserRole.GRO && m.status === UserStatus.ACTIVE
+                    );
+                    if (activeGro) {
+                        targetUserId = activeGro.id;
+                    }
+                }
+            } else {
+                if (caseData.assignedQueueId) {
+                    const queueMembers = await queueMemberRepository.findMembersByQueue(
+                        caseData.assignedQueueId
+                    );
+                    const supervisor = queueMembers.find(
+                        (m) => m.role === UserRole.SUPERVISOR && m.status === UserStatus.ACTIVE
+                    );
+                    if (supervisor) {
+                        targetUserId = supervisor.id;
+                    }
+                }
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.ESCALATED,
+                    isEscalated: true,
+                    escalationCount: caseData.escalationCount + 1,
+                    escalatedAt: new Date(),
+                    escalatedBy,
+                    escalationReason: dto.reason,
+                    ...(targetQueueId && { assignedQueueId: targetQueueId }),
+                    ...(targetUserId && { assignedTo: targetUserId, assignedAt: new Date() }),
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                CaseStatus.ESCALATED,
+                escalatedBy,
+                { reason: dto.reason, transaction }
+            );
+
+            await escalationHistoryRepository.createEntry(
+                caseId,
+                EscalationType.ESCALATION,
+                EscalationTrigger.MANUAL,
+                caseData.assignedTo,
+                targetUserId || escalatedBy,
+                { reasonText: dto.reason, transaction }
+            );
+
+            if (targetQueueId && targetQueueId !== caseData.assignedQueueId) {
+                await caseAssignmentHistoryRepository.createEntry(
+                    caseId,
+                    AssignmentType.ESCALATION_TRANSFER,
+                    {
+                        fromQueueId: caseData.assignedQueueId || undefined,
+                        toQueueId: targetQueueId,
+                        fromUserId: caseData.assignedTo || undefined,
+                        toUserId: targetUserId || undefined,
+                        assignedBy: escalatedBy,
+                        reason: dto.reason,
+                        transaction,
+                    }
+                );
+            }
+
+            await transaction.commit();
+
+            logger.info(
+                {
+                    caseId,
+                    escalatedBy,
+                    escalateTo: dto.escalateTo,
+                    escalationCount: caseData.escalationCount + 1,
+                },
+                'Case escalated'
+            );
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async addNote(caseId: string, dto: AddNoteDto, createdBy: string): Promise<CaseNoteResponse> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        const note = await caseNoteRepository.createNote(caseId, dto.content, createdBy, {
+            isInternal: dto.isInternal ?? true,
+        });
+
+        const user = await userRepository.findById(createdBy);
+
+        logger.info({ caseId, noteId: note.id, isInternal: note.isInternal }, 'Note added to case');
+
+        return {
+            id: note.id,
+            content: note.content,
+            isInternal: note.isInternal,
+            createdBy: {
+                id: user?.id || createdBy,
+                firstName: user?.firstName || 'Unknown',
+                lastName: user?.lastName || 'User',
+                role: user?.role,
+            },
+            createdAt: note.createdAt,
+        };
+    }
+
+    async getNotes(
+        caseId: string,
+        options?: { includeInternal?: boolean }
+    ): Promise<CaseNoteResponse[]> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        const notes = await caseNoteRepository.findByCase(caseId, options);
+
+        return notes.map((note) => {
+            const user = (note as unknown as { createdByUser?: User }).createdByUser;
+            return {
+                id: note.id,
+                content: note.content,
+                isInternal: note.isInternal,
+                createdBy: {
+                    id: user?.id || note.createdBy,
+                    firstName: user?.firstName || 'Unknown',
+                    lastName: user?.lastName || 'User',
+                    role: user?.role,
+                },
+                createdAt: note.createdAt,
+            };
+        });
+    }
+
+    async getHistory(caseId: string): Promise<CaseHistoryEntry[]> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        const [statusHistory, assignmentHistory, escalationHistory] = await Promise.all([
+            caseStatusHistoryRepository.findByCase(caseId),
+            caseAssignmentHistoryRepository.findByCase(caseId),
+            escalationHistoryRepository.findByCase(caseId),
+        ]);
+
+        const entries: CaseHistoryEntry[] = [];
+
+        for (const sh of statusHistory) {
+            const user = (sh as unknown as { changedByUser?: User }).changedByUser;
+            entries.push({
+                id: sh.id,
+                type: 'STATUS_CHANGE',
+                description: `Status changed from ${sh.fromStatus || 'None'} to ${sh.toStatus}`,
+                fromValue: sh.fromStatus,
+                toValue: sh.toStatus,
+                performedBy: user
+                    ? { id: user.id, firstName: user.firstName, lastName: user.lastName }
+                    : null,
+                isSystem: sh.isSystem,
+                metadata: { reason: sh.reason, notes: sh.notes },
+                timestamp: sh.createdAt,
+            });
+        }
+
+        for (const ah of assignmentHistory) {
+            const assignedByUser = (ah as unknown as { assignedByUser?: User }).assignedByUser;
+            const fromUser = (ah as unknown as { fromUser?: User }).fromUser;
+            const toUser = (ah as unknown as { toUser?: User }).toUser;
+
+            let description = `Assignment: ${ah.assignmentType}`;
+            if (fromUser && toUser) {
+                description = `Reassigned from ${fromUser.firstName} ${fromUser.lastName} to ${toUser.firstName} ${toUser.lastName}`;
+            } else if (toUser) {
+                description = `Assigned to ${toUser.firstName} ${toUser.lastName}`;
+            }
+
+            entries.push({
+                id: ah.id,
+                type: 'ASSIGNMENT',
+                description,
+                fromValue: fromUser ? `${fromUser.firstName} ${fromUser.lastName}` : null,
+                toValue: toUser ? `${toUser.firstName} ${toUser.lastName}` : null,
+                performedBy: assignedByUser
+                    ? {
+                          id: assignedByUser.id,
+                          firstName: assignedByUser.firstName,
+                          lastName: assignedByUser.lastName,
+                      }
+                    : null,
+                isSystem: ah.isSystem,
+                metadata: { assignmentType: ah.assignmentType, reason: ah.reason },
+                timestamp: ah.createdAt,
+            });
+        }
+
+        for (const eh of escalationHistory) {
+            const fromUser = (eh as unknown as { fromUser?: User }).fromUser;
+            const toUser = (eh as unknown as { toUser?: User }).toUser;
+
+            const toUserName = toUser ? `${toUser.firstName} ${toUser.lastName}` : 'unknown';
+
+            entries.push({
+                id: eh.id,
+                type: 'ESCALATION',
+                description: `Escalated from ${fromUser ? `${fromUser.firstName} ${fromUser.lastName}` : 'unassigned'} to ${toUserName}`,
+                fromValue: fromUser ? `${fromUser.firstName} ${fromUser.lastName}` : null,
+                toValue: toUserName,
+                performedBy: fromUser
+                    ? {
+                          id: fromUser.id,
+                          firstName: fromUser.firstName,
+                          lastName: fromUser.lastName,
+                      }
+                    : null,
+                isSystem: false,
+                metadata: {
+                    escalationType: eh.escalationType,
+                    trigger: eh.trigger,
+                    reasonText: eh.reasonText,
+                },
+                timestamp: eh.createdAt,
+            });
+        }
+
+        entries.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+        return entries;
+    }
+
+    async getValidTransitionsForCase(caseId: string): Promise<CaseStatus[]> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        return getValidTransitions(caseData.status);
+    }
+
+    async getCasesByCustomer(
+        customerId: string,
+        pagination: PaginationParams
+    ): Promise<PaginatedResult<CaseResponse>> {
+        return this.listCases({ customerId }, pagination);
+    }
+
+    async getCasesByCustomerMobile(
+        customerMobile: string,
+        pagination: PaginationParams
+    ): Promise<PaginatedResult<CaseResponse>> {
+        return this.listCases({ customerMobile }, pagination);
+    }
+
+    private async transitionStatus(
+        caseId: string,
+        toStatus: CaseStatus,
+        changedBy: string | null,
+        reason?: string
+    ): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (isTerminalStatus(caseData.status)) {
+                throw new BusinessError('Case is in terminal state', 'AE-CASE016');
+            }
+
+            if (!isValidTransition(caseData.status, toStatus)) {
+                throw new BusinessError(
+                    `Invalid status transition from ${caseData.status} to ${toStatus}`,
+                    'AE-CASE002'
+                );
+            }
+
+            await caseRepository.update(caseId, { status: toStatus }, { transaction });
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                caseData.status,
+                toStatus,
+                changedBy,
+                { reason, transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info(
+                { caseId, fromStatus: caseData.status, toStatus, changedBy },
+                'Case status transitioned'
+            );
+
+            return this.getCaseById(caseId);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    private toCaseResponse(caseData: Case): CaseResponse {
+        const category = (caseData as unknown as { category?: Category }).category;
+        const assignedQueue = (caseData as unknown as { assignedQueue?: Queue }).assignedQueue;
+        const assignee = (caseData as unknown as { assignee?: User }).assignee;
+        const resolvedByUser = (caseData as unknown as { resolvedByUser?: User }).resolvedByUser;
+        const closedByUser = (caseData as unknown as { closedByUser?: User }).closedByUser;
+
+        return {
+            id: caseData.id,
+            caseNumber: caseData.caseNumber,
+            customerId: caseData.customerId,
+            customerName: caseData.customerName,
+            customerMobile: caseData.customerMobile,
+            customerEmail: caseData.customerEmail,
+            loanAccountNumber: caseData.loanAccountNumber,
+            status: caseData.status,
+            priority: caseData.priority,
+            channel: caseData.channel,
+            isEscalated: caseData.isEscalated,
+            isSensitive: caseData.isSensitive,
+            escalationCount: caseData.escalationCount,
+            reopenCount: caseData.reopenCount,
+            category: category
+                ? { id: category.id, code: category.code, name: category.name }
+                : null,
+            assignedQueue: assignedQueue
+                ? { id: assignedQueue.id, code: assignedQueue.code, name: assignedQueue.name }
+                : null,
+            assignedAgent: assignee
+                ? { id: assignee.id, firstName: assignee.firstName, lastName: assignee.lastName }
+                : null,
+            resolutionSummary: caseData.resolutionSummary,
+            resolutionAction: caseData.resolutionAction,
+            resolvedAt: caseData.resolvedAt,
+            resolvedBy: resolvedByUser
+                ? {
+                      id: resolvedByUser.id,
+                      firstName: resolvedByUser.firstName,
+                      lastName: resolvedByUser.lastName,
+                  }
+                : null,
+            closedAt: caseData.closedAt,
+            closedBy: closedByUser
+                ? {
+                      id: closedByUser.id,
+                      firstName: closedByUser.firstName,
+                      lastName: closedByUser.lastName,
+                  }
+                : null,
+            createdAt: caseData.createdAt,
+            updatedAt: caseData.updatedAt,
+        };
+    }
+}
+
+export const caseService = new CaseService();

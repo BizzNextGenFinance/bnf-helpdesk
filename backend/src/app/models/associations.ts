@@ -18,6 +18,7 @@ import { Attachment } from './Attachment';
 import { AuditLog } from './AuditLog';
 import { Session } from './Session';
 import { PasswordResetToken } from './PasswordResetToken';
+import { CaseNote } from './CaseNote';
 
 export function setupAssociations(): void {
     // User <-> Queue (Many-to-Many through QueueMember)
@@ -130,4 +131,10 @@ export function setupAssociations(): void {
     // PasswordResetToken associations
     PasswordResetToken.belongsTo(User, { foreignKey: 'userId', as: 'user' });
     User.hasMany(PasswordResetToken, { foreignKey: 'userId', as: 'passwordResetTokens' });
+
+    // CaseNote associations
+    CaseNote.belongsTo(Case, { foreignKey: 'caseId', as: 'case' });
+    CaseNote.belongsTo(User, { foreignKey: 'createdBy', as: 'createdByUser' });
+    Case.hasMany(CaseNote, { foreignKey: 'caseId', as: 'notes' });
+    User.hasMany(CaseNote, { foreignKey: 'createdBy', as: 'caseNotes' });
 }

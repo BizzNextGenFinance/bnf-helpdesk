@@ -23,6 +23,7 @@ export * from './CaseNumberCounter';
 export * from './CustomerSession';
 export * from './Session';
 export * from './PasswordResetToken';
+export * from './CaseNote';
 
 export { setupAssociations } from './associations';
 
@@ -50,6 +51,7 @@ import { CaseNumberCounter } from './CaseNumberCounter';
 import { CustomerSession } from './CustomerSession';
 import { Session } from './Session';
 import { PasswordResetToken } from './PasswordResetToken';
+import { CaseNote } from './CaseNote';
 
 export const models = {
     User,
@@ -76,4 +78,5 @@ export const models = {
     CustomerSession,
     Session,
     PasswordResetToken,
+    CaseNote,
 };

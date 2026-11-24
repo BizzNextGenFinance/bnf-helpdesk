@@ -29,3 +29,16 @@ export type {
     CategoryResponse,
     CategoryTreeNode,
 } from './CategoryService';
+
+export { caseService } from './CaseService';
+export type {
+    CreateCaseDto,
+    UpdateCaseDto,
+    CaseFilterDto,
+    ResolveCaseDto,
+    EscalateCaseDto,
+    AddNoteDto,
+    CaseResponse,
+    CaseNoteResponse,
+    CaseHistoryEntry,
+} from './CaseService';
