@@ -58,3 +58,6 @@ export type {
     Sentiment,
     UrgencyLevel,
 } from './AIService';
+
+export { notificationService } from './NotificationService';
+export { templateService } from './TemplateService';

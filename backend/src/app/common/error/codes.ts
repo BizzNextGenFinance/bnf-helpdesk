@@ -115,6 +115,21 @@ export const APP_ERROR_CODES: Record<string, string> = {
     'AE-WS003': 'Invalid message format',
     'AE-WS004': 'Rate limit exceeded',
     'AE-WS005': 'Room not found',
+
+    // Notification
+    'AE-NOTIF001': 'Notification not found',
+    'AE-NOTIF002': 'Template not found',
+    'AE-NOTIF003': 'Template inactive',
+    'AE-NOTIF004': 'Missing template variables',
+    'AE-NOTIF005': 'SMS send failed',
+    'AE-NOTIF006': 'Email send failed',
+    'AE-NOTIF007': 'Invalid recipient',
+    'AE-NOTIF008': 'Notification already sent',
+    'AE-NOTIF009': 'Max retry attempts exceeded',
+    'AE-NOTIF010': 'SMS provider unavailable',
+    'AE-NOTIF011': 'Email provider unavailable',
+    'AE-NOTIF012': 'Invalid notification channel',
+    'AE-NOTIF013': 'Queue processing failed',
 };
 
 export const ERROR_CODES: Record<string, string> = {

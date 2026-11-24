@@ -32,9 +32,31 @@ const envSchema = z.object({
     AI_CACHE_TTL: z.string().default('3600'),
     AI_USE_MOCK: z.string().default('true'),
 
-    SMS_PROVIDER: z.enum(['msg91', 'twilio']).default('msg91'),
-    SMS_API_KEY: z.string().optional(),
-    EMAIL_FROM: z.string().default('noreply@bnf.com'),
+    // SMS - MSG91
+    MSG91_AUTH_KEY: z.string().optional(),
+    MSG91_SENDER_ID: z.string().default('BNFHLP'),
+    MSG91_DLT_TE_ID: z.string().optional(),
+    MSG91_ROUTE: z.string().default('4'),
+
+    // SMS - Twilio (Fallback)
+    TWILIO_ACCOUNT_SID: z.string().optional(),
+    TWILIO_AUTH_TOKEN: z.string().optional(),
+    TWILIO_PHONE_NUMBER: z.string().optional(),
+
+    // Email - AWS SES
+    AWS_SES_REGION: z.string().default('ap-south-1'),
+    AWS_SES_FROM_EMAIL: z.string().default('noreply@bnf.com'),
+    AWS_SES_FROM_NAME: z.string().default('BNF Helpdesk'),
+
+    // Notification Queue Settings
+    NOTIFICATION_QUEUE_CONCURRENCY: z.string().default('5'),
+    NOTIFICATION_MAX_RETRIES: z.string().default('3'),
+    NOTIFICATION_RETRY_DELAY_MS: z.string().default('60000'),
+
+    // Feature Flags
+    NOTIFICATION_SMS_ENABLED: z.string().default('true'),
+    NOTIFICATION_EMAIL_ENABLED: z.string().default('true'),
+    NOTIFICATION_USE_MOCK: z.string().default('true'),
 
     AWS_REGION: z.string().default('ap-south-1'),
     AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -93,13 +115,35 @@ export const env = {
         useMock: parsed.data.AI_USE_MOCK === 'true',
     },
 
-    sms: {
-        provider: parsed.data.SMS_PROVIDER,
-        apiKey: parsed.data.SMS_API_KEY,
-    },
-
-    email: {
-        from: parsed.data.EMAIL_FROM,
+    notification: {
+        sms: {
+            enabled: parsed.data.NOTIFICATION_SMS_ENABLED === 'true',
+            msg91: {
+                authKey: parsed.data.MSG91_AUTH_KEY,
+                senderId: parsed.data.MSG91_SENDER_ID,
+                dltTeId: parsed.data.MSG91_DLT_TE_ID,
+                route: parsed.data.MSG91_ROUTE,
+            },
+            twilio: {
+                accountSid: parsed.data.TWILIO_ACCOUNT_SID,
+                authToken: parsed.data.TWILIO_AUTH_TOKEN,
+                phoneNumber: parsed.data.TWILIO_PHONE_NUMBER,
+            },
+        },
+        email: {
+            enabled: parsed.data.NOTIFICATION_EMAIL_ENABLED === 'true',
+            ses: {
+                region: parsed.data.AWS_SES_REGION,
+                fromEmail: parsed.data.AWS_SES_FROM_EMAIL,
+                fromName: parsed.data.AWS_SES_FROM_NAME,
+            },
+        },
+        queue: {
+            concurrency: parseInt(parsed.data.NOTIFICATION_QUEUE_CONCURRENCY, 10),
+            maxRetries: parseInt(parsed.data.NOTIFICATION_MAX_RETRIES, 10),
+            retryDelayMs: parseInt(parsed.data.NOTIFICATION_RETRY_DELAY_MS, 10),
+        },
+        useMock: parsed.data.NOTIFICATION_USE_MOCK === 'true',
     },
 
     aws: {
