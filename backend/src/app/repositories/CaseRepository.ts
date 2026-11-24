@@ -219,8 +219,33 @@ export class CaseRepository extends BaseRepository<Case, CaseAttributes, CaseCre
         return result as Record<CasePriority, number>;
     }
 
-    async countByCategory(categoryId: string): Promise<number> {
-        return Case.count({ where: { categoryId } });
+    async countByCategory(categoryId: string, excludeStatuses?: CaseStatus[]): Promise<number> {
+        const where: Record<string, unknown> = { categoryId };
+
+        if (excludeStatuses && excludeStatuses.length > 0) {
+            where.status = { [Op.notIn]: excludeStatuses };
+        }
+
+        return Case.count({ where });
+    }
+
+    async countByQueue(queueId: string, statuses?: CaseStatus[]): Promise<number> {
+        const where: Record<string, unknown> = { assignedQueueId: queueId };
+
+        if (statuses && statuses.length > 0) {
+            where.status = { [Op.in]: statuses };
+        }
+
+        return Case.count({ where });
+    }
+
+    async countByQueueSince(queueId: string, since: Date): Promise<number> {
+        return Case.count({
+            where: {
+                assignedQueueId: queueId,
+                createdAt: { [Op.gte]: since },
+            },
+        });
     }
 
     async generateCaseNumber(options?: BaseRepositoryOptions): Promise<string> {

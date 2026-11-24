@@ -59,6 +59,25 @@ export const APP_ERROR_CODES: Record<string, string> = {
     'AE-4003': 'SMS service error',
     'AE-4004': 'Email service error',
 
+    // Queue Management
+    'AE-QUEUE001': 'Queue not found',
+    'AE-QUEUE002': 'Queue code already exists',
+    'AE-QUEUE003': 'Cannot delete queue with active cases',
+    'AE-QUEUE004': 'Cannot delete or deactivate GRO queue',
+    'AE-QUEUE005': 'Default queue already set',
+    'AE-QUEUE006': 'GRO queue already exists',
+    'AE-QUEUE007': 'Cannot deactivate queue with assigned agents',
+
+    // Category Management
+    'AE-CAT001': 'Category not found',
+    'AE-CAT002': 'Category code already exists',
+    'AE-CAT003': 'Cannot delete category with cases',
+    'AE-CAT004': 'Invalid parent category',
+    'AE-CAT005': 'Parent category is inactive',
+    'AE-CAT006': 'Invalid category level',
+    'AE-CAT007': 'Max category depth exceeded',
+    'AE-CAT008': 'Queue not found for category link',
+
     // Database
     'AE-5001': 'Database error',
     'AE-5002': 'Redis error',

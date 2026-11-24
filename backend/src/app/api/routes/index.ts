@@ -4,6 +4,8 @@ import healthRoutes from './health.route';
 import authRoutes from './auth.route';
 import userRoutes from './user.route';
 import profileRoutes from './profile.route';
+import queueRoutes from './queue.route';
+import categoryRoutes from './category.route';
 
 const router = Router();
 
@@ -23,5 +25,7 @@ router.get(`/api/${env.apiVersion}`, (req: Request, res: Response) => {
 router.use(`/api/${env.apiVersion}/auth`, authRoutes);
 router.use(`/api/${env.apiVersion}/users`, userRoutes);
 router.use(`/api/${env.apiVersion}/profile`, profileRoutes);
+router.use(`/api/${env.apiVersion}/queues`, queueRoutes);
+router.use(`/api/${env.apiVersion}/categories`, categoryRoutes);
 
 export default router;

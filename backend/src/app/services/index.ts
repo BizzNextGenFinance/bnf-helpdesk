@@ -11,3 +11,21 @@ export type { LoginDto, LoginResult, RefreshResult, CurrentUserResult } from './
 
 export { userService } from './UserService';
 export type { CreateUserDto, UpdateUserDto, UpdateProfileDto, UserResponse } from './UserService';
+
+export { queueService } from './QueueService';
+export type {
+    CreateQueueDto,
+    UpdateQueueDto,
+    QueueFilterDto,
+    QueueResponse,
+    QueueStats,
+} from './QueueService';
+
+export { categoryService } from './CategoryService';
+export type {
+    CreateCategoryDto,
+    UpdateCategoryDto,
+    CategoryFilterDto,
+    CategoryResponse,
+    CategoryTreeNode,
+} from './CategoryService';

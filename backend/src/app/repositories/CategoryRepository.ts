@@ -1,5 +1,13 @@
 import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
 import { Category, CategoryAttributes, CategoryCreationAttributes, Queue } from '../models';
+import { Op } from 'sequelize';
+
+export interface CategoryFilterDto {
+    isActive?: boolean;
+    parentId?: string | null;
+    isSensitive?: boolean;
+    search?: string;
+}
 
 export class CategoryRepository extends BaseRepository<
     Category,
@@ -34,6 +42,44 @@ export class CategoryRepository extends BaseRepository<
 
     async findSensitive(options?: BaseRepositoryOptions): Promise<Category[]> {
         return this.findMany({ isSensitive: true, isActive: true } as never, options);
+    }
+
+    async findWithFilters(filters: CategoryFilterDto): Promise<Category[]> {
+        const where: Record<string, unknown> = {};
+
+        if (filters.isActive !== undefined) {
+            where.isActive = filters.isActive;
+        }
+
+        if (filters.parentId !== undefined) {
+            where.parentId = filters.parentId;
+        }
+
+        if (filters.isSensitive !== undefined) {
+            where.isSensitive = filters.isSensitive;
+        }
+
+        if (filters.search) {
+            where[Op.or as unknown as string] = [
+                { name: { [Op.iLike]: `%${filters.search}%` } },
+                { code: { [Op.iLike]: `%${filters.search}%` } },
+            ];
+        }
+
+        return Category.findAll({
+            where,
+            order: [
+                ['sortOrder', 'ASC'],
+                ['name', 'ASC'],
+            ],
+            include: [
+                {
+                    model: Queue,
+                    as: 'defaultQueue',
+                    required: false,
+                },
+            ],
+        });
     }
 
     async findWithSubcategories(): Promise<Array<Category & { subcategories: Category[] }>> {

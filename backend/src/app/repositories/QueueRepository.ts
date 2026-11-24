@@ -1,6 +1,17 @@
-import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
+import {
+    BaseRepository,
+    BaseRepositoryOptions,
+    PaginationParams,
+    PaginatedResult,
+} from './BaseRepository';
 import { Queue, QueueAttributes, QueueCreationAttributes, Case, User, CaseStatus } from '../models';
 import { Op } from 'sequelize';
+
+export interface QueueFilterDto {
+    isActive?: boolean;
+    isGroQueue?: boolean;
+    search?: string;
+}
 
 export interface QueueStats {
     unassignedCount: number;
@@ -28,6 +39,30 @@ export class QueueRepository extends BaseRepository<
 
     async findGroQueue(options?: BaseRepositoryOptions): Promise<Queue | null> {
         return this.findOne({ isGroQueue: true, isActive: true } as never, options);
+    }
+
+    async findWithFilters(
+        filters: QueueFilterDto,
+        pagination: PaginationParams
+    ): Promise<PaginatedResult<Queue>> {
+        const where: Record<string, unknown> = {};
+
+        if (filters.isActive !== undefined) {
+            where.isActive = filters.isActive;
+        }
+
+        if (filters.isGroQueue !== undefined) {
+            where.isGroQueue = filters.isGroQueue;
+        }
+
+        if (filters.search) {
+            where[Op.or as unknown as string] = [
+                { name: { [Op.iLike]: `%${filters.search}%` } },
+                { code: { [Op.iLike]: `%${filters.search}%` } },
+            ];
+        }
+
+        return this.paginate({ where, order: [['name', 'ASC']] }, pagination);
     }
 
     async getQueueStats(queueId: string): Promise<QueueStats> {
