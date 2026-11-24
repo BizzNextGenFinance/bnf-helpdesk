@@ -25,6 +25,12 @@ const envSchema = z.object({
     JWT_REFRESH_EXPIRY: z.string().default('7d'),
 
     AI_ENGINE_URL: z.string().default('http://localhost:8000'),
+    AI_TIMEOUT: z.string().default('30000'),
+    AI_RETRIES: z.string().default('2'),
+    AI_CONFIDENCE_THRESHOLD: z.string().default('0.7'),
+    AI_CACHE_ENABLED: z.string().default('true'),
+    AI_CACHE_TTL: z.string().default('3600'),
+    AI_USE_MOCK: z.string().default('true'),
 
     SMS_PROVIDER: z.enum(['msg91', 'twilio']).default('msg91'),
     SMS_API_KEY: z.string().optional(),
@@ -77,8 +83,14 @@ export const env = {
         refreshExpiry: parsed.data.JWT_REFRESH_EXPIRY,
     },
 
-    aiEngine: {
-        url: parsed.data.AI_ENGINE_URL,
+    ai: {
+        engineUrl: parsed.data.AI_ENGINE_URL,
+        timeout: parseInt(parsed.data.AI_TIMEOUT, 10),
+        retries: parseInt(parsed.data.AI_RETRIES, 10),
+        confidenceThreshold: parseFloat(parsed.data.AI_CONFIDENCE_THRESHOLD),
+        enableCache: parsed.data.AI_CACHE_ENABLED === 'true',
+        cacheTtlSeconds: parseInt(parsed.data.AI_CACHE_TTL, 10),
+        useMock: parsed.data.AI_USE_MOCK === 'true',
     },
 
     sms: {

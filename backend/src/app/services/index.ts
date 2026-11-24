@@ -42,3 +42,19 @@ export type {
     CaseNoteResponse,
     CaseHistoryEntry,
 } from './CaseService';
+
+export { aiService } from './AIService';
+export type {
+    AIService,
+    AIContext,
+    AIHealthStatus,
+    AIResponseResult,
+    AgentSuggestionResult,
+    CategorySuggestionResult,
+    IntentClassificationResult,
+    KnowledgeBaseResult,
+    SentimentResult,
+    CustomerIntent,
+    Sentiment,
+    UrgencyLevel,
+} from './AIService';

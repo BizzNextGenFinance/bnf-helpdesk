@@ -99,6 +99,15 @@ export const APP_ERROR_CODES: Record<string, string> = {
     // Database
     'AE-5001': 'Database error',
     'AE-5002': 'Redis error',
+
+    // AI Service
+    'AE-AI001': 'AI service unavailable',
+    'AE-AI002': 'AI request timeout',
+    'AE-AI003': 'Invalid AI response',
+    'AE-AI004': 'Knowledge base search failed',
+    'AE-AI005': 'Intent classification failed',
+    'AE-AI006': 'Response generation failed',
+    'AE-AI007': 'AI confidence too low',
 };
 
 export const ERROR_CODES: Record<string, string> = {
