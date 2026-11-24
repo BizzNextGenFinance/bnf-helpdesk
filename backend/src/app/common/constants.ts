@@ -119,3 +119,9 @@ export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION];
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
+
+export const AUTH_CONFIG = {
+    BCRYPT_ROUNDS: 12,
+    PASSWORD_RESET_EXPIRY_HOURS: 1,
+    MAX_PASSWORD_RESET_REQUESTS_PER_HOUR: 3,
+} as const;

@@ -4,11 +4,8 @@ import { User, UserStatus } from '../models';
 import { userRepository, sessionRepository, passwordResetTokenRepository } from '../repositories';
 import { tokenService } from './TokenService';
 import { Unauthorized, Forbidden, NotFound, BusinessError, BadRequest } from '../common/error';
+import { AUTH_CONFIG } from '../common/constants';
 import logger from '../common/logger';
-
-const BCRYPT_ROUNDS = 12;
-const PASSWORD_RESET_EXPIRY_HOURS = 1;
-const MAX_PASSWORD_RESET_REQUESTS_PER_HOUR = 3;
 
 export interface LoginDto {
     email: string;
@@ -187,7 +184,7 @@ class AuthService {
             throw new BadRequest('New password must be different from current password', 'AE-400');
         }
 
-        const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+        const passwordHash = await bcrypt.hash(newPassword, AUTH_CONFIG.BCRYPT_ROUNDS);
         await userRepository.updatePassword(userId, passwordHash);
 
         await sessionRepository.revokeAllUserSessions(userId);
@@ -207,7 +204,7 @@ class AuthService {
         }
 
         const recentTokenCount = await passwordResetTokenRepository.countRecentTokens(user.id, 60);
-        if (recentTokenCount >= MAX_PASSWORD_RESET_REQUESTS_PER_HOUR) {
+        if (recentTokenCount >= AUTH_CONFIG.MAX_PASSWORD_RESET_REQUESTS_PER_HOUR) {
             throw new BusinessError(
                 'Too many password reset requests. Please try again later.',
                 'AE-429'
@@ -218,7 +215,9 @@ class AuthService {
 
         const rawToken = tokenService.generatePasswordResetToken();
         const hashedToken = tokenService.hashPasswordResetToken(rawToken);
-        const expiresAt = new Date(Date.now() + PASSWORD_RESET_EXPIRY_HOURS * 60 * 60 * 1000);
+        const expiresAt = new Date(
+            Date.now() + AUTH_CONFIG.PASSWORD_RESET_EXPIRY_HOURS * 60 * 60 * 1000
+        );
 
         await passwordResetTokenRepository.createToken({
             userId: user.id,
@@ -245,7 +244,7 @@ class AuthService {
             throw new BadRequest('Unable to reset password for this account', 'AE-400');
         }
 
-        const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+        const passwordHash = await bcrypt.hash(newPassword, AUTH_CONFIG.BCRYPT_ROUNDS);
 
         const transaction = await sequelize.transaction();
         try {
@@ -355,7 +354,7 @@ class AuthService {
     }
 
     async hashPassword(password: string): Promise<string> {
-        return bcrypt.hash(password, BCRYPT_ROUNDS);
+        return bcrypt.hash(password, AUTH_CONFIG.BCRYPT_ROUNDS);
     }
 }
 

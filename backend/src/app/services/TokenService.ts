@@ -1,8 +1,8 @@
 import jwt, { SignOptions, JwtPayload } from 'jsonwebtoken';
-import crypto from 'crypto';
 import { env } from '../common/config';
 import { redisClient, isRedisConnected } from '../connections/redis';
 import { UserRole } from '../models';
+import { parseDurationToSeconds, hashSha256, generateSecureToken } from '../common/utils';
 
 export interface AccessTokenPayload {
     sub: string;
@@ -32,33 +32,9 @@ const TOKEN_BLACKLIST_PREFIX = 'token:blacklist:';
 const ISSUER = 'bnf-helpdesk';
 
 class TokenService {
-    private parseExpiry(expiry: string): number {
-        // Parses expiry strings like '15m', '1h', '1d' into seconds
-        const match = expiry.match(/^(\d+)([smhd])$/);
-        if (!match) {
-            return 15 * 60;
-        }
-
-        const value = parseInt(match[1], 10);
-        const unit = match[2];
-
-        switch (unit) {
-            case 's':
-                return value;
-            case 'm':
-                return value * 60;
-            case 'h':
-                return value * 60 * 60;
-            case 'd':
-                return value * 60 * 60 * 24;
-            default:
-                return 15 * 60;
-        }
-    }
-
     generateAccessToken(payload: AccessTokenPayload): string {
         const options: SignOptions = {
-            expiresIn: this.parseExpiry(env.jwt.accessExpiry),
+            expiresIn: parseDurationToSeconds(env.jwt.accessExpiry),
             algorithm: 'HS256',
             issuer: ISSUER,
         };
@@ -68,7 +44,7 @@ class TokenService {
 
     generateRefreshToken(payload: RefreshTokenPayload): string {
         const options: SignOptions = {
-            expiresIn: this.parseExpiry(env.jwt.refreshExpiry),
+            expiresIn: parseDurationToSeconds(env.jwt.refreshExpiry),
             algorithm: 'HS256',
             issuer: ISSUER,
         };
@@ -106,7 +82,7 @@ class TokenService {
                 return;
             }
 
-            const key = `${TOKEN_BLACKLIST_PREFIX}${this.hashToken(token)}`;
+            const key = `${TOKEN_BLACKLIST_PREFIX}${hashSha256(token)}`;
             await redisClient.setex(key, ttl, '1');
         } catch {
             // Silently fail if Redis is unavailable
@@ -119,7 +95,7 @@ class TokenService {
         }
 
         try {
-            const key = `${TOKEN_BLACKLIST_PREFIX}${this.hashToken(token)}`;
+            const key = `${TOKEN_BLACKLIST_PREFIX}${hashSha256(token)}`;
             const result = await redisClient.get(key);
             return result !== null;
         } catch {
@@ -127,30 +103,26 @@ class TokenService {
         }
     }
 
-    private hashToken(token: string): string {
-        return crypto.createHash('sha256').update(token).digest('hex');
-    }
-
     getAccessTokenExpiry(): Date {
-        const expirySeconds = this.parseExpiry(env.jwt.accessExpiry);
+        const expirySeconds = parseDurationToSeconds(env.jwt.accessExpiry);
         return new Date(Date.now() + expirySeconds * 1000);
     }
 
     getRefreshTokenExpiry(): Date {
-        const expirySeconds = this.parseExpiry(env.jwt.refreshExpiry);
+        const expirySeconds = parseDurationToSeconds(env.jwt.refreshExpiry);
         return new Date(Date.now() + expirySeconds * 1000);
     }
 
     getAccessTokenExpirySeconds(): number {
-        return this.parseExpiry(env.jwt.accessExpiry);
+        return parseDurationToSeconds(env.jwt.accessExpiry);
     }
 
     generatePasswordResetToken(): string {
-        return crypto.randomBytes(32).toString('hex');
+        return generateSecureToken();
     }
 
     hashPasswordResetToken(token: string): string {
-        return crypto.createHash('sha256').update(token).digest('hex');
+        return hashSha256(token);
     }
 }
 
