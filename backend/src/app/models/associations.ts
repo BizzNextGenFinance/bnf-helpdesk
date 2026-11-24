@@ -19,6 +19,7 @@ import { AuditLog } from './AuditLog';
 import { Session } from './Session';
 import { PasswordResetToken } from './PasswordResetToken';
 import { CaseNote } from './CaseNote';
+import { AgentPresence } from './AgentPresence';
 
 export function setupAssociations(): void {
     // User <-> Queue (Many-to-Many through QueueMember)
@@ -137,4 +138,8 @@ export function setupAssociations(): void {
     CaseNote.belongsTo(User, { foreignKey: 'createdBy', as: 'createdByUser' });
     Case.hasMany(CaseNote, { foreignKey: 'caseId', as: 'notes' });
     User.hasMany(CaseNote, { foreignKey: 'createdBy', as: 'caseNotes' });
+
+    // AgentPresence associations
+    AgentPresence.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+    User.hasOne(AgentPresence, { foreignKey: 'userId', as: 'presence' });
 }

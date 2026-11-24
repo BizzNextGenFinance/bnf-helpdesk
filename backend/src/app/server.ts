@@ -1,4 +1,5 @@
 import express, { Express } from 'express';
+import { createServer, Server as HttpServer } from 'http';
 import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
@@ -10,6 +11,7 @@ import { connectDatabase, disconnectDatabase } from './connections/database';
 import { connectRedis, disconnectRedis } from './connections/redis';
 import { corsMiddleware, requestLogger, errorHandler, notFoundHandler } from './api/middlewares';
 import routes from './api/routes';
+import { initializeWebSocket, shutdownWebSocket } from './websocket';
 
 const createApp = (): Express => {
     const app = express();
@@ -57,20 +59,28 @@ const startServer = async (): Promise<void> => {
         }
 
         const app = createApp();
+        const httpServer: HttpServer = createServer(app);
 
-        const server = app.listen(env.port, () => {
+        initializeWebSocket(httpServer);
+        logger.info('WebSocket server initialized');
+
+        httpServer.listen(env.port, () => {
             logger.info(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
             logger.info(`Health check: http://localhost:${env.port}/health`);
             logger.info(`API: http://localhost:${env.port}/api/${env.apiVersion}`);
+            logger.info(`WebSocket: ws://localhost:${env.port}`);
         });
 
         const gracefulShutdown = async (signal: string): Promise<void> => {
             logger.info(`${signal} received. Starting graceful shutdown...`);
 
-            server.close(async () => {
+            httpServer.close(async () => {
                 logger.info('HTTP server closed');
 
                 try {
+                    await shutdownWebSocket();
+                    logger.info('WebSocket server closed');
+
                     await disconnectDatabase();
                     await disconnectRedis();
                     logger.info('All connections closed. Exiting...');

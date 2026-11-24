@@ -108,6 +108,13 @@ export const APP_ERROR_CODES: Record<string, string> = {
     'AE-AI005': 'Intent classification failed',
     'AE-AI006': 'Response generation failed',
     'AE-AI007': 'AI confidence too low',
+
+    // WebSocket
+    'AE-WS001': 'WebSocket authentication failed',
+    'AE-WS002': 'Not authorized to join room',
+    'AE-WS003': 'Invalid message format',
+    'AE-WS004': 'Rate limit exceeded',
+    'AE-WS005': 'Room not found',
 };
 
 export const ERROR_CODES: Record<string, string> = {

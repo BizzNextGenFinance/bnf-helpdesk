@@ -1,0 +1,131 @@
+import { Server as HttpServer } from 'http';
+import { Server as SocketServer } from 'socket.io';
+import { env } from '../common/config';
+import logger from '../common/logger';
+import { socketAuthMiddleware } from './middleware/socketAuth';
+import { Socket } from 'socket.io';
+import {
+    ServerToClientEvents,
+    ClientToServerEvents,
+    InterServerEvents,
+    SocketData,
+    PRESENCE_TIMEOUT_MS,
+} from './types';
+import { socketService } from '../services/SocketService';
+import {
+    registerChatHandlers,
+    registerQueueHandlers,
+    joinUserQueues,
+    registerPresenceHandlers,
+    handleUserConnect,
+    handleUserDisconnect,
+} from './handlers';
+import { agentPresenceRepository } from '../repositories';
+
+export type TypedSocketServer = SocketServer<
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    SocketData
+>;
+
+let io: TypedSocketServer | null = null;
+let presenceCleanupInterval: NodeJS.Timeout | null = null;
+
+export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer => {
+    io = new SocketServer<
+        ClientToServerEvents,
+        ServerToClientEvents,
+        InterServerEvents,
+        SocketData
+    >(httpServer, {
+        cors: {
+            origin: env.isDevelopment ? '*' : undefined,
+            methods: ['GET', 'POST'],
+            credentials: true,
+        },
+        pingTimeout: 60000,
+        pingInterval: 25000,
+        transports: ['websocket', 'polling'],
+    });
+
+    socketService.initialize(io);
+
+    io.use(socketAuthMiddleware);
+
+    io.on('connection', async (socket) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const typedSocket = socket as Socket<any, any, any, SocketData>;
+
+        logger.info(
+            { socketId: socket.id, userId: typedSocket.data.user?.id },
+            'WebSocket client connected'
+        );
+
+        await handleUserConnect(typedSocket);
+        await joinUserQueues(typedSocket);
+
+        registerChatHandlers(typedSocket);
+        registerQueueHandlers(typedSocket);
+        registerPresenceHandlers(typedSocket);
+
+        socket.on('disconnect', async (reason) => {
+            logger.info(
+                { socketId: socket.id, userId: typedSocket.data.user?.id, reason },
+                'WebSocket client disconnected'
+            );
+            await handleUserDisconnect(typedSocket);
+        });
+
+        socket.on('error', (error) => {
+            logger.error(
+                { socketId: socket.id, userId: typedSocket.data.user?.id, error },
+                'WebSocket error'
+            );
+        });
+    });
+
+    startPresenceCleanup();
+
+    logger.info('WebSocket server initialized');
+
+    return io;
+};
+
+const startPresenceCleanup = (): void => {
+    presenceCleanupInterval = setInterval(async () => {
+        try {
+            const marked = await agentPresenceRepository.markStaleAsOffline(PRESENCE_TIMEOUT_MS);
+            if (marked > 0) {
+                logger.info({ count: marked }, 'Marked stale connections as offline');
+            }
+        } catch (error) {
+            logger.error({ error }, 'Error in presence cleanup');
+        }
+    }, PRESENCE_TIMEOUT_MS / 2);
+
+    logger.info('Presence cleanup interval started');
+};
+
+export const shutdownWebSocket = async (): Promise<void> => {
+    if (presenceCleanupInterval) {
+        clearInterval(presenceCleanupInterval);
+        presenceCleanupInterval = null;
+    }
+
+    if (io) {
+        await new Promise<void>((resolve) => {
+            io!.close(() => {
+                logger.info('WebSocket server closed');
+                resolve();
+            });
+        });
+        io = null;
+    }
+};
+
+export const getIO = (): TypedSocketServer | null => {
+    return io;
+};
+
+export { socketService };

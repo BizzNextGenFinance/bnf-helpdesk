@@ -36,6 +36,13 @@ import {
 } from '../common/utils/caseStateMachine';
 import { sequelize } from '../connections/database';
 import logger from '../common/logger';
+import { socketService } from './SocketService';
+import {
+    CaseEvent,
+    CaseAssignmentEvent,
+    CaseEscalationEvent,
+    CaseNoteEvent,
+} from '../websocket/types';
 
 export interface CreateCaseDto {
     customerId: string;
@@ -223,7 +230,9 @@ class CaseService {
 
             logger.info({ caseId: newCase.id, caseNumber, createdBy }, 'Case created successfully');
 
-            return this.getCaseById(newCase.id);
+            const response = await this.getCaseById(newCase.id);
+            this.emitCaseCreated(response);
+            return response;
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -408,7 +417,34 @@ class CaseService {
 
             logger.info({ caseId, agentId, assignedBy }, 'Case assigned');
 
-            return this.getCaseById(caseId);
+            const response = await this.getCaseById(caseId);
+            this.emitCaseUpdated(response);
+
+            const assignedByUser = await userRepository.findById(assignedBy);
+            const previousAgent = previousAgentId
+                ? await userRepository.findById(previousAgentId)
+                : null;
+
+            if (socketService.isInitialized()) {
+                const assignmentEvent: CaseAssignmentEvent = {
+                    caseId,
+                    caseNumber: response.caseNumber,
+                    agentId,
+                    agentName: `${agent.firstName} ${agent.lastName}`,
+                    previousAgentId: previousAgentId || null,
+                    previousAgentName: previousAgent
+                        ? `${previousAgent.firstName} ${previousAgent.lastName}`
+                        : null,
+                    assignedBy,
+                    assignedByName: assignedByUser
+                        ? `${assignedByUser.firstName} ${assignedByUser.lastName}`
+                        : 'System',
+                    timestamp: new Date(),
+                };
+                socketService.notifyCaseAssigned(assignmentEvent);
+            }
+
+            return response;
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -982,7 +1018,40 @@ class CaseService {
                 'Case escalated'
             );
 
-            return this.getCaseById(caseId);
+            const response = await this.getCaseById(caseId);
+            this.emitCaseUpdated(response);
+
+            if (socketService.isInitialized()) {
+                const escalatedByUser = await userRepository.findById(escalatedBy);
+                const targetAgent = targetUserId
+                    ? await userRepository.findById(targetUserId)
+                    : null;
+                const targetQueue = targetQueueId
+                    ? await queueRepository.findById(targetQueueId)
+                    : null;
+
+                const escalationEvent: CaseEscalationEvent = {
+                    caseId,
+                    caseNumber: response.caseNumber,
+                    escalatedBy,
+                    escalatedByName: escalatedByUser
+                        ? `${escalatedByUser.firstName} ${escalatedByUser.lastName}`
+                        : 'Unknown',
+                    escalateTo: dto.escalateTo || 'SUPERVISOR',
+                    reason: dto.reason,
+                    newAgentId: targetUserId,
+                    newAgentName: targetAgent
+                        ? `${targetAgent.firstName} ${targetAgent.lastName}`
+                        : null,
+                    newQueueId: targetQueueId,
+                    newQueueName: targetQueue?.name || null,
+                    escalationCount: caseData.escalationCount + 1,
+                    timestamp: new Date(),
+                };
+                socketService.notifyCaseEscalated(escalationEvent);
+            }
+
+            return response;
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -1003,7 +1072,7 @@ class CaseService {
 
         logger.info({ caseId, noteId: note.id, isInternal: note.isInternal }, 'Note added to case');
 
-        return {
+        const noteResponse: CaseNoteResponse = {
             id: note.id,
             content: note.content,
             isInternal: note.isInternal,
@@ -1015,6 +1084,22 @@ class CaseService {
             },
             createdAt: note.createdAt,
         };
+
+        if (socketService.isInitialized()) {
+            const noteEvent: CaseNoteEvent = {
+                caseId,
+                caseNumber: caseData.caseNumber,
+                noteId: note.id,
+                content: note.content,
+                isInternal: note.isInternal,
+                createdBy,
+                createdByName: user ? `${user.firstName} ${user.lastName}` : 'Unknown',
+                timestamp: note.createdAt,
+            };
+            socketService.notifyNoteAdded(noteEvent);
+        }
+
+        return noteResponse;
     }
 
     async getNotes(
@@ -1265,6 +1350,42 @@ class CaseService {
             createdAt: caseData.createdAt,
             updatedAt: caseData.updatedAt,
         };
+    }
+
+    private toCaseEvent(response: CaseResponse): CaseEvent {
+        return {
+            caseId: response.id,
+            caseNumber: response.caseNumber,
+            customerId: response.customerId,
+            customerName: response.customerName,
+            customerMobile: response.customerMobile,
+            status: response.status,
+            priority: response.priority,
+            channel: response.channel,
+            queueId: response.assignedQueue?.id || null,
+            queueName: response.assignedQueue?.name || null,
+            agentId: response.assignedAgent?.id || null,
+            agentName: response.assignedAgent
+                ? `${response.assignedAgent.firstName} ${response.assignedAgent.lastName}`
+                : null,
+            categoryId: response.category?.id || null,
+            categoryName: response.category?.name || null,
+            isEscalated: response.isEscalated,
+            isSensitive: response.isSensitive,
+            updatedAt: response.updatedAt,
+        };
+    }
+
+    private emitCaseCreated(response: CaseResponse): void {
+        if (socketService.isInitialized()) {
+            socketService.notifyCaseCreated(this.toCaseEvent(response));
+        }
+    }
+
+    private emitCaseUpdated(response: CaseResponse): void {
+        if (socketService.isInitialized()) {
+            socketService.notifyCaseUpdated(this.toCaseEvent(response));
+        }
     }
 }
 
