@@ -1,3 +1,20 @@
+// Mock the models to prevent sequelize initialization
+jest.mock('../../app/models', () => ({
+    User: jest.fn(),
+    UserRole: {
+        ADMIN: 'ADMIN',
+        GRO: 'GRO',
+        SUPERVISOR: 'SUPERVISOR',
+        AGENT: 'AGENT',
+    },
+    UserStatus: {
+        ACTIVE: 'ACTIVE',
+        INACTIVE: 'INACTIVE',
+        SUSPENDED: 'SUSPENDED',
+    },
+    Queue: jest.fn(),
+}));
+
 import { tokenService } from '../../app/services/TokenService';
 import { UserRole } from '../../app/models';
 

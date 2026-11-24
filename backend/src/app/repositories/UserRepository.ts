@@ -50,6 +50,7 @@ export class UserRepository extends BaseRepository<User, UserAttributes, UserCre
         pagination: PaginationParams
     ): Promise<PaginatedResult<User>> {
         const where: Record<string, unknown> = {};
+        const include: Array<{ model: typeof Queue; as: string; where?: Record<string, unknown>; through?: { attributes: never[] } }> = [];
 
         if (filters.role) {
             where.role = filters.role;
@@ -68,7 +69,16 @@ export class UserRepository extends BaseRepository<User, UserAttributes, UserCre
             ];
         }
 
-        return this.paginate({ where }, pagination);
+        if (filters.queueId) {
+            include.push({
+                model: Queue,
+                as: 'queues',
+                where: { id: filters.queueId },
+                through: { attributes: [] },
+            });
+        }
+
+        return this.paginate({ where, include: include.length > 0 ? include : undefined }, pagination);
     }
 
     async findByQueue(queueId: string): Promise<User[]> {

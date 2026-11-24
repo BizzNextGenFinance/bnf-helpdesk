@@ -28,6 +28,18 @@ export const APP_ERROR_CODES: Record<string, string> = {
     'AE-2002': 'Queue access denied',
     'AE-2003': 'Case ownership violation',
 
+    // User Management
+    'AE-USER001': 'User not found',
+    'AE-USER002': 'Email already exists',
+    'AE-USER003': 'Employee ID already exists',
+    'AE-USER004': 'Cannot deactivate last admin',
+    'AE-USER005': 'Cannot deactivate yourself',
+    'AE-USER006': 'User already in queue',
+    'AE-USER007': 'User not in queue',
+    'AE-USER008': 'Invalid role for operation',
+    'AE-USER009': 'Only one active GRO allowed',
+    'AE-USER010': 'Queue not found',
+
     // Business Logic - Case
     'AE-3001': 'Invalid case status transition',
     'AE-3002': 'Case already assigned',

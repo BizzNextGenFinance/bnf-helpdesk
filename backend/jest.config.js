@@ -19,7 +19,7 @@ module.exports = {
     restoreMocks: true,
     forceExit: true,
     moduleNameMapper: {
-        '^../app/connections/database$': '<rootDir>/src/__tests__/__mocks__/database.ts',
-        '^../../app/connections/database$': '<rootDir>/src/__tests__/__mocks__/database.ts',
+        '^.*/connections/database$': '<rootDir>/src/__tests__/__mocks__/database.ts',
+        '^.*/common/logger$': '<rootDir>/src/__tests__/__mocks__/logger.ts',
     },
 };
