@@ -50,6 +50,16 @@ export const capitalizeFirst = (str) => {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 };
 
+export const formatStatus = (status) => {
+  if (!status) return "";
+  return status
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
 export const getInitials = (name) => {
   if (!name) return "";
   return name

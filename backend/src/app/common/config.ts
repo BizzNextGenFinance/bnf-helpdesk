@@ -67,6 +67,8 @@ const envSchema = z.object({
     RATE_LIMIT_MAX_REQUESTS: z.string().default('100'),
 
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+
+    FRONTEND_URL: z.string().default('http://localhost:5173'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -173,6 +175,10 @@ export const env = {
     rateLimit: {
         windowMs: parseInt(parsed.data.RATE_LIMIT_WINDOW_MS, 10),
         maxRequests: parseInt(parsed.data.RATE_LIMIT_MAX_REQUESTS, 10),
+    },
+
+    app: {
+        frontendUrl: parsed.data.FRONTEND_URL,
     },
 
     logLevel: parsed.data.LOG_LEVEL,

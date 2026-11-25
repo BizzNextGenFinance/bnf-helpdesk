@@ -23,6 +23,8 @@ export const URLS = {
   userActivate: (id) => toApiUrl(`/api/v1/users/${id}/activate`),
   userDeactivate: (id) => toApiUrl(`/api/v1/users/${id}/deactivate`),
   userSuspend: (id) => toApiUrl(`/api/v1/users/${id}/suspend`),
+  userResendInvitation: (id) => toApiUrl(`/api/v1/users/${id}/resend-invitation`),
+  userAcceptInvitation: toApiUrl("/api/v1/users/accept-invitation"),
   userQueues: (id) => toApiUrl(`/api/v1/users/${id}/queues`),
   userQueue: (userId, queueId) => toApiUrl(`/api/v1/users/${userId}/queues/${queueId}`),
 

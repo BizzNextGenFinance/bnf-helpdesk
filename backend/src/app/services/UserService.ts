@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { sequelize } from '../connections/database';
 import { User, UserRole, UserStatus, Queue } from '../models';
 import {
@@ -9,8 +10,10 @@ import {
     PaginationParams,
     UserFilterDto,
 } from '../repositories';
-import { NotFound, Conflict, BusinessError, Forbidden } from '../common/error';
+import { NotFound, Conflict, BusinessError, Forbidden, BadRequest } from '../common/error';
 import { authService } from './AuthService';
+import { notificationService } from './NotificationService';
+import { env } from '../common/config';
 import logger from '../common/logger';
 
 export interface CreateUserDto {
@@ -18,10 +21,14 @@ export interface CreateUserDto {
     email: string;
     firstName: string;
     lastName: string;
-    password: string;
     role: UserRole;
     mobile?: string;
     department?: string;
+}
+
+export interface AcceptInvitationDto {
+    token: string;
+    password: string;
 }
 
 export interface UpdateUserDto {
@@ -54,6 +61,15 @@ export interface UserResponse {
 }
 
 class UserService {
+    private generateInvitationToken(): string {
+        return crypto.randomBytes(32).toString('hex');
+    }
+
+    private getInvitationExpiresAt(): Date {
+        const expiresIn = 7 * 24 * 60 * 60 * 1000; // 7 days
+        return new Date(Date.now() + expiresIn);
+    }
+
     async createUser(dto: CreateUserDto, createdBy: string): Promise<UserResponse> {
         const existingByEmail = await userRepository.findByEmail(dto.email);
         if (existingByEmail) {
@@ -72,22 +88,117 @@ class UserService {
             }
         }
 
-        const passwordHash = await authService.hashPassword(dto.password);
+        const invitationToken = this.generateInvitationToken();
+        const invitationExpiresAt = this.getInvitationExpiresAt();
 
         const user = await userRepository.create({
             employeeId: dto.employeeId,
             email: dto.email.toLowerCase(),
             firstName: dto.firstName,
             lastName: dto.lastName,
-            passwordHash,
+            passwordHash: null,
             role: dto.role,
             mobile: dto.mobile || null,
-            status: UserStatus.ACTIVE,
+            status: UserStatus.PENDING_INVITATION,
+            invitationToken,
+            invitationExpiresAt,
         });
 
-        logger.info({ userId: user.id, createdBy }, 'User created');
+        logger.info({ userId: user.id, createdBy }, 'User created with invitation');
+
+        // Fire and forget - don't block user creation on email
+        this.sendInvitationEmail(user).catch((err) => {
+            logger.error({ userId: user.id, error: err }, 'Failed to send invitation email');
+        });
 
         return this.toUserResponse(user);
+    }
+
+    async acceptInvitation(dto: AcceptInvitationDto): Promise<UserResponse> {
+        const user = await userRepository.findByInvitationToken(dto.token);
+        if (!user) {
+            throw new BadRequest('Invalid or expired invitation token', 'AE-USER011');
+        }
+
+        if (user.invitationExpiresAt && new Date() > user.invitationExpiresAt) {
+            throw new BadRequest('Invitation has expired', 'AE-USER012');
+        }
+
+        if (user.status !== UserStatus.PENDING_INVITATION) {
+            throw new BadRequest('Invitation already accepted', 'AE-USER013');
+        }
+
+        const passwordHash = await authService.hashPassword(dto.password);
+
+        await userRepository.update(user.id, {
+            passwordHash,
+            status: UserStatus.ACTIVE,
+            invitationToken: null,
+            invitationExpiresAt: null,
+        });
+
+        const updatedUser = await userRepository.findById(user.id);
+        logger.info({ userId: user.id }, 'User accepted invitation');
+
+        return this.toUserResponse(updatedUser!);
+    }
+
+    async resendInvitation(userId: string, resentBy: string): Promise<void> {
+        const user = await userRepository.findById(userId);
+        if (!user) {
+            throw new NotFound('User not found', 'AE-USER001');
+        }
+
+        if (user.status !== UserStatus.PENDING_INVITATION) {
+            throw new BadRequest('User has already set their password', 'AE-USER014');
+        }
+
+        const invitationToken = this.generateInvitationToken();
+        const invitationExpiresAt = this.getInvitationExpiresAt();
+
+        await userRepository.update(userId, {
+            invitationToken,
+            invitationExpiresAt,
+        });
+
+        const updatedUser = await userRepository.findById(userId);
+        logger.info({ userId, resentBy }, 'Invitation resent');
+
+        // Fire and forget
+        this.sendInvitationEmail(updatedUser!).catch((err) => {
+            logger.error({ userId, error: err }, 'Failed to resend invitation email');
+        });
+    }
+
+    private async sendInvitationEmail(user: User): Promise<void> {
+        const invitationUrl = `${env.app.frontendUrl}/set-password?token=${user.invitationToken}`;
+
+        try {
+            await notificationService.sendEmailDirect({
+                to: user.email,
+                subject: 'Welcome to BNF Helpdesk - Set Your Password',
+                body: `
+                    <h2>Welcome to BNF Helpdesk, ${user.firstName}!</h2>
+                    <p>Your account has been created with the following details:</p>
+                    <ul>
+                        <li><strong>Email:</strong> ${user.email}</li>
+                        <li><strong>Employee ID:</strong> ${user.employeeId}</li>
+                        <li><strong>Role:</strong> ${user.role}</li>
+                    </ul>
+                    <p>To complete your account setup, please click the link below to set your password:</p>
+                    <p><a href="${invitationUrl}" style="display: inline-block; padding: 12px 24px; background-color: #0066FF; color: white; text-decoration: none; border-radius: 6px;">Set Your Password</a></p>
+                    <p>Or copy and paste this link into your browser:</p>
+                    <p>${invitationUrl}</p>
+                    <p><strong>This link will expire in 7 days.</strong></p>
+                    <p>If you did not expect this email, please contact your administrator.</p>
+                    <br/>
+                    <p>Best regards,<br/>BNF Helpdesk Team</p>
+                `,
+            });
+            logger.info({ userId: user.id, email: user.email }, 'Invitation email sent');
+        } catch (error) {
+            logger.error({ userId: user.id, error }, 'Failed to send invitation email');
+        }
     }
 
     async updateUser(userId: string, dto: UpdateUserDto, updatedBy: string): Promise<UserResponse> {

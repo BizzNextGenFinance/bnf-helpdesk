@@ -6,17 +6,58 @@ import { Forbidden } from '../../common/error';
 class UserController {
     async createUser(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { employeeId, email, firstName, lastName, password, role, mobile } = req.body;
+            const { employeeId, email, firstName, lastName, role, mobile } = req.body;
             const createdBy = req.user!.id;
 
             const user = await userService.createUser(
-                { employeeId, email, firstName, lastName, password, role, mobile },
+                { employeeId, email, firstName, lastName, role, mobile },
                 createdBy
             );
 
             res.status(201).json({
                 success: true,
                 data: user,
+                message: 'User created. An invitation email has been sent.',
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async acceptInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { token, password } = req.body;
+
+            const user = await userService.acceptInvitation({ token, password });
+
+            res.status(200).json({
+                success: true,
+                data: user,
+                message: 'Password set successfully. You can now log in.',
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async resendInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const resentBy = req.user!.id;
+
+            await userService.resendInvitation(id, resentBy);
+
+            res.status(200).json({
+                success: true,
+                data: {
+                    message: 'Invitation email resent successfully',
+                },
                 meta: {
                     timestamp: new Date().toISOString(),
                 },

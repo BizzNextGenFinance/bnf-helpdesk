@@ -36,6 +36,10 @@ export const UserService = {
     return ApiService.post(URLS.userSuspend(id));
   },
 
+  resendInvitation: (id) => {
+    return ApiService.post(URLS.userResendInvitation(id));
+  },
+
   getQueues: (id) => {
     return ApiService.get(URLS.userQueues(id));
   },

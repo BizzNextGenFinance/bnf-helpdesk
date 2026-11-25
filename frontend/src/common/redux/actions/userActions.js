@@ -61,6 +61,10 @@ export const deactivateUser = (id) => async (dispatch) => {
   return user;
 };
 
+export const resendInvitation = (id) => async () => {
+  await UserService.resendInvitation(id);
+};
+
 export const clearUsersError = () => ({
   type: USERS_CLEAR_ERROR,
 });

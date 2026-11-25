@@ -9,6 +9,7 @@ import Sidebar from "./common/components/Sidebar";
 import { H2, Body1 } from "./common/components/global-styled-components";
 
 import Login from "./pages/Login";
+import SetPassword from "./pages/SetPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import AgentDashboard from "./pages/AgentDashboard";
 import AgentOverview from "./pages/AgentDashboard/AgentOverview";
@@ -150,6 +151,7 @@ function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/login" element={<Login />} />
+        <Route path="/set-password" element={<SetPassword />} />
 
         {/* Home Redirect */}
         <Route path="/" element={<HomeRedirect />} />

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import styled from "styled-components";
-import { Plus, Search, Edit, Trash2, UserCheck, UserX } from "lucide-react";
+import { Plus, Search, Edit, Trash2, UserCheck, UserX, Mail } from "lucide-react";
 import Button from "../../common/components/Button";
 import Input from "../../common/components/Input";
 import Select from "../../common/components/Select";
@@ -31,10 +31,11 @@ import {
   activateUser,
   deactivateUser,
   deleteUser,
+  resendInvitation,
 } from "../../common/redux/actions/userActions";
 import { showSuccessToast, showErrorToast } from "../../common/redux/actions/uiActions";
 import { ROLE_COLORS, STATUS_COLORS } from "../../common/constants";
-import { capitalizeFirst } from "../../common/utils/helpers";
+import { capitalizeFirst, formatStatus } from "../../common/utils/helpers";
 
 const UserCell = styled.div`
   display: flex;
@@ -64,9 +65,10 @@ const roleOptions = [
 
 const statusOptions = [
   { value: "", label: "All Status" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-  { value: "suspended", label: "Suspended" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "SUSPENDED", label: "Suspended" },
+  { value: "PENDING_INVITATION", label: "Pending Invitation" },
 ];
 
 const roleFormOptions = [
@@ -83,13 +85,12 @@ const UserManagement = () => {
   const [statusFilter, setStatusFilter] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [formData, setFormData] = useState({
-    name: "",
+    firstName: "",
+    lastName: "",
     email: "",
-    password: "",
     role: "AGENT",
-    phone: "",
+    mobile: "",
     employeeId: "",
-    department: "",
   });
   const [formErrors, setFormErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -111,11 +112,11 @@ const UserManagement = () => {
 
   const validate = () => {
     const errors = {};
-    if (!formData.name) errors.name = "Name is required";
+    if (!formData.firstName) errors.firstName = "First name is required";
+    if (!formData.lastName) errors.lastName = "Last name is required";
     if (!formData.email) errors.email = "Email is required";
     else if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = "Invalid email";
-    if (!formData.password) errors.password = "Password is required";
-    else if (formData.password.length < 8) errors.password = "Min 8 characters";
+    if (!formData.employeeId) errors.employeeId = "Employee ID is required";
     if (!formData.role) errors.role = "Role is required";
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -128,7 +129,7 @@ const UserManagement = () => {
     setIsSubmitting(true);
     try {
       await dispatch(createUser(formData));
-      dispatch(showSuccessToast("User created", "The user has been created successfully."));
+      dispatch(showSuccessToast("User created", "An invitation email has been sent to set their password."));
       setIsCreateModalOpen(false);
       resetForm();
     } catch (error) {
@@ -140,13 +141,12 @@ const UserManagement = () => {
 
   const resetForm = () => {
     setFormData({
-      name: "",
+      firstName: "",
+      lastName: "",
       email: "",
-      password: "",
       role: "AGENT",
-      phone: "",
+      mobile: "",
       employeeId: "",
-      department: "",
     });
     setFormErrors({});
   };
@@ -179,6 +179,15 @@ const UserManagement = () => {
     }
   };
 
+  const handleResendInvitation = async (id) => {
+    try {
+      await dispatch(resendInvitation(id));
+      dispatch(showSuccessToast("Invitation sent", "A new invitation email has been sent."));
+    } catch (error) {
+      dispatch(showErrorToast("Error", error.message || "Failed to resend invitation"));
+    }
+  };
+
   const columns = [
     {
       key: "user",
@@ -206,10 +215,10 @@ const UserManagement = () => {
     {
       key: "status",
       header: "Status",
-      width: "120px",
+      width: "140px",
       render: (user) => (
         <Badge variant={STATUS_COLORS[user.status] || "default"} dot>
-          {capitalizeFirst(user.status)}
+          {formatStatus(user.status)}
         </Badge>
       ),
     },
@@ -222,26 +231,38 @@ const UserManagement = () => {
     {
       key: "actions",
       header: "",
-      width: "120px",
-      render: (user) => (
-        <ActionsCell>
-          <IconButton title="Edit">
-            <Edit size={16} />
-          </IconButton>
-          {user.status === "active" ? (
-            <IconButton title="Deactivate" onClick={() => handleDeactivate(user.id)}>
-              <UserX size={16} />
+      width: "150px",
+      render: (user) => {
+        const status = user.status?.toUpperCase();
+        const isPendingInvitation = status === "PENDING_INVITATION";
+        const isActive = status === "ACTIVE";
+
+        return (
+          <ActionsCell>
+            {!isPendingInvitation && (
+              <IconButton title="Edit">
+                <Edit size={16} />
+              </IconButton>
+            )}
+            {isPendingInvitation ? (
+              <IconButton title="Resend Invitation" onClick={() => handleResendInvitation(user.id)}>
+                <Mail size={16} />
+              </IconButton>
+            ) : isActive ? (
+              <IconButton title="Deactivate" onClick={() => handleDeactivate(user.id)}>
+                <UserX size={16} />
+              </IconButton>
+            ) : (
+              <IconButton title="Activate" onClick={() => handleActivate(user.id)}>
+                <UserCheck size={16} />
+              </IconButton>
+            )}
+            <IconButton variant="danger" title="Delete" onClick={() => handleDelete(user.id)}>
+              <Trash2 size={16} />
             </IconButton>
-          ) : (
-            <IconButton title="Activate" onClick={() => handleActivate(user.id)}>
-              <UserCheck size={16} />
-            </IconButton>
-          )}
-          <IconButton variant="danger" title="Delete" onClick={() => handleDelete(user.id)}>
-            <Trash2 size={16} />
-          </IconButton>
-        </ActionsCell>
-      ),
+          </ActionsCell>
+        );
+      },
     },
   ];
 
@@ -326,49 +347,47 @@ const UserManagement = () => {
         }
       >
         <Form id="create-user-form" onSubmit={handleSubmit}>
-          <Input
-            label="Full Name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            error={formErrors.name}
-          />
+          <FormRow>
+            <Input
+              label="First Name"
+              value={formData.firstName}
+              onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+              error={formErrors.firstName}
+            />
+            <Input
+              label="Last Name"
+              value={formData.lastName}
+              onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+              error={formErrors.lastName}
+            />
+          </FormRow>
           <Input
             label="Email"
             type="email"
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             error={formErrors.email}
-          />
-          <Input
-            label="Password"
-            type="password"
-            value={formData.password}
-            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            error={formErrors.password}
-          />
-          <Select
-            label="Role"
-            options={roleFormOptions}
-            value={formData.role}
-            onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-            error={formErrors.role}
+            helperText="An invitation email will be sent to this address"
           />
           <FormRow>
-            <Input
-              label="Phone"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            />
             <Input
               label="Employee ID"
               value={formData.employeeId}
               onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })}
+              error={formErrors.employeeId}
+            />
+            <Select
+              label="Role"
+              options={roleFormOptions}
+              value={formData.role}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+              error={formErrors.role}
             />
           </FormRow>
           <Input
-            label="Department"
-            value={formData.department}
-            onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+            label="Mobile (optional)"
+            value={formData.mobile}
+            onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
           />
         </Form>
       </Modal>

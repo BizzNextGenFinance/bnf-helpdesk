@@ -9,10 +9,18 @@ import {
     getUserByIdSchema,
     userQueueSchema,
     getUserQueuesSchema,
+    acceptInvitationSchema,
+    resendInvitationSchema,
 } from '../validators/userValidators';
 import { UserRole } from '../../models';
 
 const router = Router();
+
+router.post(
+    '/accept-invitation',
+    validate(acceptInvitationSchema),
+    userController.acceptInvitation.bind(userController)
+);
 
 router.post(
     '/',
@@ -75,6 +83,14 @@ router.post(
     requireRole(UserRole.ADMIN),
     validate(getUserByIdSchema),
     userController.suspendUser.bind(userController)
+);
+
+router.post(
+    '/:id/resend-invitation',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(resendInvitationSchema),
+    userController.resendInvitation.bind(userController)
 );
 
 router.post(

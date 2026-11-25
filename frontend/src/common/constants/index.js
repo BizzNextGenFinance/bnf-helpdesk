@@ -9,6 +9,7 @@ export const USER_STATUS = {
   ACTIVE: "active",
   INACTIVE: "inactive",
   SUSPENDED: "suspended",
+  PENDING_INVITATION: "pending_invitation",
 };
 
 export const CASE_STATUS = {
@@ -36,11 +37,21 @@ export const STATUS_COLORS = {
   active: "success",
   inactive: "error",
   suspended: "warning",
+  pending_invitation: "info",
   new: "info",
   open: "warning",
   pending: "default",
   resolved: "success",
   closed: "default",
+  ACTIVE: "success",
+  INACTIVE: "error",
+  SUSPENDED: "warning",
+  PENDING_INVITATION: "info",
+  NEW: "info",
+  OPEN: "warning",
+  PENDING: "default",
+  RESOLVED: "success",
+  CLOSED: "default",
 };
 
 export const PRIORITY_COLORS = {

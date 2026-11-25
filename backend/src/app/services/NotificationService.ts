@@ -201,6 +201,38 @@ class NotificationService {
         };
     }
 
+    async sendEmailDirect(dto: {
+        to: string;
+        subject: string;
+        body: string;
+    }): Promise<void> {
+        if (!env.notification.email.enabled) {
+            serviceLogger.warn('Email notifications disabled, skipping direct email');
+            return;
+        }
+
+        const payload: EmailPayload = {
+            to: dto.to,
+            subject: dto.subject,
+            body: dto.body,
+            htmlBody: dto.body,
+        };
+
+        await addEmailJob(
+            {
+                notificationId: `direct-${Date.now()}`,
+                channel: NotificationChannel.EMAIL,
+                payload,
+                attempt: 0,
+            },
+            {
+                priority: this.getPriorityValue(NotificationPriority.HIGH),
+            }
+        );
+
+        serviceLogger.info({ to: dto.to, subject: dto.subject }, 'Direct email queued');
+    }
+
     async sendInApp(dto: SendInAppDto): Promise<string> {
         const notification = await inAppNotificationRepository.createForUser(
             dto.userId,

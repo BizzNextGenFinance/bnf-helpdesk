@@ -37,6 +37,13 @@ export class UserRepository extends BaseRepository<User, UserAttributes, UserCre
         return this.findOne({ employeeId } as never, options);
     }
 
+    async findByInvitationToken(
+        token: string,
+        options?: BaseRepositoryOptions
+    ): Promise<User | null> {
+        return this.findOne({ invitationToken: token } as never, options);
+    }
+
     async findByRole(role: UserRole, options?: BaseRepositoryOptions): Promise<User[]> {
         return this.findMany({ role } as never, options);
     }
