@@ -5,6 +5,8 @@ import { Unauthorized, Forbidden } from '../../common/error';
 import { tokenService } from '../../services/TokenService';
 import { UserRole } from '../../models';
 
+const ACCESS_TOKEN_COOKIE = env.cookie.accessToken.name;
+
 interface JwtPayload {
     sub: string;
     id: string;
@@ -28,12 +30,19 @@ export const requireAuth = async (
     next: NextFunction
 ): Promise<void> => {
     try {
-        const authHeader = req.headers.authorization;
-        if (!authHeader?.startsWith('Bearer ')) {
-            throw new Unauthorized('Authentication required', 'AE-401');
+        // Try cookie first, then Authorization header
+        let token = req.cookies?.[ACCESS_TOKEN_COOKIE];
+
+        if (!token) {
+            const authHeader = req.headers.authorization;
+            if (authHeader?.startsWith('Bearer ')) {
+                token = authHeader.substring(7);
+            }
         }
 
-        const token = authHeader.substring(7);
+        if (!token) {
+            throw new Unauthorized('Authentication required', 'AE-401');
+        }
 
         const isBlacklisted = await tokenService.isTokenBlacklisted(token);
         if (isBlacklisted) {
@@ -82,12 +91,19 @@ export const optionalAuth = async (
     next: NextFunction
 ): Promise<void> => {
     try {
-        const authHeader = req.headers.authorization;
-        if (!authHeader?.startsWith('Bearer ')) {
-            return next();
+        // Try cookie first, then Authorization header
+        let token = req.cookies?.[ACCESS_TOKEN_COOKIE];
+
+        if (!token) {
+            const authHeader = req.headers.authorization;
+            if (authHeader?.startsWith('Bearer ')) {
+                token = authHeader.substring(7);
+            }
         }
 
-        const token = authHeader.substring(7);
+        if (!token) {
+            return next();
+        }
 
         const isBlacklisted = await tokenService.isTokenBlacklisted(token);
         if (isBlacklisted) {

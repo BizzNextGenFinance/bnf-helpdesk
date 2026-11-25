@@ -105,6 +105,23 @@ export const env = {
         refreshExpiry: parsed.data.JWT_REFRESH_EXPIRY,
     },
 
+    cookie: {
+        accessToken: {
+            name: 'accessToken',
+            maxAge: 15 * 60 * 1000, // 15 minutes
+            path: '/',
+        },
+        refreshToken: {
+            name: 'refreshToken',
+            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+            path: '/api/v1/auth',
+        },
+        options: {
+            httpOnly: true,
+            sameSite: 'lax' as const,
+        },
+    },
+
     ai: {
         engineUrl: parsed.data.AI_ENGINE_URL,
         timeout: parseInt(parsed.data.AI_TIMEOUT, 10),

@@ -25,10 +25,10 @@ axiosInstance.interceptors.response.use(
       originalRequest._authRetry = true;
 
       try {
+        // Refresh will set new cookies automatically
         await axios.post(URLS.refresh, {}, { withCredentials: true });
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        // Redirect to login
         window.location.href = "/login";
         return Promise.reject(refreshError);
       }

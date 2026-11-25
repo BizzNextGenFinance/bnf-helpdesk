@@ -2,12 +2,14 @@ import { Request, Response, NextFunction } from 'express';
 import { authService } from '../../services/AuthService';
 import { env } from '../../common/config';
 
-const REFRESH_TOKEN_COOKIE = 'refreshToken';
-const COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure: env.isProduction,
-    sameSite: 'strict' as const,
-    path: '/api/v1/auth',
+const getCookieOptions = (type: 'access' | 'refresh') => {
+    const tokenConfig = type === 'access' ? env.cookie.accessToken : env.cookie.refreshToken;
+    return {
+        ...env.cookie.options,
+        secure: env.isProduction,
+        path: tokenConfig.path,
+        maxAge: tokenConfig.maxAge,
+    };
 };
 
 class AuthController {
@@ -23,16 +25,14 @@ class AuthController {
                 userAgent: req.headers['user-agent'],
             });
 
-            res.cookie(REFRESH_TOKEN_COOKIE, result.refreshToken, {
-                ...COOKIE_OPTIONS,
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-            });
+            // Set both tokens as HTTP-only cookies
+            res.cookie(env.cookie.accessToken.name, result.accessToken, getCookieOptions('access'));
+            res.cookie(env.cookie.refreshToken.name, result.refreshToken, getCookieOptions('refresh'));
 
             res.status(200).json({
                 success: true,
                 data: {
                     user: result.user,
-                    accessToken: result.accessToken,
                     expiresIn: result.expiresIn,
                 },
                 meta: {
@@ -46,7 +46,7 @@ class AuthController {
 
     async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
+            const refreshToken = req.cookies?.[env.cookie.refreshToken.name] || req.body?.refreshToken;
 
             if (!refreshToken) {
                 res.status(401).json({
@@ -67,15 +67,13 @@ class AuthController {
                 req.ip || req.socket.remoteAddress
             );
 
-            res.cookie(REFRESH_TOKEN_COOKIE, result.refreshToken, {
-                ...COOKIE_OPTIONS,
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-            });
+            // Set both tokens as HTTP-only cookies
+            res.cookie(env.cookie.accessToken.name, result.accessToken, getCookieOptions('access'));
+            res.cookie(env.cookie.refreshToken.name, result.refreshToken, getCookieOptions('refresh'));
 
             res.status(200).json({
                 success: true,
                 data: {
-                    accessToken: result.accessToken,
                     expiresIn: result.expiresIn,
                 },
                 meta: {
@@ -89,16 +87,15 @@ class AuthController {
 
     async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body?.refreshToken;
+            const refreshToken = req.cookies?.[env.cookie.refreshToken.name] || req.body?.refreshToken;
             const userId = req.user?.id;
 
             if (userId && refreshToken) {
                 await authService.logout(userId, refreshToken);
             }
 
-            res.clearCookie(REFRESH_TOKEN_COOKIE, {
-                ...COOKIE_OPTIONS,
-            });
+            res.clearCookie(env.cookie.accessToken.name, { path: env.cookie.accessToken.path });
+            res.clearCookie(env.cookie.refreshToken.name, { path: env.cookie.refreshToken.path });
 
             res.status(200).json({
                 success: true,
@@ -117,13 +114,12 @@ class AuthController {
     async logoutAll(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = req.user!.id;
-            const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE];
+            const refreshToken = req.cookies?.[env.cookie.refreshToken.name];
 
             const count = await authService.logoutAllSessions(userId, refreshToken);
 
-            res.clearCookie(REFRESH_TOKEN_COOKIE, {
-                ...COOKIE_OPTIONS,
-            });
+            res.clearCookie(env.cookie.accessToken.name, { path: env.cookie.accessToken.path });
+            res.clearCookie(env.cookie.refreshToken.name, { path: env.cookie.refreshToken.path });
 
             res.status(200).json({
                 success: true,
@@ -164,9 +160,8 @@ class AuthController {
 
             await authService.changePassword(userId, currentPassword, newPassword);
 
-            res.clearCookie(REFRESH_TOKEN_COOKIE, {
-                ...COOKIE_OPTIONS,
-            });
+            res.clearCookie(env.cookie.accessToken.name, { path: env.cookie.accessToken.path });
+            res.clearCookie(env.cookie.refreshToken.name, { path: env.cookie.refreshToken.path });
 
             res.status(200).json({
                 success: true,
