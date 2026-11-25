@@ -1,13 +1,21 @@
 import styled, { css } from "styled-components";
-import { Lock, Check, CheckCheck } from "lucide-react";
+import { Lock, Check, CheckCheck, FileText, Download, Paperclip, Image } from "lucide-react";
 import Avatar from "../Avatar";
-import { formatDate } from "../../utils/helpers";
+import { formatDate, formatFileSize } from "../../utils/helpers";
+import { toApiUrl } from "../../utils/apiUrls";
 
 const MESSAGE_TYPES = {
   CUSTOMER: "customer",
   AGENT: "agent",
   SYSTEM: "system",
   INTERNAL: "internal",
+};
+
+const CONTENT_TYPES = {
+  TEXT: "TEXT",
+  IMAGE: "IMAGE",
+  DOCUMENT: "DOCUMENT",
+  TEMPLATE: "TEMPLATE",
 };
 
 const MessageWrapper = styled.div`
@@ -143,9 +151,140 @@ const SystemText = styled.span`
   white-space: nowrap;
 `;
 
+const ImageContainer = styled.div`
+  max-width: 280px;
+  border-radius: var(--Radius-MD);
+  overflow: hidden;
+  cursor: pointer;
+
+  img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+`;
+
+const DocumentContainer = styled.a`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-3);
+  padding: var(--Space-3);
+  background: ${({ $isAgent }) =>
+    $isAgent ? "rgba(255,255,255,0.15)" : "var(--Color-Background-Default)"};
+  border-radius: var(--Radius-MD);
+  text-decoration: none;
+  color: inherit;
+  min-width: 200px;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: ${({ $isAgent }) =>
+      $isAgent ? "rgba(255,255,255,0.25)" : "var(--Color-Background-Subtle)"};
+  }
+`;
+
+const DocumentIcon = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--Radius-MD);
+  background: ${({ $isAgent }) =>
+    $isAgent ? "rgba(255,255,255,0.2)" : "var(--Color-Action-Primary-Light)"};
+  color: ${({ $isAgent }) =>
+    $isAgent ? "var(--Color-Text-Inverse)" : "var(--Color-Action-Primary)"};
+  flex-shrink: 0;
+`;
+
+const DocumentInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const DocumentName = styled.div`
+  font-size: var(--Font-Size-SM);
+  font-weight: var(--Font-Weight-Medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+const DocumentSize = styled.div`
+  font-size: var(--Font-Size-XS);
+  opacity: 0.7;
+  margin-top: 2px;
+`;
+
+const DownloadIcon = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+`;
+
+const AttachmentIndicator = styled.a`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+  padding: var(--Space-2);
+  margin-bottom: var(--Space-1);
+  background: ${({ $isAgent }) =>
+    $isAgent ? "rgba(255,255,255,0.15)" : "var(--Color-Background-Default)"};
+  border-radius: var(--Radius-SM);
+  text-decoration: none;
+  color: inherit;
+  font-size: var(--Font-Size-SM);
+  transition: background 0.15s ease;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ $isAgent }) =>
+      $isAgent ? "rgba(255,255,255,0.25)" : "var(--Color-Background-Subtle)"};
+  }
+`;
+
+const AttachmentIcon = styled.span`
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+`;
+
+const AttachmentFileName = styled.span`
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--Font-Weight-Medium);
+`;
+
+const AttachmentSize = styled.span`
+  font-size: var(--Font-Size-XS);
+  opacity: 0.7;
+  flex-shrink: 0;
+`;
+
+const MessageText = styled.div`
+  white-space: pre-wrap;
+  word-break: break-word;
+`;
+
+const getAttachmentIcon = (mimeType) => {
+  if (mimeType?.startsWith("image/")) {
+    return <Image size={14} />;
+  }
+  return <Paperclip size={14} />;
+};
+
 export const ChatMessage = ({
   content,
   type = MESSAGE_TYPES.CUSTOMER,
+  contentType = CONTENT_TYPES.TEXT,
+  mediaUrl,
+  mediaMimeType,
+  mediaSizeBytes,
+  attachment,
   sender,
   timestamp,
   isInternal = false,
@@ -153,6 +292,7 @@ export const ChatMessage = ({
   showAvatar = true,
 }) => {
   const messageType = isInternal ? MESSAGE_TYPES.INTERNAL : type;
+  const isAgent = type === MESSAGE_TYPES.AGENT;
 
   if (type === MESSAGE_TYPES.SYSTEM) {
     return (
@@ -161,6 +301,48 @@ export const ChatMessage = ({
       </SystemDivider>
     );
   }
+
+  const renderContent = () => {
+    const resolvedMediaUrl = mediaUrl ? toApiUrl(mediaUrl) : null;
+
+    switch (contentType) {
+      case CONTENT_TYPES.IMAGE:
+        return (
+          <ImageContainer
+            role="button"
+            tabIndex={0}
+            aria-label="Open image in new tab"
+            onClick={() => resolvedMediaUrl && window.open(resolvedMediaUrl, "_blank")}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && resolvedMediaUrl) {
+                window.open(resolvedMediaUrl, "_blank");
+              }
+            }}
+          >
+            <img src={resolvedMediaUrl} alt={content || "Attached image"} />
+          </ImageContainer>
+        );
+
+      case CONTENT_TYPES.DOCUMENT:
+        return (
+          <DocumentContainer href={resolvedMediaUrl} target="_blank" rel="noopener noreferrer" $isAgent={isAgent}>
+            <DocumentIcon $isAgent={isAgent}>
+              <FileText size={20} />
+            </DocumentIcon>
+            <DocumentInfo>
+              <DocumentName title={content}>{content || "Document"}</DocumentName>
+              {mediaSizeBytes && <DocumentSize>{formatFileSize(mediaSizeBytes)}</DocumentSize>}
+            </DocumentInfo>
+            <DownloadIcon>
+              <Download size={16} />
+            </DownloadIcon>
+          </DocumentContainer>
+        );
+
+      default:
+        return content;
+    }
+  };
 
   return (
     <MessageWrapper $type={messageType}>
@@ -174,7 +356,29 @@ export const ChatMessage = ({
             Private Note
           </InternalLabel>
         )}
-        <Bubble $type={messageType}>{content}</Bubble>
+        <Bubble $type={messageType}>
+          {attachment?.downloadUrl && (
+            <AttachmentIndicator
+              href={toApiUrl(attachment.downloadUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              $isAgent={isAgent}
+              title={`Download ${attachment.originalName}`}
+            >
+              <AttachmentIcon>{getAttachmentIcon(attachment.mimeType)}</AttachmentIcon>
+              <AttachmentFileName>{attachment.originalName}</AttachmentFileName>
+              {attachment.sizeBytes && (
+                <AttachmentSize>{formatFileSize(attachment.sizeBytes)}</AttachmentSize>
+              )}
+              <Download size={12} />
+            </AttachmentIndicator>
+          )}
+          {contentType === CONTENT_TYPES.TEXT || contentType === CONTENT_TYPES.TEMPLATE ? (
+            <MessageText>{renderContent()}</MessageText>
+          ) : (
+            renderContent()
+          )}
+        </Bubble>
         <MessageMeta>
           {sender?.name && <SenderName>{sender.name}</SenderName>}
           <span>{formatDate(timestamp, "relative")}</span>
@@ -192,5 +396,5 @@ export const ChatMessage = ({
   );
 };
 
-export { MESSAGE_TYPES };
+export { MESSAGE_TYPES, CONTENT_TYPES };
 export default ChatMessage;

@@ -7,8 +7,10 @@ import {
   MessageSquare,
   FileText,
   ChevronDown,
+  X,
 } from "lucide-react";
 import Button from "../Button";
+import { formatFileSize } from "../../utils/helpers";
 
 const Container = styled.div`
   border-top: 1px solid var(--Color-Border-Default);
@@ -212,9 +214,96 @@ const CharCount = styled.span`
   color: ${({ $over }) => ($over ? "var(--Color-Action-Danger)" : "var(--Color-Text-Muted)")};
 `;
 
+const SelectedFileContainer = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+  padding: var(--Space-2) var(--Space-3);
+  background: var(--Color-Background-Subtle);
+  border-radius: var(--Radius-MD);
+  margin-bottom: var(--Space-2);
+`;
+
+const FileIcon = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--Color-Action-Primary-Light);
+  color: var(--Color-Action-Primary);
+  border-radius: var(--Radius-SM);
+  flex-shrink: 0;
+`;
+
+const FileInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const FileName = styled.div`
+  font-size: var(--Font-Size-SM);
+  font-weight: var(--Font-Weight-Medium);
+  color: var(--Color-Text-Default);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+const FileSizeText = styled.div`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Muted);
+`;
+
+const RemoveFileButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  border-radius: var(--Radius-SM);
+  color: var(--Color-Text-Muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--Color-Background-Hover);
+    color: var(--Color-Action-Danger);
+  }
+`;
+
+const AttachButtonDisabledHint = styled.div`
+  position: absolute;
+  bottom: calc(100% + var(--Space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--Space-1) var(--Space-2);
+  background: var(--Color-Background-Inverse);
+  color: var(--Color-Text-Inverse);
+  font-size: var(--Font-Size-XS);
+  border-radius: var(--Radius-SM);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+`;
+
+const AttachButtonWrapper = styled.div`
+  position: relative;
+
+  &:hover ${AttachButtonDisabledHint} {
+    opacity: ${({ $showHint }) => ($showHint ? 1 : 0)};
+  }
+`;
+
 export const ReplyBox = ({
   onSend,
   onAttach,
+  selectedFile,
+  onFileSelect,
+  onFileClear,
   templates = [],
   disabled = false,
   maxLength = 2000,
@@ -226,6 +315,7 @@ export const ReplyBox = ({
   const [showTemplates, setShowTemplates] = useState(false);
   const textareaRef = useRef(null);
   const templateRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -239,8 +329,9 @@ export const ReplyBox = ({
 
   const handleSend = () => {
     if (!message.trim() || disabled) return;
-    onSend?.({ content: message.trim(), isInternal: isPrivate });
+    onSend?.({ content: message.trim(), isInternal: isPrivate, file: selectedFile });
     setMessage("");
+    onFileClear?.();
     textareaRef.current?.focus();
   };
 
@@ -257,7 +348,27 @@ export const ReplyBox = ({
     textareaRef.current?.focus();
   };
 
+  const handleAttachClick = () => {
+    if (!message.trim()) return;
+    if (onAttach) {
+      onAttach();
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      onFileSelect?.(file);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const isOverLimit = message.length > maxLength;
+  const canAttach = message.trim().length > 0;
 
   return (
     <Container>
@@ -286,6 +397,21 @@ export const ReplyBox = ({
       )}
 
       <InputArea>
+        {selectedFile && (
+          <SelectedFileContainer>
+            <FileIcon>
+              <FileText size={16} />
+            </FileIcon>
+            <FileInfo>
+              <FileName title={selectedFile.name}>{selectedFile.name}</FileName>
+              <FileSizeText>{formatFileSize(selectedFile.size)}</FileSizeText>
+            </FileInfo>
+            <RemoveFileButton onClick={onFileClear} title="Remove file">
+              <X size={14} />
+            </RemoveFileButton>
+          </SelectedFileContainer>
+        )}
+
         <TextareaWrapper>
           <Textarea
             ref={textareaRef}
@@ -304,15 +430,30 @@ export const ReplyBox = ({
           )}
         </TextareaWrapper>
 
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+        />
+
         <Actions>
           <LeftActions>
-            <ActionButton
-              onClick={onAttach}
-              disabled={disabled}
-              title="Attach file"
-            >
-              <Paperclip size={18} />
-            </ActionButton>
+            <AttachButtonWrapper $showHint={!canAttach && !disabled}>
+              <ActionButton
+                onClick={handleAttachClick}
+                disabled={disabled || !canAttach}
+                title={canAttach ? "Attach file" : "Type a message first to attach a file"}
+              >
+                <Paperclip size={18} />
+              </ActionButton>
+              {!canAttach && !disabled && (
+                <AttachButtonDisabledHint>
+                  Type a message first
+                </AttachButtonDisabledHint>
+              )}
+            </AttachButtonWrapper>
 
             {templates.length > 0 && (
               <TemplateDropdown ref={templateRef}>

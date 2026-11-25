@@ -13,6 +13,8 @@ import SetPassword from "./pages/SetPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import AgentDashboard from "./pages/AgentDashboard";
 import AgentOverview from "./pages/AgentDashboard/AgentOverview";
+import SupervisorDashboard from "./pages/SupervisorDashboard";
+import GRODashboard from "./pages/GRODashboard";
 import UserManagement from "./pages/UserManagement";
 import QueueManagement from "./pages/QueueManagement";
 import CategoryManagement from "./pages/CategoryManagement";
@@ -232,7 +234,7 @@ function App() {
         <Route
           path="/agent"
           element={
-            <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
               <AuthenticatedLayout>
                 <AgentOverview />
               </AuthenticatedLayout>
@@ -242,7 +244,7 @@ function App() {
         <Route
           path="/agent/cases"
           element={
-            <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
               <AuthenticatedLayout>
                 <AgentDashboard />
               </AuthenticatedLayout>
@@ -252,7 +254,7 @@ function App() {
         <Route
           path="/agent/knowledge"
           element={
-            <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
               <AuthenticatedLayout>
                 <StatusPage title="Knowledge Base" description="Coming soon" />
               </AuthenticatedLayout>
@@ -260,25 +262,45 @@ function App() {
           }
         />
 
-        {/* Supervisor Routes (placeholder) */}
+        {/* Supervisor Routes */}
         <Route
-          path="/supervisor/*"
+          path="/supervisor"
           element={
             <ProtectedRoute allowedRoles={["supervisor", "admin"]}>
               <AuthenticatedLayout>
-                <StatusPage title="Supervisor Dashboard" description="Coming in Module 11" />
+                <SupervisorDashboard />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/supervisor/cases"
+          element={
+            <ProtectedRoute allowedRoles={["supervisor", "admin"]}>
+              <AuthenticatedLayout>
+                <SupervisorDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }
         />
 
-        {/* GRO Routes (placeholder) */}
+        {/* GRO Routes */}
         <Route
-          path="/gro/*"
+          path="/gro"
           element={
             <ProtectedRoute allowedRoles={["gro", "admin"]}>
               <AuthenticatedLayout>
-                <StatusPage title="GRO Dashboard" description="Coming in Module 11" />
+                <GRODashboard />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/gro/cases"
+          element={
+            <ProtectedRoute allowedRoles={["gro", "admin"]}>
+              <AuthenticatedLayout>
+                <GRODashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

@@ -1,3 +1,6 @@
+import path from 'path';
+import fs from 'fs';
+import { v4 as uuidv4 } from 'uuid';
 import {
     Case,
     CaseStatus,
@@ -15,6 +18,7 @@ import {
     Message,
     SenderType,
     MessageType,
+    Attachment,
 } from '../models';
 import {
     caseRepository,
@@ -26,6 +30,7 @@ import {
     escalationHistoryRepository,
     caseNoteRepository,
     userRepository,
+    attachmentRepository,
     PaginatedResult,
     PaginationParams,
     CaseFilterDto as RepoFilterDto,
@@ -38,6 +43,11 @@ import {
     isClosedStatus,
     ACTIVE_STATUSES,
 } from '../common/utils/caseStateMachine';
+import {
+    UPLOAD_DIR,
+    UploadedFile,
+    validateUploadedFile,
+} from '../common/utils/fileUtils';
 import { sequelize } from '../connections/database';
 import logger from '../common/logger';
 import { socketService } from './SocketService';
@@ -98,6 +108,21 @@ export interface EscalateCaseDto {
 export interface AddNoteDto {
     content: string;
     isInternal?: boolean;
+}
+
+export type { UploadedFile };
+
+export interface AttachmentInfo {
+    id: string;
+    fileName: string;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    downloadUrl: string;
+}
+
+if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
 export interface UserBasicInfo {
@@ -1399,9 +1424,14 @@ class CaseService {
         id: string;
         content: string;
         senderType: string;
+        messageType: string;
         sender: { id: string; name: string } | null;
         isInternal: boolean;
         isRead: boolean | null;
+        attachment: AttachmentInfo | null;
+        mediaUrl: string | null;
+        mediaMimeType: string | null;
+        mediaSizeBytes: number | null;
         createdAt: Date;
     }[]> {
         const caseExists = await caseRepository.findById(caseId);
@@ -1434,35 +1464,64 @@ class CaseService {
                     attributes: ['id', 'firstName', 'lastName'],
                     required: false,
                 },
+                {
+                    model: Attachment,
+                    as: 'attachments',
+                    required: false,
+                },
             ],
             order: [['createdAt', 'ASC']],
         });
 
-        return messages.map((msg) => ({
-            id: msg.id,
-            content: msg.content,
-            senderType: msg.senderType,
-            sender: msg.senderId
-                ? {
-                      id: msg.senderId,
-                      name: `${(msg as unknown as { sender?: { firstName: string; lastName: string } }).sender?.firstName || ''} ${(msg as unknown as { sender?: { firstName: string; lastName: string } }).sender?.lastName || ''}`.trim(),
-                  }
-                : null,
-            isInternal: msg.isInternalNote,
-            isRead: msg.isRead,
-            createdAt: msg.createdAt,
-        }));
+        return messages.map((msg) => {
+            const attachments = (msg as unknown as { attachments?: Attachment[] }).attachments;
+            const attachmentData = attachments?.[0];
+            let attachmentInfo: AttachmentInfo | null = null;
+
+            if (attachmentData) {
+                attachmentInfo = {
+                    id: attachmentData.id,
+                    fileName: attachmentData.fileName,
+                    originalName: attachmentData.originalName,
+                    mimeType: attachmentData.mimeType,
+                    sizeBytes: attachmentData.sizeBytes,
+                    downloadUrl: `/api/v1/attachments/${attachmentData.id}/download`,
+                };
+            }
+
+            return {
+                id: msg.id,
+                content: msg.content,
+                senderType: msg.senderType,
+                messageType: msg.messageType,
+                sender: msg.senderId
+                    ? {
+                          id: msg.senderId,
+                          name: `${(msg as unknown as { sender?: { firstName: string; lastName: string } }).sender?.firstName || ''} ${(msg as unknown as { sender?: { firstName: string; lastName: string } }).sender?.lastName || ''}`.trim(),
+                      }
+                    : null,
+                isInternal: msg.isInternalNote,
+                isRead: msg.isRead,
+                attachment: attachmentInfo,
+                mediaUrl: msg.mediaUrl,
+                mediaMimeType: msg.mediaMimeType,
+                mediaSizeBytes: msg.mediaSizeBytes,
+                createdAt: msg.createdAt,
+            };
+        });
     }
 
     async sendMessage(
         caseId: string,
-        data: { content: string; isInternal: boolean; senderId: string }
+        data: { content: string; isInternal: boolean; senderId: string; file?: UploadedFile }
     ): Promise<{
         id: string;
         content: string;
         senderType: string;
+        messageType: string;
         sender: { id: string; name: string } | null;
         isInternal: boolean;
+        attachment: AttachmentInfo | null;
         createdAt: Date;
     }> {
         const caseData = await caseRepository.findById(caseId);
@@ -1490,43 +1549,103 @@ class CaseService {
 
         const sender = await userRepository.findById(data.senderId);
 
-        const message = await Message.create({
-            conversationId: conversation.id,
-            senderType: SenderType.AGENT,
-            senderId: data.senderId,
-            messageType: MessageType.TEXT,
-            content: data.content,
-            isInternalNote: data.isInternal,
-        });
-
-        await conversation.update({ lastMessageAt: new Date() });
-
-        const result = {
-            id: message.id,
-            content: message.content,
-            senderType: message.senderType,
-            sender: sender
-                ? { id: sender.id, name: `${sender.firstName} ${sender.lastName}`.trim() }
-                : null,
-            isInternal: message.isInternalNote,
-            createdAt: message.createdAt,
-        };
-
-        if (socketService.isInitialized() && !data.isInternal) {
-            socketService.notifyNewMessage(caseId, {
-                id: message.id,
-                caseId,
-                conversationId: conversation.id,
-                senderType: message.senderType,
-                senderId: data.senderId,
-                senderName: sender ? `${sender.firstName} ${sender.lastName}` : null,
-                content: message.content,
-                isInternal: message.isInternalNote,
-                createdAt: message.createdAt,
-            });
+        // Validate file before starting the transaction to fail fast on invalid input
+        if (data.file) {
+            validateUploadedFile(data.file);
         }
 
-        return result;
+        let filePath: string | null = null;
+        let attachmentInfo: AttachmentInfo | null = null;
+
+        const transaction = await sequelize.transaction();
+        try {
+            const message = await Message.create({
+                conversationId: conversation.id,
+                senderType: SenderType.AGENT,
+                senderId: data.senderId,
+                messageType: MessageType.TEXT,
+                content: data.content,
+                isInternalNote: data.isInternal,
+            }, { transaction });
+
+            if (data.file) {
+                const ext = path.extname(data.file.originalname).toLowerCase();
+                const fileName = `${uuidv4()}${ext}`;
+                filePath = path.join(UPLOAD_DIR, fileName);
+
+                // Create DB record inside transaction before writing to disk
+                const attachment = await attachmentRepository.create(
+                    {
+                        caseId,
+                        messageId: message.id,
+                        fileName,
+                        originalName: data.file.originalname,
+                        mimeType: data.file.mimetype,
+                        sizeBytes: data.file.size,
+                        storageUrl: filePath,
+                        uploadedBy: data.senderId,
+                    },
+                    { transaction }
+                );
+
+                // Write to disk only after DB record succeeds
+                fs.writeFileSync(filePath, data.file.buffer);
+
+                attachmentInfo = {
+                    id: attachment.id,
+                    fileName: attachment.fileName,
+                    originalName: attachment.originalName,
+                    mimeType: attachment.mimeType,
+                    sizeBytes: attachment.sizeBytes,
+                    downloadUrl: `/api/v1/attachments/${attachment.id}/download`,
+                };
+
+                logger.info(
+                    { attachmentId: attachment.id, messageId: message.id, caseId },
+                    'File attached to message'
+                );
+            }
+
+            await conversation.update({ lastMessageAt: new Date() }, { transaction });
+            await transaction.commit();
+
+            const result = {
+                id: message.id,
+                content: message.content,
+                senderType: message.senderType,
+                messageType: message.messageType,
+                sender: sender
+                    ? { id: sender.id, name: `${sender.firstName} ${sender.lastName}`.trim() }
+                    : null,
+                isInternal: message.isInternalNote,
+                attachment: attachmentInfo,
+                createdAt: message.createdAt,
+            };
+
+            if (socketService.isInitialized() && !data.isInternal) {
+                socketService.notifyNewMessage(caseId, {
+                    id: message.id,
+                    caseId,
+                    conversationId: conversation.id,
+                    senderType: message.senderType,
+                    senderId: data.senderId,
+                    senderName: sender ? `${sender.firstName} ${sender.lastName}` : null,
+                    content: message.content,
+                    isInternal: message.isInternalNote,
+                    attachment: attachmentInfo,
+                    createdAt: message.createdAt,
+                });
+            }
+
+            return result;
+        } catch (error) {
+            await transaction.rollback();
+            // Clean up file from disk if it was written before the error
+            if (filePath && fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+            throw error;
+        }
     }
 }
 

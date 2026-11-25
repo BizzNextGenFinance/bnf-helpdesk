@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { caseController } from '../controllers/CaseController';
+import { attachmentController } from '../controllers/AttachmentController';
 import { requireAuth, requireRole } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
+import { upload } from '../middlewares/upload';
 import {
     createCaseSchema,
     updateCaseSchema,
@@ -210,7 +212,24 @@ router.post(
     '/:id/messages',
     requireAuth,
     requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    upload.single('file'),
     caseController.sendMessage.bind(caseController)
+);
+
+router.post(
+    '/:id/attachments',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    upload.single('file'),
+    attachmentController.uploadAttachment.bind(attachmentController)
+);
+
+router.get(
+    '/:id/attachments',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    attachmentController.listAttachments.bind(attachmentController)
 );
 
 export default router;

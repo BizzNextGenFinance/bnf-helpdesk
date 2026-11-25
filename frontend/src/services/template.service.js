@@ -31,6 +31,15 @@ export const TemplateService = {
   deactivate: (id) => {
     return ApiService.post(URLS.templateDeactivate(id));
   },
+
+  getResponseTemplates: (params = {}) => {
+    const queryString = buildQueryString(params);
+    return ApiService.get(`${URLS.responseTemplates}${queryString}`);
+  },
+
+  getResponseTemplateById: (id) => {
+    return ApiService.get(URLS.responseTemplate(id));
+  },
 };
 
 export default TemplateService;

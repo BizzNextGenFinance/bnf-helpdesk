@@ -21,6 +21,8 @@ export * from './SessionRepository';
 export * from './PasswordResetTokenRepository';
 export * from './CaseNoteRepository';
 export * from './AgentPresenceRepository';
+export * from './ResponseTemplateRepository';
+export * from './AttachmentRepository';
 
 import { userRepository } from './UserRepository';
 import { queueRepository } from './QueueRepository';
@@ -44,6 +46,8 @@ import { sessionRepository } from './SessionRepository';
 import { passwordResetTokenRepository } from './PasswordResetTokenRepository';
 import { caseNoteRepository } from './CaseNoteRepository';
 import { agentPresenceRepository } from './AgentPresenceRepository';
+import { responseTemplateRepository } from './ResponseTemplateRepository';
+import { attachmentRepository } from './AttachmentRepository';
 
 export const repositories = {
     user: userRepository,
@@ -68,4 +72,6 @@ export const repositories = {
     passwordResetToken: passwordResetTokenRepository,
     caseNote: caseNoteRepository,
     agentPresence: agentPresenceRepository,
+    responseTemplate: responseTemplateRepository,
+    attachment: attachmentRepository,
 };

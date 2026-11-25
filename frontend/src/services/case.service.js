@@ -69,8 +69,33 @@ export const CaseService = {
     return ApiService.get(`${URLS.caseMessages(id)}${queryString}`);
   },
 
-  sendMessage: (id, messageData) => {
+  sendMessage: (id, messageData, file = null) => {
+    if (file) {
+      const formData = new FormData();
+      formData.append("content", messageData.content);
+      formData.append("isInternal", messageData.isInternal ? "true" : "false");
+      formData.append("file", file);
+      return ApiService.postForm(URLS.caseMessages(id), formData);
+    }
     return ApiService.post(URLS.caseMessages(id), { data: messageData });
+  },
+
+  getAttachments: (caseId) => {
+    return ApiService.get(URLS.caseAttachments(caseId));
+  },
+
+  uploadAttachment: (caseId, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return ApiService.postForm(URLS.caseAttachments(caseId), formData);
+  },
+
+  downloadAttachment: (attachmentId) => {
+    return URLS.attachmentDownload(attachmentId);
+  },
+
+  deleteAttachment: (attachmentId) => {
+    return ApiService.delete(URLS.attachment(attachmentId));
   },
 };
 

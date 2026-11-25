@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
-import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle, Download } from "lucide-react";
 import { useCases } from "../../common/hooks/useCases";
+import CaseService from "../../services/case.service";
 import { IconButton } from "../../common/components/global-styled-components";
 import Avatar from "../../common/components/Avatar";
 import StatusBadge from "../../common/components/StatusBadge";
@@ -76,7 +77,22 @@ const NotesTab = ({ messages = [] }) => {
   );
 };
 
-const AttachmentsTab = ({ attachments = [] }) => {
+const formatFileSize = (bytes) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const AttachmentsTab = ({ attachments = [], isLoading }) => {
+  if (isLoading) {
+    return (
+      <EmptyState>
+        <Paperclip size={48} />
+        <EmptyTitle>Loading attachments...</EmptyTitle>
+      </EmptyState>
+    );
+  }
+
   if (attachments.length === 0) {
     return (
       <EmptyState>
@@ -89,17 +105,34 @@ const AttachmentsTab = ({ attachments = [] }) => {
     );
   }
 
+  const handleDownload = (attachmentId, fileName) => {
+    const url = CaseService.downloadAttachment(attachmentId);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.target = "_blank";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <TabContentWrapper>
-      {attachments.map((file, index) => (
-        <AttachmentItem key={index}>
+      {attachments.map((file) => (
+        <AttachmentItem
+          key={file.id}
+          onClick={() => handleDownload(file.id, file.originalName)}
+          style={{ cursor: "pointer" }}
+        >
           <Paperclip size={16} />
           <AttachmentInfo>
-            <AttachmentName>{file.name}</AttachmentName>
+            <AttachmentName>{file.originalName}</AttachmentName>
             <AttachmentMeta>
-              {file.size} - {formatDate(file.uploadedAt, "relative")}
+              {formatFileSize(file.sizeBytes)} - {formatDate(file.createdAt, "relative")}
+              {file.uploadedBy && ` by ${file.uploadedBy.name}`}
             </AttachmentMeta>
           </AttachmentInfo>
+          <Download size={16} style={{ color: "var(--Color-Text-Muted)", marginLeft: "auto" }} />
         </AttachmentItem>
       ))}
     </TabContentWrapper>
@@ -117,6 +150,8 @@ export const CaseDetail = ({
   templates = [],
 }) => {
   const [activeTab, setActiveTab] = useState("chat");
+  const [attachments, setAttachments] = useState([]);
+  const [isLoadingAttachments, setIsLoadingAttachments] = useState(false);
   const {
     selectedCase,
     messages,
@@ -131,13 +166,28 @@ export const CaseDetail = ({
     reopen,
   } = useCases();
 
+  const loadAttachments = useCallback(async () => {
+    if (!caseId) return;
+    setIsLoadingAttachments(true);
+    try {
+      const response = await CaseService.getAttachments(caseId);
+      setAttachments(response.data?.data || []);
+    } catch (err) {
+      console.error("Failed to load attachments:", err);
+      setAttachments([]);
+    } finally {
+      setIsLoadingAttachments(false);
+    }
+  }, [caseId]);
+
   // Load case data when caseId changes
   useEffect(() => {
     if (caseId) {
       loadCase(caseId);
       loadMessages(caseId);
+      loadAttachments();
     }
-  }, [caseId, loadCase, loadMessages]);
+  }, [caseId, loadCase, loadMessages, loadAttachments]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -199,12 +249,13 @@ export const CaseDetail = ({
             caseId={caseId}
             caseData={selectedCase}
             templates={templates}
+            onAttachmentUploaded={loadAttachments}
           />
         );
       case "notes":
         return <NotesTab messages={messages} />;
       case "attachments":
-        return <AttachmentsTab attachments={selectedCase?.attachments || []} />;
+        return <AttachmentsTab attachments={attachments} isLoading={isLoadingAttachments} />;
       default:
         return null;
     }

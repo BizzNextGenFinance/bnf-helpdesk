@@ -72,6 +72,12 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // Ignore if user is typing in an input/textarea
+      const tagName = e.target.tagName.toLowerCase();
+      if (tagName === "input" || tagName === "textarea" || e.target.isContentEditable) {
+        return;
+      }
+
       if (!cases.length) return;
 
       const currentIndex = cases.findIndex((c) => c.id === selectedCaseId);

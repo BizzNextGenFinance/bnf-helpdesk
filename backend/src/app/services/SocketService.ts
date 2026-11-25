@@ -204,6 +204,31 @@ class SocketService {
         this.emitToCase(caseId, 'chat:message', message);
     }
 
+    notifyNewMessage(
+        caseId: string,
+        message: {
+            id: string;
+            caseId: string;
+            conversationId: string;
+            senderType: string;
+            senderId: string;
+            senderName: string | null;
+            content: string;
+            isInternal: boolean;
+            attachment?: {
+                id: string;
+                fileName: string;
+                originalName: string;
+                mimeType: string;
+                sizeBytes: number;
+                downloadUrl: string;
+            } | null;
+            createdAt: Date;
+        }
+    ): void {
+        this.emitToCase(caseId, 'chat:message', message);
+    }
+
     sendTypingIndicator(caseId: string, typing: TypingEvent): void {
         this.emitToCase(caseId, 'chat:typing', typing);
     }

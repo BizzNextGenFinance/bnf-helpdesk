@@ -600,10 +600,23 @@ class CaseController {
                 }
             }
 
+            // Handle file upload if present (from multer middleware)
+            const file = req.file as
+                | { originalname: string; mimetype: string; size: number; buffer: Buffer }
+                | undefined;
+
             const message = await caseService.sendMessage(id, {
                 content,
-                isInternal: isInternal || false,
+                isInternal: isInternal === 'true' || isInternal === true,
                 senderId,
+                file: file
+                    ? {
+                          originalname: file.originalname,
+                          mimetype: file.mimetype,
+                          size: file.size,
+                          buffer: file.buffer,
+                      }
+                    : undefined,
             });
 
             res.status(201).json({

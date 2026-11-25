@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useCallback, useState } from "react";
 import ChatMessage from "../../common/components/ChatMessage";
 import ReplyBox from "../../common/components/ReplyBox";
 import { useChat } from "../../common/hooks/useChat";
@@ -62,9 +62,11 @@ export const ChatPanel = ({
   caseData,
   templates = [],
   disabled = false,
+  onAttachmentUploaded,
 }) => {
   const messagesEndRef = useRef(null);
   const containerRef = useRef(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   const {
     messages,
     typingUsers,
@@ -82,13 +84,25 @@ export const ChatPanel = ({
   // Group messages by date
   const groupedMessages = useMemo(() => groupMessagesByDate(messages), [messages]);
 
-  const handleSend = ({ content, isInternal }) => {
-    sendMessage(content, isInternal);
-  };
+  const handleSend = useCallback(async ({ content, isInternal, file }) => {
+    try {
+      await sendMessage(content, isInternal, file);
+      setSelectedFile(null);
+      if (file) {
+        onAttachmentUploaded?.();
+      }
+    } catch {
+      // sendMessage already shows a toast — don't clear the file so the agent can retry
+    }
+  }, [sendMessage, onAttachmentUploaded]);
 
-  const handleAttach = () => {
-    // TODO: Implement file attachment in a future release
-  };
+  const handleFileSelect = useCallback((file) => {
+    setSelectedFile(file);
+  }, []);
+
+  const handleFileClear = useCallback(() => {
+    setSelectedFile(null);
+  }, []);
 
   const getMessageType = (message) => {
     if (message.isInternal) return "internal";
@@ -138,6 +152,11 @@ export const ChatPanel = ({
                     key={message.id}
                     content={message.content}
                     type={getMessageType(message)}
+                    contentType={message.messageType || "TEXT"}
+                    mediaUrl={message.mediaUrl}
+                    mediaMimeType={message.mediaMimeType}
+                    mediaSizeBytes={message.mediaSizeBytes}
+                    attachment={message.attachment}
                     sender={message.sender}
                     timestamp={message.createdAt}
                     isInternal={message.isInternal}
@@ -153,10 +172,13 @@ export const ChatPanel = ({
 
       <ReplyBox
         onSend={handleSend}
-        onAttach={handleAttach}
+        selectedFile={selectedFile}
+        onFileSelect={handleFileSelect}
+        onFileClear={handleFileClear}
         templates={templates}
         disabled={disabled || isSending || caseData?.status === "CLOSED"}
         typingUsers={typingUsers}
+        onTyping={sendTyping}
         placeholder={
           caseData?.status === "CLOSED"
             ? "This case is closed"

@@ -108,7 +108,12 @@ All design docs stored in `.claude/docs/`:
   - [x] Module 8: Real-time (WebSocket)
   - [x] Module 9: Notifications (SMS/Email)
   - [x] Module 10: Admin Portal (Frontend Setup)
-  - [ ] Module 11: Agent Dashboard
+  - [x] Module 11: Agent Dashboard
+    - [x] Customer name display fix
+    - [x] Response templates (backend + frontend)
+    - [x] File attachments (upload/download/list)
+    - [x] Supervisor Dashboard
+    - [x] GRO Dashboard
   - [ ] Module 12: E2E Testing & Deployment
 
 ## Implementation Roadmap

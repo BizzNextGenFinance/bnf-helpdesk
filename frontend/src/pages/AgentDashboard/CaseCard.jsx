@@ -129,7 +129,7 @@ export const CaseCard = ({
     updatedAt,
   } = caseData;
 
-  const customerName = customer?.name || "Unknown Customer";
+  const customerName = caseData.customerName || "Unknown Customer";
   const preview = lastMessage?.content || subject || "No messages yet";
 
   return (

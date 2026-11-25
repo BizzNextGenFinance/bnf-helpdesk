@@ -8,6 +8,8 @@ import queueRoutes from './queue.route';
 import categoryRoutes from './category.route';
 import caseRoutes from './case.route';
 import aiRoutes from './ai.route';
+import templateRoutes from './template.route';
+import attachmentRoutes from './attachment.route';
 
 const router = Router();
 
@@ -31,5 +33,7 @@ router.use(`/api/${env.apiVersion}/queues`, queueRoutes);
 router.use(`/api/${env.apiVersion}/categories`, categoryRoutes);
 router.use(`/api/${env.apiVersion}/cases`, caseRoutes);
 router.use(`/api/${env.apiVersion}/ai`, aiRoutes);
+router.use(`/api/${env.apiVersion}/templates`, templateRoutes);
+router.use(`/api/${env.apiVersion}/attachments`, attachmentRoutes);
 
 export default router;

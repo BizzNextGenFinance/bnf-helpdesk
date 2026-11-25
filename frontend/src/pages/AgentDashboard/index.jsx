@@ -31,7 +31,7 @@ export const AgentDashboard = () => {
           UserService.getAll({ role: "AGENT", status: "ACTIVE" }),
           UserService.getAll({ role: "SUPERVISOR", status: "ACTIVE" }),
           UserService.getAll({ role: "GRO", status: "ACTIVE" }),
-          TemplateService.getAll({ isActive: true }),
+          TemplateService.getResponseTemplates(),
         ]);
 
         if (agentsRes.status === "fulfilled") {

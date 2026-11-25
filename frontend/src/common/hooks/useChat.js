@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import socketService from "../../services/socket.service";
-import { messageReceived, sendMessage as sendCaseMessage } from "../redux/actions/caseActions";
+import { messageReceived, sendMessage as sendCaseMessage, fetchMessages } from "../redux/actions/caseActions";
 
 export const useChat = (caseId) => {
   const dispatch = useDispatch();
@@ -10,6 +10,13 @@ export const useChat = (caseId) => {
   const [isSending, setIsSending] = useState(false);
   const typingTimeoutRef = useRef(null);
   const isTypingRef = useRef(false);
+
+  // Auto-fetch messages when caseId changes — prevents stale messages flashing on case switch
+  useEffect(() => {
+    if (caseId) {
+      dispatch(fetchMessages(caseId));
+    }
+  }, [caseId, dispatch]);
 
   // Join/leave case room
   useEffect(() => {
@@ -55,12 +62,10 @@ export const useChat = (caseId) => {
     isTypingRef.current = true;
     socketService.sendTyping(caseId, true);
 
-    // Clear existing timeout
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    // Stop typing after 2 seconds of inactivity
     typingTimeoutRef.current = setTimeout(() => {
       socketService.sendTyping(caseId, false);
       isTypingRef.current = false;
@@ -81,19 +86,19 @@ export const useChat = (caseId) => {
     }
   }, [caseId]);
 
-  // Send message via API
+  // Send message via API — re-throws so callers can react to failures
   const sendMessage = useCallback(
-    async (content, isInternal = false) => {
+    async (content, isInternal = false, file = null) => {
       if (!caseId || !content.trim()) return;
 
       setIsSending(true);
       stopTyping();
 
       try {
-        // Send via API - the MESSAGE_SEND_SUCCESS action adds it to state
-        await dispatch(sendCaseMessage(caseId, content, isInternal));
+        await dispatch(sendCaseMessage(caseId, content, isInternal, file));
       } catch (error) {
         console.error("Failed to send message:", error);
+        throw error;
       } finally {
         setIsSending(false);
       }

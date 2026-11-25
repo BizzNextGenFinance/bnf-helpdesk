@@ -68,11 +68,20 @@ export const URLS = {
   slaConfigActivate: (id) => toApiUrl(`/api/v1/sla-configs/${id}/activate`),
   slaConfigDeactivate: (id) => toApiUrl(`/api/v1/sla-configs/${id}/deactivate`),
 
-  // Templates
+  // Templates (Notification)
   templates: toApiUrl("/api/v1/notification-templates"),
   template: (id) => toApiUrl(`/api/v1/notification-templates/${id}`),
   templateActivate: (id) => toApiUrl(`/api/v1/notification-templates/${id}/activate`),
   templateDeactivate: (id) => toApiUrl(`/api/v1/notification-templates/${id}/deactivate`),
+
+  // Response Templates (Agent Canned Responses)
+  responseTemplates: toApiUrl("/api/v1/templates/response"),
+  responseTemplate: (id) => toApiUrl(`/api/v1/templates/response/${id}`),
+
+  // Attachments
+  caseAttachments: (caseId) => toApiUrl(`/api/v1/cases/${caseId}/attachments`),
+  attachmentDownload: (id) => toApiUrl(`/api/v1/attachments/${id}/download`),
+  attachment: (id) => toApiUrl(`/api/v1/attachments/${id}`),
 
   // AI
   aiHealth: toApiUrl("/api/v1/ai/health"),

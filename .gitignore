@@ -39,5 +39,8 @@ coverage/
 *.tmp
 .cache/
 
+# File uploads (stored in AWS S3 in production)
+backend/uploads/
+
 # Local reference files (BRD, study materials)
 _local/

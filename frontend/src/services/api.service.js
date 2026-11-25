@@ -79,10 +79,9 @@ export const ApiService = {
   },
 
   postForm: (url, formData, options = {}) => {
-    return axiosInstance.post(url, formData, {
-      ...commonOptions,
+    return axios.post(url, formData, {
+      withCredentials: true,
       ...options,
-      headers: { ...options.headers },
     });
   },
 };

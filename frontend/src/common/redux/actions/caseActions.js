@@ -237,10 +237,10 @@ export const fetchMessages = (caseId) => async (dispatch) => {
   }
 };
 
-// Send message
-export const sendMessage = (caseId, content, isInternal = false) => async (dispatch) => {
+// Send message (with optional file attachment)
+export const sendMessage = (caseId, content, isInternal = false, file = null) => async (dispatch) => {
   try {
-    const response = await CaseService.sendMessage(caseId, { content, isInternal });
+    const response = await CaseService.sendMessage(caseId, { content, isInternal }, file);
     const message = response.data?.data || response.data;
     dispatch({
       type: MESSAGE_SEND_SUCCESS,
