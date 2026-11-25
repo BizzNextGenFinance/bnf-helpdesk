@@ -301,6 +301,7 @@ const AttachButtonWrapper = styled.div`
 export const ReplyBox = ({
   onSend,
   onAttach,
+  onTyping,
   selectedFile,
   onFileSelect,
   onFileClear,
@@ -416,7 +417,10 @@ export const ReplyBox = ({
           <Textarea
             ref={textareaRef}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              onTyping?.();
+            }}
             onKeyDown={handleKeyDown}
             placeholder={isPrivate ? "Add a private note..." : placeholder}
             disabled={disabled}
@@ -459,6 +463,9 @@ export const ReplyBox = ({
               <TemplateDropdown ref={templateRef}>
                 <TemplateButton
                   onClick={() => setShowTemplates(!showTemplates)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setShowTemplates(false); }}
+                  aria-haspopup="menu"
+                  aria-expanded={showTemplates}
                   disabled={disabled}
                 >
                   <FileText size={14} />
@@ -466,10 +473,11 @@ export const ReplyBox = ({
                   <ChevronDown size={14} />
                 </TemplateButton>
                 {showTemplates && (
-                  <TemplateMenu>
+                  <TemplateMenu role="menu">
                     {templates.map((template) => (
                       <TemplateItem
                         key={template.id}
+                        role="menuitem"
                         onClick={() => handleTemplateSelect(template)}
                       >
                         {template.name}

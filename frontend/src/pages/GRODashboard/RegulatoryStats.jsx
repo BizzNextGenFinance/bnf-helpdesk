@@ -147,7 +147,18 @@ export const RegulatoryStats = ({
             <EmptyState>No escalated cases</EmptyState>
           ) : (
             escalatedCases.map((c) => (
-              <CaseItem key={c.id} onClick={() => onCaseClick?.(c.id)}>
+              <CaseItem
+                key={c.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onCaseClick?.(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onCaseClick?.(c.id);
+                  }
+                }}
+              >
                 <CaseInfo>
                   <CaseNumber>{c.caseNumber}</CaseNumber>
                   <CaseMeta>Escalated {c.escalationCount}x</CaseMeta>
@@ -175,7 +186,18 @@ export const RegulatoryStats = ({
             <EmptyState>No cases nearing deadline</EmptyState>
           ) : (
             nearingDeadlineCases.map((c) => (
-              <CaseItem key={c.id} onClick={() => onCaseClick?.(c.id)}>
+              <CaseItem
+                key={c.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onCaseClick?.(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onCaseClick?.(c.id);
+                  }
+                }}
+              >
                 <CaseInfo>
                   <CaseNumber>{c.caseNumber}</CaseNumber>
                   <CaseMeta>{formatDaysRemaining(c.slaDeadline)}</CaseMeta>

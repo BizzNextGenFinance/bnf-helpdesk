@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { Search, Inbox, AlertCircle } from "lucide-react";
 import { useCases } from "../../common/hooks/useCases";
@@ -42,13 +42,12 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
     loadCases();
   }, [filters.assignee, loadCases]);
 
-  // Debounced search
-  const debouncedSearch = useCallback(
-    debounce((term) => {
-      loadCases({ search: term });
-    }, 300),
-    [loadCases]
-  );
+  // Stable debounced search — useRef prevents a new debounced instance on every render
+  const debouncedSearchRef = useRef(null);
+  if (!debouncedSearchRef.current) {
+    debouncedSearchRef.current = debounce((term, fn) => fn({ search: term }), 300);
+  }
+  const debouncedSearch = debouncedSearchRef.current;
 
   // Cleanup debounce on unmount
   useEffect(() => {
@@ -58,7 +57,7 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
   const handleSearchChange = (e) => {
     const term = e.target.value;
     setSearchTerm(term);
-    debouncedSearch(term);
+    debouncedSearch(term, loadCases);
   };
 
   const handleTabChange = (tabKey) => {

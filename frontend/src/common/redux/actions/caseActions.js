@@ -261,15 +261,20 @@ export const addMessage = (message) => ({
 
 // Fetch notes
 export const fetchNotes = (caseId) => async (dispatch) => {
-  const response = await CaseService.getNotes(caseId);
-  dispatch({
-    type: NOTES_FETCH_SUCCESS,
-    payload: {
-      caseId,
-      notes: response.data?.data || response.data?.notes || response.data || [],
-    },
-  });
-  return response;
+  try {
+    const response = await CaseService.getNotes(caseId);
+    dispatch({
+      type: NOTES_FETCH_SUCCESS,
+      payload: {
+        caseId,
+        notes: response.data?.data || response.data?.notes || response.data || [],
+      },
+    });
+    return response;
+  } catch (error) {
+    dispatch(showToast(error.message || "Failed to fetch notes", "error"));
+    throw error;
+  }
 };
 
 // Add note
@@ -290,15 +295,20 @@ export const addNote = (caseId, noteData) => async (dispatch) => {
 
 // Fetch case history
 export const fetchHistory = (caseId) => async (dispatch) => {
-  const response = await CaseService.getHistory(caseId);
-  dispatch({
-    type: HISTORY_FETCH_SUCCESS,
-    payload: {
-      caseId,
-      history: response.data?.data || response.data?.history || response.data || [],
-    },
-  });
-  return response;
+  try {
+    const response = await CaseService.getHistory(caseId);
+    dispatch({
+      type: HISTORY_FETCH_SUCCESS,
+      payload: {
+        caseId,
+        history: response.data?.data || response.data?.history || response.data || [],
+      },
+    });
+    return response;
+  } catch (error) {
+    dispatch(showToast(error.message || "Failed to fetch case history", "error"));
+    throw error;
+  }
 };
 
 // Update filters

@@ -151,7 +151,18 @@ export const SLAMonitor = ({
             <EmptyState>No at-risk cases</EmptyState>
           ) : (
             atRiskCases.map((c) => (
-              <CaseItem key={c.id} onClick={() => onCaseClick?.(c.id)}>
+              <CaseItem
+                key={c.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onCaseClick?.(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onCaseClick?.(c.id);
+                  }
+                }}
+              >
                 <CaseInfo>
                   <CaseNumber>{c.caseNumber}</CaseNumber>
                   <CaseDeadline>{formatTimeRemaining(c.slaDeadline)}</CaseDeadline>
@@ -178,7 +189,18 @@ export const SLAMonitor = ({
             <EmptyState>No breached cases</EmptyState>
           ) : (
             breachedCases.map((c) => (
-              <CaseItem key={c.id} onClick={() => onCaseClick?.(c.id)}>
+              <CaseItem
+                key={c.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onCaseClick?.(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onCaseClick?.(c.id);
+                  }
+                }}
+              >
                 <CaseInfo>
                   <CaseNumber>{c.caseNumber}</CaseNumber>
                   <CaseDeadline $breached>{formatTimeRemaining(c.slaDeadline)}</CaseDeadline>

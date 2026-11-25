@@ -37,7 +37,7 @@ import {
   HiddenBackButton,
   HeaderStatusBadge,
 } from "./styles";
-import { formatDate } from "../../common/utils/helpers";
+import { formatDate, formatFileSize } from "../../common/utils/helpers";
 
 const TABS = [
   { key: "chat", label: "Chat", icon: MessageSquare },
@@ -75,12 +75,6 @@ const NotesTab = ({ messages = [] }) => {
       ))}
     </TabContentWrapper>
   );
-};
-
-const formatFileSize = (bytes) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
 const AttachmentsTab = ({ attachments = [], isLoading }) => {
@@ -158,7 +152,6 @@ export const CaseDetail = ({
     isLoadingCase,
     error,
     loadCase,
-    loadMessages,
     assign,
     escalate,
     resolve,
@@ -180,14 +173,13 @@ export const CaseDetail = ({
     }
   }, [caseId]);
 
-  // Load case data when caseId changes
+  // Load case data when caseId changes — messages are fetched by useChat inside ChatPanel
   useEffect(() => {
     if (caseId) {
       loadCase(caseId);
-      loadMessages(caseId);
       loadAttachments();
     }
-  }, [caseId, loadCase, loadMessages, loadAttachments]);
+  }, [caseId, loadCase, loadAttachments]);
 
   // Keyboard shortcuts
   useEffect(() => {

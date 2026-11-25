@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useSelector } from "react-redux";
 import { useSocket } from "../../common/hooks/useSocket";
 import { useCases } from "../../common/hooks/useCases";
 import UserService from "../../services/user.service";
@@ -17,7 +16,6 @@ export const AgentDashboard = () => {
   const [supervisors, setSupervisors] = useState([]);
   const [templates, setTemplates] = useState([]);
 
-  const { user } = useSelector((state) => state.auth);
   const { selectedCase, history, loadHistory } = useCases();
 
   // Initialize socket connection

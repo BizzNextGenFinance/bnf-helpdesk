@@ -65,7 +65,6 @@ export const ChatPanel = ({
   onAttachmentUploaded,
 }) => {
   const messagesEndRef = useRef(null);
-  const containerRef = useRef(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const {
     messages,
@@ -127,7 +126,7 @@ export const ChatPanel = ({
 
   return (
     <ChatContainer>
-      <MessagesContainer ref={containerRef}>
+      <MessagesContainer>
         {isLoadingMessages ? (
           <LoadingContainer>
             <Spinner />

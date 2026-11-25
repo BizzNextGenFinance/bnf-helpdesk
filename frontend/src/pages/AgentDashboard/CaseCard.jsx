@@ -136,7 +136,15 @@ export const CaseCard = ({
     <CardContainer
       $selected={selected}
       $unread={unread}
+      role="button"
+      tabIndex={0}
       onClick={() => onClick?.(id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick?.(id);
+        }
+      }}
     >
       <AvatarWrapper>
         <Avatar name={customerName} size="sm" />

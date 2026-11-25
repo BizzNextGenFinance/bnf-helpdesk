@@ -10,6 +10,12 @@ export const useChat = (caseId) => {
   const [isSending, setIsSending] = useState(false);
   const typingTimeoutRef = useRef(null);
   const isTypingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
 
   // Auto-fetch messages when caseId changes — prevents stale messages flashing on case switch
   useEffect(() => {
@@ -100,7 +106,7 @@ export const useChat = (caseId) => {
         console.error("Failed to send message:", error);
         throw error;
       } finally {
-        setIsSending(false);
+        if (isMountedRef.current) setIsSending(false);
       }
     },
     [caseId, dispatch, stopTyping]
