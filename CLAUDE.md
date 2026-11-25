@@ -42,7 +42,7 @@ Building an AI-first customer service and complaint management system for Busine
 - Proactive notifications (Release 3)
 
 ## Tech Stack (Planned)
-- Frontend: React + Vite + TypeScript + Tailwind
+- Frontend: React + Vite + TypeScript + styled-components
 - Backend: Node.js + Express.js + Sequelize + PostgreSQL
 - AI Engine: Python + FastAPI + LangChain + AWS Bedrock
 - Real-time: Socket.io
@@ -105,9 +105,9 @@ All design docs stored in `.claude/docs/`:
   - [x] Module 5: Queue & Category Management
   - [x] Module 6: Case Management
   - [x] Module 7: AI Integration
-  - [ ] Module 8: Real-time (WebSocket)
-  - [ ] Module 9: Notifications (SMS/Email)
-  - [ ] Module 10: Admin Portal
+  - [x] Module 8: Real-time (WebSocket)
+  - [x] Module 9: Notifications (SMS/Email)
+  - [x] Module 10: Admin Portal (Frontend Setup)
   - [ ] Module 11: Agent Dashboard
   - [ ] Module 12: E2E Testing & Deployment
 

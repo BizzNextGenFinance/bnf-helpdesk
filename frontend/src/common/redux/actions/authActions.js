@@ -1,0 +1,48 @@
+import AuthService from "../../../services/auth.service";
+
+export const AUTH_LOGIN_REQUEST = "AUTH_LOGIN_REQUEST";
+export const AUTH_LOGIN_SUCCESS = "AUTH_LOGIN_SUCCESS";
+export const AUTH_LOGIN_FAILURE = "AUTH_LOGIN_FAILURE";
+export const AUTH_LOGOUT = "AUTH_LOGOUT";
+export const AUTH_SET_USER = "AUTH_SET_USER";
+export const AUTH_CLEAR_ERROR = "AUTH_CLEAR_ERROR";
+
+export const login = (email, password) => async (dispatch) => {
+  dispatch({ type: AUTH_LOGIN_REQUEST });
+
+  try {
+    const response = await AuthService.login(email, password);
+    const data = response.data?.data || response.data;
+    dispatch({ type: AUTH_LOGIN_SUCCESS, payload: data });
+    return data;
+  } catch (error) {
+    dispatch({ type: AUTH_LOGIN_FAILURE, payload: error.message });
+    throw error;
+  }
+};
+
+export const logout = () => async (dispatch) => {
+  try {
+    await AuthService.logout();
+  } catch (error) {
+    console.error("Logout error:", error);
+  } finally {
+    dispatch({ type: AUTH_LOGOUT });
+  }
+};
+
+export const fetchCurrentUser = () => async (dispatch) => {
+  try {
+    const response = await AuthService.me();
+    const user = response.data?.data || response.data;
+    dispatch({ type: AUTH_SET_USER, payload: user });
+    return user;
+  } catch (error) {
+    dispatch({ type: AUTH_LOGOUT });
+    throw error;
+  }
+};
+
+export const clearAuthError = () => ({
+  type: AUTH_CLEAR_ERROR,
+});

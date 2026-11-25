@@ -1,0 +1,83 @@
+const BASE_URL = import.meta.env?.VITE_API_BASE_URL || "";
+
+export function toApiUrl(path) {
+  if (typeof path !== "string") return "";
+  if (/^(https?:|blob:|data:)/i.test(path)) return path;
+
+  const base = BASE_URL.replace(/\/+$/, "");
+  const cleanPath = path.replace(/^\/+/, "");
+  return `${base}/${cleanPath}`;
+}
+
+export const URLS = {
+  // Auth
+  login: toApiUrl("/api/v1/auth/login"),
+  logout: toApiUrl("/api/v1/auth/logout"),
+  refresh: toApiUrl("/api/v1/auth/refresh"),
+  me: toApiUrl("/api/v1/auth/me"),
+  changePassword: toApiUrl("/api/v1/auth/change-password"),
+
+  // Users
+  users: toApiUrl("/api/v1/users"),
+  user: (id) => toApiUrl(`/api/v1/users/${id}`),
+  userActivate: (id) => toApiUrl(`/api/v1/users/${id}/activate`),
+  userDeactivate: (id) => toApiUrl(`/api/v1/users/${id}/deactivate`),
+  userSuspend: (id) => toApiUrl(`/api/v1/users/${id}/suspend`),
+  userQueues: (id) => toApiUrl(`/api/v1/users/${id}/queues`),
+  userQueue: (userId, queueId) => toApiUrl(`/api/v1/users/${userId}/queues/${queueId}`),
+
+  // Profile
+  profile: toApiUrl("/api/v1/profile"),
+  profilePassword: toApiUrl("/api/v1/profile/password"),
+
+  // Queues
+  queues: toApiUrl("/api/v1/queues"),
+  queue: (id) => toApiUrl(`/api/v1/queues/${id}`),
+  queueActivate: (id) => toApiUrl(`/api/v1/queues/${id}/activate`),
+  queueDeactivate: (id) => toApiUrl(`/api/v1/queues/${id}/deactivate`),
+  queueStats: (id) => toApiUrl(`/api/v1/queues/${id}/stats`),
+  queueMembers: (id) => toApiUrl(`/api/v1/queues/${id}/members`),
+  queueMember: (queueId, userId) => toApiUrl(`/api/v1/queues/${queueId}/members/${userId}`),
+  queueCategories: (id) => toApiUrl(`/api/v1/queues/${id}/categories`),
+  queueCategory: (queueId, categoryId) => toApiUrl(`/api/v1/queues/${queueId}/categories/${categoryId}`),
+
+  // Categories
+  categories: toApiUrl("/api/v1/categories"),
+  category: (id) => toApiUrl(`/api/v1/categories/${id}`),
+  categoryTree: toApiUrl("/api/v1/categories/tree"),
+  categoryActivate: (id) => toApiUrl(`/api/v1/categories/${id}/activate`),
+  categoryDeactivate: (id) => toApiUrl(`/api/v1/categories/${id}/deactivate`),
+
+  // Cases
+  cases: toApiUrl("/api/v1/cases"),
+  case: (id) => toApiUrl(`/api/v1/cases/${id}`),
+  caseAssign: (id) => toApiUrl(`/api/v1/cases/${id}/assign`),
+  caseEscalate: (id) => toApiUrl(`/api/v1/cases/${id}/escalate`),
+  caseResolve: (id) => toApiUrl(`/api/v1/cases/${id}/resolve`),
+  caseClose: (id) => toApiUrl(`/api/v1/cases/${id}/close`),
+  caseReopen: (id) => toApiUrl(`/api/v1/cases/${id}/reopen`),
+  caseNotes: (id) => toApiUrl(`/api/v1/cases/${id}/notes`),
+  caseHistory: (id) => toApiUrl(`/api/v1/cases/${id}/history`),
+
+  // SLA
+  slaConfigs: toApiUrl("/api/v1/sla-configs"),
+  slaConfig: (id) => toApiUrl(`/api/v1/sla-configs/${id}`),
+  slaConfigActivate: (id) => toApiUrl(`/api/v1/sla-configs/${id}/activate`),
+  slaConfigDeactivate: (id) => toApiUrl(`/api/v1/sla-configs/${id}/deactivate`),
+
+  // Templates
+  templates: toApiUrl("/api/v1/notification-templates"),
+  template: (id) => toApiUrl(`/api/v1/notification-templates/${id}`),
+  templateActivate: (id) => toApiUrl(`/api/v1/notification-templates/${id}/activate`),
+  templateDeactivate: (id) => toApiUrl(`/api/v1/notification-templates/${id}/deactivate`),
+
+  // AI
+  aiHealth: toApiUrl("/api/v1/ai/health"),
+  aiClassifyIntent: toApiUrl("/api/v1/ai/classify-intent"),
+  aiSuggestCategory: toApiUrl("/api/v1/ai/suggest-category"),
+
+  // Health
+  health: toApiUrl("/health"),
+};
+
+export default URLS;

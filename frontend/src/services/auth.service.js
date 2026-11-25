@@ -1,0 +1,28 @@
+import ApiService from "./api.service";
+import URLS from "../common/utils/apiUrls";
+
+export const AuthService = {
+  login: (email, password) => {
+    return ApiService.post(URLS.login, { data: { email, password } });
+  },
+
+  logout: () => {
+    return ApiService.post(URLS.logout);
+  },
+
+  me: (options = {}) => {
+    return ApiService.get(URLS.me, options);
+  },
+
+  refresh: () => {
+    return ApiService.post(URLS.refresh, { skipAuthRefresh: true });
+  },
+
+  changePassword: (currentPassword, newPassword) => {
+    return ApiService.post(URLS.changePassword, {
+      data: { currentPassword, newPassword },
+    });
+  },
+};
+
+export default AuthService;

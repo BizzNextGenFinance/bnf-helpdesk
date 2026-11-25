@@ -1,0 +1,239 @@
+import { Routes, Route, Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import styled from "styled-components";
+
+import Toast from "./common/components/Toast";
+import Sidebar from "./common/components/Sidebar";
+import { H2, Body1 } from "./common/components/global-styled-components";
+
+import Login from "./pages/Login";
+import AdminDashboard from "./pages/AdminDashboard";
+import UserManagement from "./pages/UserManagement";
+import QueueManagement from "./pages/QueueManagement";
+import CategoryManagement from "./pages/CategoryManagement";
+import SlaConfiguration from "./pages/SlaConfiguration";
+import TemplateManagement from "./pages/TemplateManagement";
+import Settings from "./pages/Settings";
+import NotFound from "./pages/NotFound";
+
+const AppContainer = styled.div`
+  min-height: 100vh;
+  background: var(--Color-Background-Root);
+`;
+
+const MainLayout = styled.div`
+  display: flex;
+  min-height: 100vh;
+`;
+
+const Content = styled.main`
+  flex: 1;
+  margin-left: var(--Sidebar-Width);
+  padding: var(--Space-6) var(--Space-8);
+  min-height: 100vh;
+`;
+
+const PlaceholderPage = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+`;
+
+const PlaceholderTitle = styled(H2)`
+  margin-bottom: var(--Space-2);
+`;
+
+const PlaceholderDescription = styled(Body1)`
+  color: var(--Color-Text-Subtle);
+`;
+
+const ProtectedRoute = ({ children, allowedRoles = [] }) => {
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Normalize role to uppercase for comparison
+  const userRole = user?.role?.toUpperCase();
+  const normalizedAllowedRoles = allowedRoles.map(r => r.toUpperCase());
+
+  if (normalizedAllowedRoles.length > 0 && !normalizedAllowedRoles.includes(userRole)) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
+  return children;
+};
+
+const AuthenticatedLayout = ({ children }) => {
+  return (
+    <MainLayout>
+      <Sidebar />
+      <Content>{children}</Content>
+    </MainLayout>
+  );
+};
+
+const HomeRedirect = () => {
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Normalize role to uppercase
+  const role = user?.role?.toUpperCase();
+
+  switch (role) {
+    case "ADMIN":
+      return <Navigate to="/admin" replace />;
+    case "SUPERVISOR":
+      return <Navigate to="/supervisor" replace />;
+    case "GRO":
+      return <Navigate to="/gro" replace />;
+    default:
+      return <Navigate to="/agent" replace />;
+  }
+};
+
+const StatusPage = ({ title, description }) => (
+  <PlaceholderPage>
+    <PlaceholderTitle>{title}</PlaceholderTitle>
+    <PlaceholderDescription>{description}</PlaceholderDescription>
+  </PlaceholderPage>
+);
+
+function App() {
+  return (
+    <AppContainer>
+      <Toast />
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/login" element={<Login />} />
+
+        {/* Home Redirect */}
+        <Route path="/" element={<HomeRedirect />} />
+
+        {/* Admin Routes */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <AdminDashboard />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <UserManagement />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/queues"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <QueueManagement />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/categories"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <CategoryManagement />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/sla"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <SlaConfiguration />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/templates"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <TemplateManagement />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/settings"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <Settings />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Agent Routes (placeholder) */}
+        <Route
+          path="/agent/*"
+          element={
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
+              <AuthenticatedLayout>
+                <StatusPage title="Agent Dashboard" description="Coming in Module 11" />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Supervisor Routes (placeholder) */}
+        <Route
+          path="/supervisor/*"
+          element={
+            <ProtectedRoute allowedRoles={["supervisor", "admin"]}>
+              <AuthenticatedLayout>
+                <StatusPage title="Supervisor Dashboard" description="Coming in Module 11" />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* GRO Routes (placeholder) */}
+        <Route
+          path="/gro/*"
+          element={
+            <ProtectedRoute allowedRoles={["gro", "admin"]}>
+              <AuthenticatedLayout>
+                <StatusPage title="GRO Dashboard" description="Coming in Module 11" />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Error Pages */}
+        <Route
+          path="/unauthorized"
+          element={<StatusPage title="403 - Access Denied" description="You do not have permission to access this page." />}
+        />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </AppContainer>
+  );
+}
+
+export default App;
