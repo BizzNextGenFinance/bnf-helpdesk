@@ -1,0 +1,170 @@
+import { useEffect, useRef, useMemo } from "react";
+import ChatMessage from "../../common/components/ChatMessage";
+import ReplyBox from "../../common/components/ReplyBox";
+import { useChat } from "../../common/hooks/useChat";
+import { formatDate } from "../../common/utils/helpers";
+import {
+  ChatContainer,
+  MessagesContainer,
+  DateDivider,
+  DateLabel,
+  LoadingContainer,
+  Spinner,
+  EmptyState,
+  EmptyTitle,
+  EmptyDescription,
+} from "./styles";
+import { MessageSquare } from "lucide-react";
+
+const groupMessagesByDate = (messages) => {
+  const groups = [];
+  let currentDate = null;
+  let currentGroup = [];
+
+  messages.forEach((message) => {
+    const messageDate = new Date(message.createdAt).toDateString();
+
+    if (messageDate !== currentDate) {
+      if (currentGroup.length > 0) {
+        groups.push({ date: currentDate, messages: currentGroup });
+      }
+      currentDate = messageDate;
+      currentGroup = [message];
+    } else {
+      currentGroup.push(message);
+    }
+  });
+
+  if (currentGroup.length > 0) {
+    groups.push({ date: currentDate, messages: currentGroup });
+  }
+
+  return groups;
+};
+
+const formatDateLabel = (dateString) => {
+  const date = new Date(dateString);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) {
+    return "Today";
+  }
+  if (date.toDateString() === yesterday.toDateString()) {
+    return "Yesterday";
+  }
+  return formatDate(date, "short");
+};
+
+export const ChatPanel = ({
+  caseId,
+  caseData,
+  templates = [],
+  disabled = false,
+}) => {
+  const messagesEndRef = useRef(null);
+  const containerRef = useRef(null);
+  const {
+    messages,
+    typingUsers,
+    isSending,
+    isLoadingMessages,
+    sendMessage,
+    sendTyping,
+  } = useChat(caseId);
+
+  // Auto scroll to bottom on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // Group messages by date
+  const groupedMessages = useMemo(() => groupMessagesByDate(messages), [messages]);
+
+  const handleSend = ({ content, isInternal }) => {
+    sendMessage(content, isInternal);
+  };
+
+  const handleAttach = () => {
+    // TODO: Implement file attachment in a future release
+  };
+
+  const getMessageType = (message) => {
+    if (message.isInternal) return "internal";
+    if (message.type === "system") return "system";
+    if (message.senderType === "CUSTOMER") return "customer";
+    return "agent";
+  };
+
+  if (!caseId) {
+    return (
+      <ChatContainer>
+        <EmptyState>
+          <MessageSquare size={48} />
+          <EmptyTitle>Select a case</EmptyTitle>
+          <EmptyDescription>
+            Choose a case from the list to view the conversation
+          </EmptyDescription>
+        </EmptyState>
+      </ChatContainer>
+    );
+  }
+
+  return (
+    <ChatContainer>
+      <MessagesContainer ref={containerRef}>
+        {isLoadingMessages ? (
+          <LoadingContainer>
+            <Spinner />
+          </LoadingContainer>
+        ) : messages.length === 0 ? (
+          <EmptyState>
+            <MessageSquare size={48} />
+            <EmptyTitle>No messages yet</EmptyTitle>
+            <EmptyDescription>
+              Start the conversation by sending a message
+            </EmptyDescription>
+          </EmptyState>
+        ) : (
+          <>
+            {groupedMessages.map((group) => (
+              <div key={group.date}>
+                <DateDivider>
+                  <DateLabel>{formatDateLabel(group.date)}</DateLabel>
+                </DateDivider>
+                {group.messages.map((message) => (
+                  <ChatMessage
+                    key={message.id}
+                    content={message.content}
+                    type={getMessageType(message)}
+                    sender={message.sender}
+                    timestamp={message.createdAt}
+                    isInternal={message.isInternal}
+                    isRead={message.isRead}
+                  />
+                ))}
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </>
+        )}
+      </MessagesContainer>
+
+      <ReplyBox
+        onSend={handleSend}
+        onAttach={handleAttach}
+        templates={templates}
+        disabled={disabled || isSending || caseData?.status === "CLOSED"}
+        typingUsers={typingUsers}
+        placeholder={
+          caseData?.status === "CLOSED"
+            ? "This case is closed"
+            : "Type your message..."
+        }
+      />
+    </ChatContainer>
+  );
+};
+
+export default ChatPanel;

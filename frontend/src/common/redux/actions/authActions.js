@@ -6,6 +6,8 @@ export const AUTH_LOGIN_FAILURE = "AUTH_LOGIN_FAILURE";
 export const AUTH_LOGOUT = "AUTH_LOGOUT";
 export const AUTH_SET_USER = "AUTH_SET_USER";
 export const AUTH_CLEAR_ERROR = "AUTH_CLEAR_ERROR";
+export const AUTH_INIT_REQUEST = "AUTH_INIT_REQUEST";
+export const AUTH_INIT_COMPLETE = "AUTH_INIT_COMPLETE";
 
 export const login = (email, password) => async (dispatch) => {
   dispatch({ type: AUTH_LOGIN_REQUEST });
@@ -46,3 +48,18 @@ export const fetchCurrentUser = () => async (dispatch) => {
 export const clearAuthError = () => ({
   type: AUTH_CLEAR_ERROR,
 });
+
+// Initialize auth on app startup (check if user is already logged in via cookies)
+export const initAuth = () => async (dispatch) => {
+  dispatch({ type: AUTH_INIT_REQUEST });
+
+  try {
+    const response = await AuthService.me();
+    const user = response.data?.data || response.data;
+    dispatch({ type: AUTH_SET_USER, payload: user });
+  } catch {
+    // Not authenticated - that's fine, just complete init
+  } finally {
+    dispatch({ type: AUTH_INIT_COMPLETE });
+  }
+};

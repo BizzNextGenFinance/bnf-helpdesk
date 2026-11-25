@@ -11,6 +11,10 @@ import {
     Category,
     Queue,
     User,
+    Conversation,
+    Message,
+    SenderType,
+    MessageType,
 } from '../models';
 import {
     caseRepository,
@@ -1386,6 +1390,143 @@ class CaseService {
         if (socketService.isInitialized()) {
             socketService.notifyCaseUpdated(this.toCaseEvent(response));
         }
+    }
+
+    async getMessages(
+        caseId: string,
+        options?: { includeInternal?: boolean }
+    ): Promise<{
+        id: string;
+        content: string;
+        senderType: string;
+        sender: { id: string; name: string } | null;
+        isInternal: boolean;
+        isRead: boolean | null;
+        createdAt: Date;
+    }[]> {
+        const caseExists = await caseRepository.findById(caseId);
+        if (!caseExists) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        const conversation = await Conversation.findOne({
+            where: { caseId },
+        });
+
+        if (!conversation) {
+            return [];
+        }
+
+        const whereClause: Record<string, unknown> = {
+            conversationId: conversation.id,
+        };
+
+        if (!options?.includeInternal) {
+            whereClause.isInternalNote = false;
+        }
+
+        const messages = await Message.findAll({
+            where: whereClause,
+            include: [
+                {
+                    model: User,
+                    as: 'sender',
+                    attributes: ['id', 'firstName', 'lastName'],
+                    required: false,
+                },
+            ],
+            order: [['createdAt', 'ASC']],
+        });
+
+        return messages.map((msg) => ({
+            id: msg.id,
+            content: msg.content,
+            senderType: msg.senderType,
+            sender: msg.senderId
+                ? {
+                      id: msg.senderId,
+                      name: `${(msg as unknown as { sender?: { firstName: string; lastName: string } }).sender?.firstName || ''} ${(msg as unknown as { sender?: { firstName: string; lastName: string } }).sender?.lastName || ''}`.trim(),
+                  }
+                : null,
+            isInternal: msg.isInternalNote,
+            isRead: msg.isRead,
+            createdAt: msg.createdAt,
+        }));
+    }
+
+    async sendMessage(
+        caseId: string,
+        data: { content: string; isInternal: boolean; senderId: string }
+    ): Promise<{
+        id: string;
+        content: string;
+        senderType: string;
+        sender: { id: string; name: string } | null;
+        isInternal: boolean;
+        createdAt: Date;
+    }> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        let conversation = await Conversation.findOne({
+            where: { caseId },
+        });
+
+        if (!conversation) {
+            conversation = await Conversation.create({
+                caseId,
+                sessionId: `CASE-${caseId.slice(0, 8)}`,
+                channel: caseData.channel,
+                customerMobile: caseData.customerMobile,
+                customerName: caseData.customerName,
+                customerId: caseData.customerId,
+                isAiHandling: false,
+                handledBy: data.senderId,
+                isActive: true,
+            });
+        }
+
+        const sender = await userRepository.findById(data.senderId);
+
+        const message = await Message.create({
+            conversationId: conversation.id,
+            senderType: SenderType.AGENT,
+            senderId: data.senderId,
+            messageType: MessageType.TEXT,
+            content: data.content,
+            isInternalNote: data.isInternal,
+        });
+
+        await conversation.update({ lastMessageAt: new Date() });
+
+        const result = {
+            id: message.id,
+            content: message.content,
+            senderType: message.senderType,
+            sender: sender
+                ? { id: sender.id, name: `${sender.firstName} ${sender.lastName}`.trim() }
+                : null,
+            isInternal: message.isInternalNote,
+            createdAt: message.createdAt,
+        };
+
+        if (socketService.isInitialized() && !data.isInternal) {
+            socketService.notifyNewMessage(caseId, {
+                id: message.id,
+                caseId,
+                conversationId: conversation.id,
+                senderType: message.senderType,
+                senderId: data.senderId,
+                senderName: sender ? `${sender.firstName} ${sender.lastName}` : null,
+                content: message.content,
+                isInternal: message.isInternalNote,
+                createdAt: message.createdAt,
+            });
+        }
+
+        return result;
     }
 }
 

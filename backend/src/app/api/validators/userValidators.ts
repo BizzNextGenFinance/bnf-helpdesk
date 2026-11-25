@@ -32,7 +32,6 @@ export const createUserSchema = z.object({
             .min(1, 'Last name is required')
             .max(100, 'Last name must be less than 100 characters')
             .trim(),
-        password: passwordSchema,
         role: z.nativeEnum(UserRole, {
             required_error: 'Role is required',
             invalid_type_error: 'Invalid role',
@@ -43,6 +42,19 @@ export const createUserSchema = z.object({
             .regex(/^\+?[\d\s-]+$/, 'Invalid mobile number format')
             .optional()
             .nullable(),
+    }),
+});
+
+export const acceptInvitationSchema = z.object({
+    body: z.object({
+        token: z.string({ required_error: 'Invitation token is required' }).min(1),
+        password: passwordSchema,
+    }),
+});
+
+export const resendInvitationSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid user ID'),
     }),
 });
 

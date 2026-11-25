@@ -1,0 +1,181 @@
+import { useState, useEffect, useCallback } from "react";
+import { useSelector } from "react-redux";
+import { Search, Inbox, AlertCircle } from "lucide-react";
+import { useCases } from "../../common/hooks/useCases";
+import { debounce } from "../../common/utils/helpers";
+import CaseCard from "./CaseCard";
+import {
+  CaseListPanel,
+  PanelHeader,
+  PanelTitle,
+  FilterTabs,
+  FilterTab,
+  SearchContainer,
+  SearchWrapper,
+  SearchInput,
+  CaseListContainer,
+  EmptyState,
+  EmptyTitle,
+  EmptyDescription,
+  ErrorState,
+  RetryButton,
+  LoadingContainer,
+  Spinner,
+} from "./styles";
+
+const SUPERVISOR_TABS = [
+  { key: "mine", label: "Mine" },
+  { key: "unassigned", label: "Unassigned" },
+  { key: "all", label: "All" },
+];
+
+export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const { user } = useSelector((state) => state.auth);
+  const { cases, filters, isLoading, error, loadCases, setFilter } = useCases();
+
+  // Only supervisors, GRO, and admins can see tabs
+  const canSeeTabs = ["SUPERVISOR", "GRO", "ADMIN"].includes(user?.role?.toUpperCase());
+
+  // Initial load
+  useEffect(() => {
+    loadCases();
+  }, [filters.assignee, loadCases]);
+
+  // Debounced search
+  const debouncedSearch = useCallback(
+    debounce((term) => {
+      loadCases({ search: term });
+    }, 300),
+    [loadCases]
+  );
+
+  // Cleanup debounce on unmount
+  useEffect(() => {
+    return () => debouncedSearch.cancel?.();
+  }, [debouncedSearch]);
+
+  const handleSearchChange = (e) => {
+    const term = e.target.value;
+    setSearchTerm(term);
+    debouncedSearch(term);
+  };
+
+  const handleTabChange = (tabKey) => {
+    setFilter("assignee", tabKey);
+  };
+
+  const handleCaseClick = (caseId) => {
+    onCaseSelect?.(caseId);
+  };
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!cases.length) return;
+
+      const currentIndex = cases.findIndex((c) => c.id === selectedCaseId);
+
+      if (e.key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const nextIndex = currentIndex < cases.length - 1 ? currentIndex + 1 : 0;
+        onCaseSelect?.(cases[nextIndex].id);
+      }
+
+      if (e.key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const prevIndex = currentIndex > 0 ? currentIndex - 1 : cases.length - 1;
+        onCaseSelect?.(cases[prevIndex].id);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [cases, selectedCaseId, onCaseSelect]);
+
+  // Focus search with Cmd+K
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        document.getElementById("case-search")?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  return (
+    <CaseListPanel $hidden={hidden}>
+      <PanelHeader>
+        <PanelTitle>{canSeeTabs ? "Cases" : "My Cases"}</PanelTitle>
+      </PanelHeader>
+
+      {canSeeTabs && (
+        <FilterTabs>
+          {SUPERVISOR_TABS.map((tab) => (
+            <FilterTab
+              key={tab.key}
+              $active={filters.assignee === tab.key}
+              onClick={() => handleTabChange(tab.key)}
+            >
+              {tab.label}
+            </FilterTab>
+          ))}
+        </FilterTabs>
+      )}
+
+      <SearchContainer>
+        <SearchWrapper>
+          <Search size={16} />
+          <SearchInput
+            id="case-search"
+            type="text"
+            placeholder="Search cases... (Cmd+K)"
+            value={searchTerm}
+            onChange={handleSearchChange}
+          />
+        </SearchWrapper>
+      </SearchContainer>
+
+      <CaseListContainer>
+        {isLoading ? (
+          <LoadingContainer>
+            <Spinner />
+          </LoadingContainer>
+        ) : error ? (
+          <ErrorState>
+            <AlertCircle size={48} />
+            <EmptyTitle>Failed to load cases</EmptyTitle>
+            <EmptyDescription>{error}</EmptyDescription>
+            <RetryButton onClick={() => loadCases()}>Try Again</RetryButton>
+          </ErrorState>
+        ) : cases.length === 0 ? (
+          <EmptyState>
+            <Inbox size={48} />
+            <EmptyTitle>No cases found</EmptyTitle>
+            <EmptyDescription>
+              {filters.assignee === "mine"
+                ? "You don't have any assigned cases"
+                : filters.assignee === "unassigned"
+                ? "No unassigned cases at the moment"
+                : "No cases match your search criteria"}
+            </EmptyDescription>
+          </EmptyState>
+        ) : (
+          cases.map((caseData) => (
+            <CaseCard
+              key={caseData.id}
+              caseData={caseData}
+              selected={selectedCaseId === caseData.id}
+              onClick={handleCaseClick}
+            />
+          ))
+        )}
+      </CaseListContainer>
+    </CaseListPanel>
+  );
+};
+
+export default CaseList;

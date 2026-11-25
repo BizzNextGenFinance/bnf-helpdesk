@@ -37,3 +37,6 @@ export const showSuccessToast = (title, message) => addToast({ type: "success", 
 export const showErrorToast = (title, message) => addToast({ type: "error", title, message });
 export const showWarningToast = (title, message) => addToast({ type: "warning", title, message });
 export const showInfoToast = (title, message) => addToast({ type: "info", title, message });
+
+// Generic showToast(message, type) for convenience
+export const showToast = (message, type = "info") => addToast({ type, title: message });

@@ -8,6 +8,18 @@ export const CaseService = {
     return ApiService.get(`${URLS.cases}${queryString}`);
   },
 
+  getMyCases: (params = {}) => {
+    // Backend auto-filters for AGENT role to show only their assigned cases
+    const queryString = buildQueryString(params);
+    return ApiService.get(`${URLS.cases}${queryString}`);
+  },
+
+  getUnassigned: (params = {}) => {
+    // Filter for cases without assignee (requires SUPERVISOR/ADMIN role)
+    const queryString = buildQueryString({ ...params, assignedTo: "null" });
+    return ApiService.get(`${URLS.cases}${queryString}`);
+  },
+
   getById: (id) => {
     return ApiService.get(URLS.case(id));
   },
@@ -50,6 +62,15 @@ export const CaseService = {
 
   getHistory: (id) => {
     return ApiService.get(URLS.caseHistory(id));
+  },
+
+  getMessages: (id, params = {}) => {
+    const queryString = buildQueryString(params);
+    return ApiService.get(`${URLS.caseMessages(id)}${queryString}`);
+  },
+
+  sendMessage: (id, messageData) => {
+    return ApiService.post(URLS.caseMessages(id), { data: messageData });
   },
 };
 

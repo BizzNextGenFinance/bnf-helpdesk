@@ -1,6 +1,8 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
 import styled from "styled-components";
+import { initAuth } from "./common/redux/actions/authActions";
 
 import Toast from "./common/components/Toast";
 import Sidebar from "./common/components/Sidebar";
@@ -8,6 +10,8 @@ import { H2, Body1 } from "./common/components/global-styled-components";
 
 import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
+import AgentDashboard from "./pages/AgentDashboard";
+import AgentOverview from "./pages/AgentDashboard/AgentOverview";
 import UserManagement from "./pages/UserManagement";
 import QueueManagement from "./pages/QueueManagement";
 import CategoryManagement from "./pages/CategoryManagement";
@@ -68,10 +72,21 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   return children;
 };
 
-const AuthenticatedLayout = ({ children }) => {
+const AuthenticatedLayout = ({ children, variant }) => {
+  const location = useLocation();
+
+  // Determine sidebar variant from current route
+  const getSidebarVariant = () => {
+    if (variant) return variant;
+    if (location.pathname.startsWith("/admin")) return "admin";
+    if (location.pathname.startsWith("/supervisor")) return "supervisor";
+    if (location.pathname.startsWith("/agent")) return "agent";
+    return "admin";
+  };
+
   return (
     <MainLayout>
-      <Sidebar />
+      <Sidebar variant={getSidebarVariant()} />
       <Content>{children}</Content>
     </MainLayout>
   );
@@ -106,7 +121,29 @@ const StatusPage = ({ title, description }) => (
   </PlaceholderPage>
 );
 
+const LoadingScreen = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--Color-Background-Root);
+  color: var(--Color-Text-Subtle);
+  font-size: var(--Font-Size-LG);
+`;
+
 function App() {
+  const dispatch = useDispatch();
+  const { isInitialized } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    dispatch(initAuth());
+  }, [dispatch]);
+
+  // Show loading while checking auth status
+  if (!isInitialized) {
+    return <LoadingScreen>Loading...</LoadingScreen>;
+  }
+
   return (
     <AppContainer>
       <Toast />
@@ -189,13 +226,33 @@ function App() {
           }
         />
 
-        {/* Agent Routes (placeholder) */}
+        {/* Agent Routes */}
         <Route
-          path="/agent/*"
+          path="/agent"
           element={
             <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
               <AuthenticatedLayout>
-                <StatusPage title="Agent Dashboard" description="Coming in Module 11" />
+                <AgentOverview />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/agent/cases"
+          element={
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
+              <AuthenticatedLayout>
+                <AgentDashboard />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/agent/knowledge"
+          element={
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "admin"]}>
+              <AuthenticatedLayout>
+                <StatusPage title="Knowledge Base" description="Coming soon" />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

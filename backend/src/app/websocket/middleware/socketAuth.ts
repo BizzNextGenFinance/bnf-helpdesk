@@ -2,18 +2,36 @@ import { Socket } from 'socket.io';
 import { tokenService } from '../../services/TokenService';
 import { SocketUser, SocketData } from '../types';
 import logger from '../../common/logger';
+import { env } from '../../common/config';
 
 export interface AuthenticatedSocket extends Socket {
     data: SocketData;
 }
+
+// Parse cookies from header
+const parseCookies = (cookieHeader: string | undefined): Record<string, string> => {
+    if (!cookieHeader) return {};
+    return cookieHeader.split(';').reduce(
+        (acc, cookie) => {
+            const [key, value] = cookie.trim().split('=');
+            if (key && value) acc[key] = value;
+            return acc;
+        },
+        {} as Record<string, string>
+    );
+};
 
 export const socketAuthMiddleware = async (
     socket: Socket,
     next: (err?: Error) => void
 ): Promise<void> => {
     try {
+        // Try multiple sources: cookie first, then auth object, then header
+        const cookies = parseCookies(socket.handshake.headers.cookie);
         const token =
-            socket.handshake.auth.token || socket.handshake.headers.authorization?.split(' ')[1];
+            cookies[env.cookie.accessToken.name] ||
+            socket.handshake.auth.token ||
+            socket.handshake.headers.authorization?.split(' ')[1];
 
         if (!token) {
             logger.debug(

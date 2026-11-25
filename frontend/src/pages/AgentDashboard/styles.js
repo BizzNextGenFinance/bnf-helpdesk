@@ -1,0 +1,651 @@
+import styled, { css } from "styled-components";
+import { Breakpoints } from "../../GlobalStyle";
+import { getVariantBgColor, getVariantColor } from "../../common/components/global-styled-components";
+
+// Main 3-column layout
+export const DashboardContainer = styled.div`
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  position: fixed;
+  top: 0;
+  left: var(--Sidebar-Width);
+  right: 0;
+  bottom: 0;
+`;
+
+// Left panel - Case List (280px fixed)
+export const CaseListPanel = styled.div`
+  width: 280px;
+  min-width: 280px;
+  max-width: 280px;
+  height: 100%;
+  background: var(--Color-Background-Default);
+  border-right: 1px solid var(--Color-Border-Default);
+  display: flex;
+  flex-direction: column;
+
+  @media (max-width: ${Breakpoints.tablet}) {
+    width: 100%;
+    ${({ $hidden }) =>
+      $hidden &&
+      css`
+        display: none;
+      `}
+  }
+`;
+
+// Center panel - Case Detail & Chat
+export const CaseDetailPanel = styled.div`
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--Color-Background-Default);
+  min-width: 0;
+
+  @media (max-width: ${Breakpoints.tablet}) {
+    ${({ $hidden }) =>
+      $hidden &&
+      css`
+        display: none;
+      `}
+  }
+`;
+
+// Right panel - Customer Info (300-400px, collapsible)
+export const CustomerInfoPanel = styled.div`
+  width: 280px;
+  min-width: 260px;
+  max-width: 280px;
+  height: 100%;
+  background: var(--Color-Background-Subtle);
+  border-left: 1px solid var(--Color-Border-Default);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+
+  ${({ $collapsed }) =>
+    $collapsed &&
+    css`
+      display: none;
+    `}
+
+  @media (max-width: ${Breakpoints.desktop}) {
+    position: fixed;
+    right: 0;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--Shadow-XL);
+
+    ${({ $collapsed }) =>
+      $collapsed &&
+      css`
+        transform: translateX(100%);
+      `}
+  }
+`;
+
+// Panel Headers
+export const PanelHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--Space-2) var(--Space-3);
+  border-bottom: 1px solid var(--Color-Border-Default);
+  background: var(--Color-Background-Default);
+  min-height: 44px;
+`;
+
+export const PanelTitle = styled.h2`
+  font-size: var(--Font-Size-SM);
+  font-weight: var(--Font-Weight-Semibold);
+  color: var(--Color-Text-Bold);
+  margin: 0;
+`;
+
+export const PanelSubtitle = styled.div`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Subtle);
+`;
+
+// Filter Tabs
+export const FilterTabs = styled.div`
+  display: flex;
+  border-bottom: 1px solid var(--Color-Border-Default);
+  background: var(--Color-Background-Default);
+`;
+
+export const FilterTab = styled.button`
+  flex: 1;
+  padding: var(--Space-2);
+  font-size: var(--Font-Size-XS);
+  font-weight: var(--Font-Weight-Medium);
+  color: ${({ $active }) =>
+    $active ? "var(--Color-Action-Primary)" : "var(--Color-Text-Subtle)"};
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid
+    ${({ $active }) => ($active ? "var(--Color-Action-Primary)" : "transparent")};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-bottom: -1px;
+
+  &:hover {
+    color: var(--Color-Action-Primary);
+    background: var(--Color-Background-Hover);
+  }
+`;
+
+// Search Box
+export const SearchContainer = styled.div`
+  padding: var(--Space-2);
+  border-bottom: 1px solid var(--Color-Border-Default);
+`;
+
+export const SearchInput = styled.input`
+  width: 100%;
+  padding: var(--Space-1) var(--Space-2);
+  padding-left: 28px;
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Default);
+  background: var(--Color-Background-Subtle);
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-MD);
+  transition: all 0.15s ease;
+
+  &:focus {
+    outline: none;
+    border-color: var(--Color-Action-Primary);
+    background: var(--Color-Background-Default);
+  }
+
+  &::placeholder {
+    color: var(--Color-Text-Muted);
+  }
+`;
+
+export const SearchWrapper = styled.div`
+  position: relative;
+
+  svg {
+    position: absolute;
+    left: var(--Space-2);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--Color-Text-Muted);
+  }
+`;
+
+// Case List
+export const CaseListContainer = styled.div`
+  flex: 1;
+  overflow-y: auto;
+`;
+
+// Empty State
+export const EmptyState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--Space-8);
+  text-align: center;
+  color: var(--Color-Text-Muted);
+
+  svg {
+    margin-bottom: var(--Space-4);
+    opacity: 0.5;
+  }
+`;
+
+export const EmptyTitle = styled.div`
+  font-size: var(--Font-Size-MD);
+  font-weight: var(--Font-Weight-Medium);
+  color: var(--Color-Text-Subtle);
+  margin-bottom: var(--Space-2);
+`;
+
+export const EmptyDescription = styled.div`
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Text-Muted);
+`;
+
+export const ErrorState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--Space-8);
+  text-align: center;
+  color: var(--Color-Error);
+
+  svg {
+    margin-bottom: var(--Space-4);
+  }
+`;
+
+export const RetryButton = styled.button`
+  margin-top: var(--Space-4);
+  padding: var(--Space-2) var(--Space-4);
+  background: var(--Color-Primary);
+  color: white;
+  border: none;
+  border-radius: var(--Radius-MD);
+  cursor: pointer;
+  font-size: var(--Font-Size-SM);
+  font-weight: var(--Font-Weight-Medium);
+
+  &:hover {
+    background: var(--Color-Primary-Hover);
+  }
+`;
+
+// Chat Area
+export const ChatContainer = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+`;
+
+export const MessagesContainer = styled.div`
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--Space-4);
+  display: flex;
+  flex-direction: column;
+`;
+
+export const DateDivider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-3);
+  margin: var(--Space-4) 0;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--Color-Border-Default);
+  }
+`;
+
+export const DateLabel = styled.span`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Muted);
+  white-space: nowrap;
+`;
+
+// Detail Header
+export const DetailHeader = styled.div`
+  display: flex;
+  align-items: center;
+  padding: var(--Space-2) var(--Space-3);
+  border-bottom: 1px solid var(--Color-Border-Default);
+  background: var(--Color-Background-Default);
+  gap: var(--Space-2);
+  min-height: 48px;
+`;
+
+export const DetailHeaderInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+`;
+
+export const CaseNumber = styled.div`
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Text-Subtle);
+  font-weight: var(--Font-Weight-Medium);
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+`;
+
+export const CustomerName = styled.div`
+  font-size: var(--Font-Size-SM);
+  font-weight: var(--Font-Weight-Medium);
+  color: var(--Color-Text-Bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+export const DetailHeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-1);
+`;
+
+// Tabs
+export const TabsContainer = styled.div`
+  display: flex;
+  border-bottom: 1px solid var(--Color-Border-Default);
+  background: var(--Color-Background-Default);
+  padding: 0 var(--Space-2);
+`;
+
+export const Tab = styled.button`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-1);
+  padding: var(--Space-2) var(--Space-3);
+  font-size: var(--Font-Size-XS);
+  font-weight: var(--Font-Weight-Medium);
+  color: ${({ $active }) =>
+    $active ? "var(--Color-Action-Primary)" : "var(--Color-Text-Subtle)"};
+  background: ${({ $active }) =>
+    $active ? "var(--Color-Background-Default)" : "transparent"};
+  border: none;
+  border-bottom: 2px solid
+    ${({ $active }) => ($active ? "var(--Color-Action-Primary)" : "transparent")};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-bottom: -1px;
+
+  &:hover {
+    color: var(--Color-Action-Primary);
+  }
+`;
+
+// Customer Panel Sections
+export const Section = styled.div`
+  padding: var(--Space-3);
+  border-bottom: 1px solid var(--Color-Border-Default);
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+export const SectionTitle = styled.div`
+  font-size: 10px;
+  font-weight: var(--Font-Weight-Semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--Color-Text-Muted);
+  margin-bottom: var(--Space-2);
+`;
+
+export const InfoRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: var(--Space-1) 0;
+  font-size: var(--Font-Size-XS);
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+`;
+
+export const InfoLabel = styled.span`
+  color: var(--Color-Text-Subtle);
+`;
+
+export const InfoValue = styled.span`
+  color: var(--Color-Text-Default);
+  font-weight: var(--Font-Weight-Medium);
+  text-align: right;
+  max-width: 60%;
+  word-break: break-word;
+`;
+
+// History Timeline
+export const Timeline = styled.div`
+  display: flex;
+  flex-direction: column;
+`;
+
+export const TimelineItem = styled.div`
+  display: flex;
+  gap: var(--Space-3);
+  padding: var(--Space-3) 0;
+  position: relative;
+
+  &:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 28px;
+    bottom: 0;
+    width: 2px;
+    background: var(--Color-Border-Default);
+  }
+`;
+
+export const TimelineIcon = styled.div`
+  width: 24px;
+  height: 24px;
+  border-radius: var(--Radius-Full);
+  background: ${({ $variant }) => getVariantBgColor($variant)};
+  color: ${({ $variant }) => getVariantColor($variant)};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+`;
+
+export const TimelineContent = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+export const TimelineTitle = styled.div`
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Text-Default);
+`;
+
+export const TimelineTime = styled.div`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Muted);
+  margin-top: var(--Space-1);
+`;
+
+// Previous Cases List
+export const PreviousCaseItem = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--Space-2) 0;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  margin: 0 calc(-1 * var(--Space-4));
+  padding-left: var(--Space-4);
+  padding-right: var(--Space-4);
+
+  &:hover {
+    background: var(--Color-Background-Hover);
+  }
+`;
+
+export const PreviousCaseNumber = styled.div`
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Action-Primary);
+  font-weight: var(--Font-Weight-Medium);
+`;
+
+// Loading States
+export const LoadingContainer = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--Space-8);
+`;
+
+export const Spinner = styled.div`
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--Color-Border-Default);
+  border-top-color: var(--Color-Action-Primary);
+  border-radius: var(--Radius-Full);
+  animation: spin 0.8s linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+`;
+
+// Overlay for mobile
+export const Overlay = styled.div`
+  position: fixed;
+  inset: 0;
+  background: var(--Color-Overlay);
+  z-index: 99;
+  display: none;
+
+  @media (max-width: ${Breakpoints.desktop}) {
+    ${({ $visible }) =>
+      $visible &&
+      css`
+        display: block;
+      `}
+  }
+`;
+
+// Channel colors helper
+const getChannelColor = (channel) => {
+  switch (channel) {
+    case "WHATSAPP":
+      return "var(--Color-Channel-WhatsApp)";
+    case "WEB":
+      return "var(--Color-Action-Primary)";
+    case "PORTAL":
+      return "var(--Color-Status-Info)";
+    default:
+      return "var(--Color-Text-Muted)";
+  }
+};
+
+// Channel Icon Wrapper
+export const ChannelIcon = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: ${({ $channel }) => getChannelColor($channel)};
+`;
+
+// Tab Content Wrapper (for Notes, History, Attachments tabs)
+export const TabContentWrapper = styled.div`
+  padding: var(--Space-4);
+`;
+
+export const TabContentContainer = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+`;
+
+// Note Item Components
+export const NoteHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+  margin-bottom: var(--Space-2);
+`;
+
+export const NoteAuthor = styled.span`
+  font-weight: var(--Font-Weight-Medium);
+  font-size: var(--Font-Size-SM);
+`;
+
+export const NoteTimestamp = styled.span`
+  color: var(--Color-Text-Muted);
+  font-size: var(--Font-Size-XS);
+`;
+
+export const NoteContent = styled.div`
+  font-size: var(--Font-Size-Base);
+  color: var(--Color-Text-Default);
+`;
+
+// History User Info
+export const HistoryUserInfo = styled.div`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Subtle);
+`;
+
+// Attachment Item Components
+export const AttachmentItem = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-3);
+  padding: var(--Space-3);
+  background: var(--Color-Background-Subtle);
+  border-radius: var(--Radius-MD);
+  margin-bottom: var(--Space-2);
+`;
+
+export const AttachmentInfo = styled.div`
+  flex: 1;
+`;
+
+export const AttachmentName = styled.div`
+  font-weight: var(--Font-Weight-Medium);
+`;
+
+export const AttachmentMeta = styled.div`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Muted);
+`;
+
+// Customer Info Components (for CustomerPanel)
+export const CustomerAvatarSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--Space-3);
+  margin-bottom: var(--Space-4);
+`;
+
+export const CustomerDetails = styled.div`
+  text-align: center;
+`;
+
+export const CustomerDisplayName = styled.div`
+  font-size: var(--Font-Size-MD);
+  font-weight: var(--Font-Weight-Semibold);
+  color: var(--Color-Text-Bold);
+`;
+
+export const CustomerId = styled.div`
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Text-Subtle);
+`;
+
+export const InfoLabelWithIcon = styled.span`
+  display: flex;
+  align-items: center;
+  color: var(--Color-Text-Subtle);
+
+  svg {
+    margin-right: var(--Space-2);
+  }
+`;
+
+// Hidden button (for mobile back button that shows only on mobile)
+export const HiddenBackButton = styled.div`
+  display: none;
+
+  @media (max-width: ${Breakpoints.tablet}) {
+    display: flex;
+  }
+`;
+
+// Status badge with margin (for use in headers)
+export const HeaderStatusBadge = styled.span`
+  margin-left: var(--Space-2);
+`;

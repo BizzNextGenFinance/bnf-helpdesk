@@ -14,6 +14,7 @@ export enum UserStatus {
     ACTIVE = 'ACTIVE',
     INACTIVE = 'INACTIVE',
     SUSPENDED = 'SUSPENDED',
+    PENDING_INVITATION = 'PENDING_INVITATION',
 }
 
 export enum CaseStatus {

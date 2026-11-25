@@ -1,0 +1,185 @@
+import { useCallback, useEffect } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import {
+  fetchCases,
+  fetchMyCases,
+  fetchUnassignedCases,
+  fetchCase,
+  selectCase,
+  deselectCase,
+  fetchMessages,
+  fetchNotes,
+  fetchHistory,
+  updateFilters,
+  assignCase,
+  escalateCase,
+  resolveCase,
+  closeCase,
+  reopenCase,
+  addNote,
+  sendMessage,
+} from "../redux/actions/caseActions";
+
+export const useCases = () => {
+  const dispatch = useDispatch();
+  const {
+    cases,
+    selectedCaseId,
+    selectedCase,
+    messages,
+    notes,
+    history,
+    filters,
+    pagination,
+    isLoading,
+    isLoadingCase,
+    isLoadingMessages,
+    error,
+  } = useSelector((state) => state.cases);
+
+  // Load cases based on current filter
+  const loadCases = useCallback(
+    (params = {}) => {
+      const mergedParams = { ...filters, ...params };
+
+      switch (filters.assignee) {
+        case "mine":
+          return dispatch(fetchMyCases(mergedParams));
+        case "unassigned":
+          return dispatch(fetchUnassignedCases(mergedParams));
+        default:
+          return dispatch(fetchCases(mergedParams));
+      }
+    },
+    [dispatch, filters]
+  );
+
+  // Load single case with details
+  const loadCase = useCallback(
+    async (caseId) => {
+      dispatch(selectCase(caseId));
+      await dispatch(fetchCase(caseId));
+    },
+    [dispatch]
+  );
+
+  // Load messages for selected case
+  const loadMessages = useCallback(
+    (caseId) => {
+      return dispatch(fetchMessages(caseId || selectedCaseId));
+    },
+    [dispatch, selectedCaseId]
+  );
+
+  // Load notes for selected case
+  const loadNotes = useCallback(
+    (caseId) => {
+      return dispatch(fetchNotes(caseId || selectedCaseId));
+    },
+    [dispatch, selectedCaseId]
+  );
+
+  // Load history for selected case
+  const loadHistory = useCallback(
+    (caseId) => {
+      return dispatch(fetchHistory(caseId || selectedCaseId));
+    },
+    [dispatch, selectedCaseId]
+  );
+
+  // Clear selection
+  const clearSelection = useCallback(() => {
+    dispatch(deselectCase());
+  }, [dispatch]);
+
+  // Update filter
+  const setFilter = useCallback(
+    (key, value) => {
+      dispatch(updateFilters({ [key]: value }));
+    },
+    [dispatch]
+  );
+
+  // Set multiple filters
+  const setFilters = useCallback(
+    (newFilters) => {
+      dispatch(updateFilters(newFilters));
+    },
+    [dispatch]
+  );
+
+  // Case actions
+  const assign = useCallback(
+    (caseId, agentId) => dispatch(assignCase(caseId, agentId)),
+    [dispatch]
+  );
+
+  const escalate = useCallback(
+    (caseId, reason, escalateTo) => dispatch(escalateCase(caseId, reason, escalateTo)),
+    [dispatch]
+  );
+
+  const resolve = useCallback(
+    (caseId, resolution) => dispatch(resolveCase(caseId, resolution)),
+    [dispatch]
+  );
+
+  const close = useCallback(
+    (caseId, reason) => dispatch(closeCase(caseId, reason)),
+    [dispatch]
+  );
+
+  const reopen = useCallback(
+    (caseId, reason) => dispatch(reopenCase(caseId, reason)),
+    [dispatch]
+  );
+
+  const createNote = useCallback(
+    (caseId, noteData) => dispatch(addNote(caseId, noteData)),
+    [dispatch]
+  );
+
+  const send = useCallback(
+    (caseId, content, isInternal) => dispatch(sendMessage(caseId, content, isInternal)),
+    [dispatch]
+  );
+
+  return {
+    // State
+    cases,
+    selectedCaseId,
+    selectedCase,
+    messages,
+    notes,
+    history,
+    filters,
+    pagination,
+    isLoading,
+    isLoadingCase,
+    isLoadingMessages,
+    error,
+
+    // Load actions
+    loadCases,
+    loadCase,
+    loadMessages,
+    loadNotes,
+    loadHistory,
+    clearSelection,
+
+    // Filter actions
+    setFilter,
+    setFilters,
+
+    // Case actions
+    assign,
+    escalate,
+    resolve,
+    close,
+    reopen,
+    createNote,
+    send,
+  };
+};
+
+export default useCases;

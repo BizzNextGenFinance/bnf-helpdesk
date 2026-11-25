@@ -198,4 +198,19 @@ router.get(
     caseController.getValidTransitions.bind(caseController)
 );
 
+router.get(
+    '/:id/messages',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.getMessages.bind(caseController)
+);
+
+router.post(
+    '/:id/messages',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    caseController.sendMessage.bind(caseController)
+);
+
 export default router;

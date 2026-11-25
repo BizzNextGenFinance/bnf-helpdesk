@@ -6,13 +6,15 @@ export interface UserAttributes {
     id: string;
     employeeId: string;
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
     firstName: string;
     lastName: string;
     mobile: string | null;
     role: UserRole;
     status: UserStatus;
     avatarUrl: string | null;
+    invitationToken: string | null;
+    invitationExpiresAt: Date | null;
     lastLoginAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -21,20 +23,22 @@ export interface UserAttributes {
 
 export interface UserCreationAttributes extends Optional<
     UserAttributes,
-    'id' | 'mobile' | 'avatarUrl' | 'lastLoginAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
+    'id' | 'mobile' | 'avatarUrl' | 'passwordHash' | 'invitationToken' | 'invitationExpiresAt' | 'lastLoginAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
 > {}
 
 export class User extends Model<UserAttributes, UserCreationAttributes> implements UserAttributes {
     declare id: string;
     declare employeeId: string;
     declare email: string;
-    declare passwordHash: string;
+    declare passwordHash: string | null;
     declare firstName: string;
     declare lastName: string;
     declare mobile: string | null;
     declare role: UserRole;
     declare status: UserStatus;
     declare avatarUrl: string | null;
+    declare invitationToken: string | null;
+    declare invitationExpiresAt: Date | null;
     declare lastLoginAt: Date | null;
     declare createdAt: Date;
     declare updatedAt: Date;
@@ -68,7 +72,7 @@ User.init(
         },
         passwordHash: {
             type: DataTypes.STRING(255),
-            allowNull: false,
+            allowNull: true,
             field: 'password_hash',
         },
         firstName: {
@@ -98,6 +102,16 @@ User.init(
             type: DataTypes.STRING(500),
             allowNull: true,
             field: 'avatar_url',
+        },
+        invitationToken: {
+            type: DataTypes.STRING(255),
+            allowNull: true,
+            field: 'invitation_token',
+        },
+        invitationExpiresAt: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            field: 'invitation_expires_at',
         },
         lastLoginAt: {
             type: DataTypes.DATE,
@@ -131,6 +145,7 @@ User.init(
         indexes: [
             { fields: ['email'], unique: true, where: { deleted_at: null } },
             { fields: ['employee_id'], unique: true, where: { deleted_at: null } },
+            { fields: ['invitation_token'], unique: true, where: { deleted_at: null } },
             { fields: ['role'] },
             { fields: ['status'] },
         ],

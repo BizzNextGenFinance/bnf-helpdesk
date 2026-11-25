@@ -6,6 +6,7 @@ import categoryReducer from "./reducers/categoryReducer";
 import slaReducer from "./reducers/slaReducer";
 import templateReducer from "./reducers/templateReducer";
 import uiReducer from "./reducers/uiReducer";
+import caseReducer from "./reducers/caseReducer";
 
 const rootReducer = combineReducers({
   auth: authReducer,
@@ -15,6 +16,7 @@ const rootReducer = combineReducers({
   sla: slaReducer,
   templates: templateReducer,
   ui: uiReducer,
+  cases: caseReducer,
 });
 
 export default rootReducer;

@@ -555,6 +555,68 @@ class CaseController {
             next(error);
         }
     }
+
+    async getMessages(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const includeInternal = viewerRole !== undefined;
+            const messages = await caseService.getMessages(id, { includeInternal });
+
+            res.status(200).json({
+                success: true,
+                data: messages,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async sendMessage(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { content, isInternal } = req.body;
+            const senderId = req.user!.id;
+            const viewerRole = req.user?.role;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== senderId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const message = await caseService.sendMessage(id, {
+                content,
+                isInternal: isInternal || false,
+                senderId,
+            });
+
+            res.status(201).json({
+                success: true,
+                data: message,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const caseController = new CaseController();

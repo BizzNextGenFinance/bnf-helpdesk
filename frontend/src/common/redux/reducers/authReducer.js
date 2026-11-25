@@ -5,12 +5,15 @@ import {
   AUTH_LOGOUT,
   AUTH_SET_USER,
   AUTH_CLEAR_ERROR,
+  AUTH_INIT_REQUEST,
+  AUTH_INIT_COMPLETE,
 } from "../actions/authActions";
 
 const initialState = {
   user: null,
   isAuthenticated: false,
   isLoading: false,
+  isInitialized: false,
   error: null,
 };
 
@@ -47,6 +50,12 @@ const authReducer = (state = initialState, action) => {
 
     case AUTH_CLEAR_ERROR:
       return { ...state, error: null };
+
+    case AUTH_INIT_REQUEST:
+      return { ...state, isLoading: true };
+
+    case AUTH_INIT_COMPLETE:
+      return { ...state, isLoading: false, isInitialized: true };
 
     default:
       return state;

@@ -59,6 +59,9 @@ export const GlobalStyle = createGlobalStyle`
     --Color-Status-Info-Light: rgba(59, 130, 246, 0.1);
     --Color-Status-Info-Border: rgba(59, 130, 246, 0.2);
 
+    /* Channel Colors */
+    --Color-Channel-WhatsApp: #25D366;
+
     /* Border */
     --Color-Border-Default: #e5e7eb;
     --Color-Border-Subtle: #f3f4f6;

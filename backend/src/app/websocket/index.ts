@@ -34,6 +34,10 @@ let io: TypedSocketServer | null = null;
 let presenceCleanupInterval: NodeJS.Timeout | null = null;
 
 export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer => {
+    const allowedOrigins = env.isDevelopment
+        ? ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://127.0.0.1:5173', 'http://127.0.0.1:5174', 'http://127.0.0.1:5175']
+        : (process.env.ALLOWED_ORIGINS?.split(',') || []);
+
     io = new SocketServer<
         ClientToServerEvents,
         ServerToClientEvents,
@@ -41,7 +45,7 @@ export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer =
         SocketData
     >(httpServer, {
         cors: {
-            origin: env.isDevelopment ? '*' : undefined,
+            origin: allowedOrigins,
             methods: ['GET', 'POST'],
             credentials: true,
         },

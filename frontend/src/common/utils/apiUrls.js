@@ -58,6 +58,7 @@ export const URLS = {
   caseReopen: (id) => toApiUrl(`/api/v1/cases/${id}/reopen`),
   caseNotes: (id) => toApiUrl(`/api/v1/cases/${id}/notes`),
   caseHistory: (id) => toApiUrl(`/api/v1/cases/${id}/history`),
+  caseMessages: (id) => toApiUrl(`/api/v1/cases/${id}/messages`),
 
   // SLA
   slaConfigs: toApiUrl("/api/v1/sla-configs"),
