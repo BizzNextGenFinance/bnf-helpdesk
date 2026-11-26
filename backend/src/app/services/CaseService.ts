@@ -261,6 +261,17 @@ class CaseService {
 
             const response = await this.getCaseById(newCase.id);
             this.emitCaseCreated(response);
+
+            if (assignedQueueId) {
+                try {
+                    return await this.autoAssignCase(newCase.id);
+                } catch (assignError) {
+                    // No agents available — case stays unassigned, GRO can assign manually
+                    logger.warn({ caseId: newCase.id, error: assignError }, 'Auto-assignment skipped — no agents available');
+                    return response;
+                }
+            }
+
             return response;
         } catch (error) {
             await transaction.rollback();
