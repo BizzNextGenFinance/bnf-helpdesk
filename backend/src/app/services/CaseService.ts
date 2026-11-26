@@ -1002,13 +1002,8 @@ class CaseService {
                 const groQueue = await queueRepository.findGroQueue();
                 if (groQueue) {
                     targetQueueId = groQueue.id;
-                    const groMembers = await queueMemberRepository.findMembersByQueue(groQueue.id);
-                    const activeGro = groMembers.find(
-                        (m) => m.role === UserRole.GRO && m.status === UserStatus.ACTIVE
-                    );
-                    if (activeGro) {
-                        targetUserId = activeGro.id;
-                    }
+                    // Don't auto-assign to GRO user - they should "Take Over" manually
+                    // Case goes to GRO queue but remains unassigned
                 }
             } else {
                 if (caseData.assignedQueueId) {
@@ -1034,6 +1029,8 @@ class CaseService {
                     escalatedBy,
                     escalationReason: dto.reason,
                     ...(targetQueueId && { assignedQueueId: targetQueueId }),
+                    // Clear assignment when escalating to GRO - they should Take Over manually
+                    ...(dto.escalateTo === 'GRO' && { assignedTo: null, assignedAt: null }),
                     ...(targetUserId && { assignedTo: targetUserId, assignedAt: new Date() }),
                 },
                 { transaction }

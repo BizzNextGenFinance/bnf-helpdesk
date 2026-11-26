@@ -14,6 +14,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AgentDashboard from "./pages/AgentDashboard";
 import AgentOverview from "./pages/AgentDashboard/AgentOverview";
 import GRODashboard from "./pages/GRODashboard";
+import GROOverview from "./pages/GRODashboard/GROOverview";
 import UserManagement from "./pages/UserManagement";
 import QueueManagement from "./pages/QueueManagement";
 import CategoryManagement from "./pages/CategoryManagement";
@@ -267,7 +268,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["gro", "admin"]}>
               <AuthenticatedLayout>
-                <GRODashboard />
+                <GROOverview />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }
