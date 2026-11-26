@@ -156,11 +156,6 @@ export const CaseActions = ({
     label: agent.name,
   }));
 
-  const groOptions = groUsers.map((u) => ({
-    value: u.id,
-    label: u.name,
-  }));
-
   const getModalConfig = () => {
     switch (modalType) {
       case "assign":
@@ -182,31 +177,20 @@ export const CaseActions = ({
         };
       case "escalate":
         return {
-          title: "Escalate Case",
+          title: "Escalate to GRO",
           submitLabel: "Escalate",
           content: (
-            <ModalContent>
-              <FormField>
-                <Label>Escalate to</Label>
-                <Select
-                  options={groOptions}
-                  value={formData.escalateTo}
-                  onChange={(e) => setFormData({ ...formData, escalateTo: e.target.value })}
-                  placeholder="Select GRO"
-                />
-              </FormField>
-              <FormField>
-                <Label>Reason for escalation</Label>
-                <Textarea
-                  value={formData.reason}
-                  onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-                  placeholder="Explain why this case needs escalation..."
-                  minHeight="100px"
-                />
-              </FormField>
-            </ModalContent>
+            <FormField>
+              <Label>Reason for escalation</Label>
+              <Textarea
+                value={formData.reason}
+                onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                placeholder="Explain why this case needs escalation to GRO..."
+                minHeight="120px"
+              />
+            </FormField>
           ),
-          isValid: !!formData.escalateTo && !!formData.reason.trim(),
+          isValid: !!formData.reason.trim(),
         };
       case "resolve":
         return {

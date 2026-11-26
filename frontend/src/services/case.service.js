@@ -32,12 +32,13 @@ export const CaseService = {
     return ApiService.patch(URLS.case(id), { data: caseData });
   },
 
-  assign: (id, assigneeId) => {
-    return ApiService.post(URLS.caseAssign(id), { data: { assigneeId } });
+  assign: (id, agentId) => {
+    return ApiService.post(URLS.caseAssign(id), { data: { agentId } });
   },
 
   escalate: (id, reason, escalateTo) => {
-    return ApiService.post(URLS.caseEscalate(id), { data: { reason, escalateTo } });
+    // Backend only accepts 'GRO' as escalateTo value and auto-selects the GRO user
+    return ApiService.post(URLS.caseEscalate(id), { data: { reason, escalateTo: 'GRO' } });
   },
 
   takeover: (id) => {
@@ -49,7 +50,7 @@ export const CaseService = {
   },
 
   resolve: (id, resolution) => {
-    return ApiService.post(URLS.caseResolve(id), { data: { resolution } });
+    return ApiService.post(URLS.caseResolve(id), { data: { resolutionSummary: resolution } });
   },
 
   close: (id, reason) => {

@@ -17,7 +17,7 @@ module.exports = {
 
         const adminHash = await bcrypt.hash('Admin@123', saltRounds);
         const agentHash = await bcrypt.hash('Agent@123', saltRounds);
-        const groHash   = await bcrypt.hash('GRO@123',   saltRounds);
+        const groHash   = await bcrypt.hash('GRO@1234',  saltRounds);
 
         // Users — use demo-prefixed emails to avoid conflicts with production seed users
         const demoEmails = ['demo.admin@bnf.com', 'demo.agent@bnf.com', 'demo.gro@bnf.com'];

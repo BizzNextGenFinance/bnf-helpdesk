@@ -34,6 +34,11 @@ export const useSocket = () => {
         dispatch(showToast(`Case ${data.caseNumber} assigned to you`, "info"));
       });
 
+      const unsubCaseEscalated = socketService.onCaseEscalated((data) => {
+        dispatch(caseUpdatedRealtime(data));
+        dispatch(showToast(`Case ${data.caseNumber} escalated: ${data.reason}`, "warning"));
+      });
+
       const unsubNotification = socketService.onNotification((data) => {
         dispatch(showToast(data.message, data.type || "info"));
       });
@@ -50,6 +55,7 @@ export const useSocket = () => {
         unsubCaseCreated();
         unsubCaseUpdated();
         unsubCaseAssigned();
+        unsubCaseEscalated();
         unsubNotification();
         unsubSLAWarning();
         unsubSLABreach();
