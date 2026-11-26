@@ -172,9 +172,6 @@ const LoginPage = () => {
           case "ADMIN":
             redirectTo = "/admin";
             break;
-          case "SUPERVISOR":
-            redirectTo = "/supervisor";
-            break;
           case "GRO":
             redirectTo = "/gro";
             break;

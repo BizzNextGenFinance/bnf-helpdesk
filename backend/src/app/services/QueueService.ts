@@ -380,9 +380,9 @@ class QueueService {
             throw new NotFound('User not found', 'AE-USER001');
         }
 
-        if (user.role !== UserRole.AGENT && user.role !== UserRole.SUPERVISOR) {
+        if (user.role !== UserRole.AGENT) {
             throw new BusinessError(
-                'Only agents and supervisors can be added to queues',
+                'Only agents can be added to queues',
                 'AE-QUEUE008'
             );
         }

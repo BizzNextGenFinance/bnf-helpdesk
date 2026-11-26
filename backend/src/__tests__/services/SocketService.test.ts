@@ -4,7 +4,6 @@ jest.mock('../../app/models', () => ({
     UserRole: {
         ADMIN: 'ADMIN',
         GRO: 'GRO',
-        SUPERVISOR: 'SUPERVISOR',
         AGENT: 'AGENT',
     },
     CaseStatus: {
@@ -153,10 +152,10 @@ describe('SocketService', () => {
         });
 
         it('should emit to role room', () => {
-            socketService.emitToRole(UserRole.SUPERVISOR, 'case:created', {
+            socketService.emitToRole(UserRole.GRO, 'case:created', {
                 caseId: 'case-1',
             } as any);
-            expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.SUPERVISOR}`);
+            expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.GRO}`);
             expect(mockEmit).toHaveBeenCalledWith('case:created', { caseId: 'case-1' });
         });
 
@@ -172,7 +171,7 @@ describe('SocketService', () => {
             socketService.initialize(mockIO as any);
         });
 
-        it('should emit to queue and supervisor/admin roles', () => {
+        it('should emit to queue, GRO, and admin roles', () => {
             const caseData = {
                 caseId: 'case-123',
                 caseNumber: 'BNF-00001',
@@ -196,7 +195,7 @@ describe('SocketService', () => {
             socketService.notifyCaseCreated(caseData);
 
             expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.QUEUE}queue-123`);
-            expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.SUPERVISOR}`);
+            expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.GRO}`);
             expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.ADMIN}`);
         });
 
@@ -240,8 +239,8 @@ describe('SocketService', () => {
                 agentName: 'Agent One',
                 previousAgentId: null,
                 previousAgentName: null,
-                assignedBy: 'supervisor-1',
-                assignedByName: 'Supervisor One',
+                assignedBy: 'gro-1',
+                assignedByName: 'GRO Officer',
                 timestamp: new Date(),
             };
 
@@ -259,8 +258,8 @@ describe('SocketService', () => {
                 agentName: 'Agent Two',
                 previousAgentId: 'agent-1',
                 previousAgentName: 'Agent One',
-                assignedBy: 'supervisor-1',
-                assignedByName: 'Supervisor One',
+                assignedBy: 'gro-1',
+                assignedByName: 'GRO Officer',
                 timestamp: new Date(),
             };
 
@@ -303,7 +302,7 @@ describe('SocketService', () => {
         it('should notify user offline when status is OFFLINE', () => {
             socketService.updatePresence('user-1', 'User One', UserRole.AGENT, AgentStatus.OFFLINE);
 
-            expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.SUPERVISOR}`);
+            expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.GRO}`);
             expect(mockTo).toHaveBeenCalledWith(`${ROOM_PREFIX.ROLE}${UserRole.ADMIN}`);
             expect(mockEmit).toHaveBeenCalledWith(
                 'presence:user-offline',

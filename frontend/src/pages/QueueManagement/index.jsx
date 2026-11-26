@@ -553,7 +553,7 @@ const QueueManagement = () => {
       try {
         const res = await UserService.getAll({ pageSize: 200 });
         const users = res.data?.data || [];
-        setAllUsers(users.filter((u) => u.role === "AGENT" || u.role === "SUPERVISOR"));
+        setAllUsers(users.filter((u) => u.role === "AGENT"));
       } catch {
         dispatch(showErrorToast("Error", "Failed to load users"));
       } finally {
@@ -846,7 +846,7 @@ const QueueManagement = () => {
 
                   {!queueDetails.members?.length ? (
                     <p style={{ margin: 0, fontSize: "var(--Font-Size-SM)", color: "var(--Color-Text-Subtle)" }}>
-                      No members assigned. Add agents or supervisors to handle cases in this queue.
+                      No members assigned. Add agents to handle cases in this queue.
                     </p>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: "var(--Space-2)" }}>

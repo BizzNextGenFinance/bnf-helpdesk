@@ -98,17 +98,6 @@ class CaseController {
 
             if (viewerRole === UserRole.AGENT) {
                 effectiveAgentId = viewerId;
-            } else if (viewerRole === UserRole.SUPERVISOR) {
-                const userQueues = await userService.getUserQueues(viewerId);
-                if (!effectiveQueueId && userQueues.length > 0) {
-                    effectiveQueueId = userQueues.map((q) => q.id).join(',');
-                } else if (effectiveQueueId) {
-                    const hasAccess = userQueues.some((q) => q.id === effectiveQueueId);
-                    if (!hasAccess) {
-                        throw new Forbidden('Queue access denied', 'AE-2002');
-                    }
-                }
-            }
 
             const result = await caseService.listCases(
                 {
@@ -204,21 +193,6 @@ class CaseController {
             const { id } = req.params;
             const { agentId } = req.body;
             const assignedBy = req.user!.id;
-            const viewerRole = req.user!.role;
-
-            if (viewerRole === UserRole.SUPERVISOR) {
-                const caseData = await caseService.getCaseById(id);
-                if (caseData.assignedQueue) {
-                    const canManage = await userService.canManageQueue(
-                        viewerRole,
-                        assignedBy,
-                        caseData.assignedQueue.id
-                    );
-                    if (!canManage) {
-                        throw new Forbidden('Queue access denied', 'AE-2002');
-                    }
-                }
-            }
 
             const caseData = await caseService.assignCase(id, agentId, assignedBy);
 

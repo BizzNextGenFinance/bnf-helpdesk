@@ -175,8 +175,6 @@ export interface NotificationEventPayload {
     agentId?: string;
     agentName?: string;
     agentEmail?: string;
-    supervisorId?: string;
-    supervisorEmail?: string;
     groId?: string;
     groEmail?: string;
     categoryName?: string;

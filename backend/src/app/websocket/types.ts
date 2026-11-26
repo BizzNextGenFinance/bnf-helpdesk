@@ -117,7 +117,7 @@ export interface CaseEscalationEvent {
     caseNumber: string;
     escalatedBy: string;
     escalatedByName: string;
-    escalateTo: 'SUPERVISOR' | 'GRO';
+    escalateTo: 'GRO';
     reason: string;
     newAgentId: string | null;
     newAgentName: string | null;
@@ -179,7 +179,7 @@ export interface SLAWarningEvent {
     remainingMinutes: number;
     agentId: string | null;
     agentName: string | null;
-    supervisorId: string | null;
+    groId: string | null;
 }
 
 export interface SLABreachEvent {

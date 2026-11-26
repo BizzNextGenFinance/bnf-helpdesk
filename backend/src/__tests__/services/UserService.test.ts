@@ -7,7 +7,6 @@ jest.mock('../../app/models', () => ({
     UserRole: {
         ADMIN: 'ADMIN',
         GRO: 'GRO',
-        SUPERVISOR: 'SUPERVISOR',
         AGENT: 'AGENT',
     },
     UserStatus: {
@@ -437,13 +436,13 @@ describe('UserService', () => {
             expect(result).toBe(true);
         });
 
-        it('should allow supervisor to view users in same queue', async () => {
+        it('should allow GRO to view users in same queue', async () => {
             mockUserRepository.findById.mockResolvedValue(mockUser);
             mockUserRepository.findQueuesByUser.mockResolvedValue([mockQueue]);
 
             const result = await userService.canViewUser(
-                'supervisor-123',
-                UserRole.SUPERVISOR,
+                'gro-123',
+                UserRole.GRO,
                 'user-123'
             );
             expect(result).toBe(true);
@@ -460,12 +459,12 @@ describe('UserService', () => {
             expect(result).toBe(true);
         });
 
-        it('should allow supervisor to manage their queue', async () => {
+        it('should allow GRO to manage their queue', async () => {
             mockQueueMemberRepository.isMember.mockResolvedValue(true);
 
             const result = await userService.canManageQueue(
-                UserRole.SUPERVISOR,
-                'supervisor-123',
+                UserRole.GRO,
+                'gro-123',
                 'queue-123'
             );
             expect(result).toBe(true);

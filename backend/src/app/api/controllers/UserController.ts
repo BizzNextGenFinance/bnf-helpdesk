@@ -71,7 +71,6 @@ class UserController {
         try {
             const { role, status, queueId, search, page, pageSize } = req.query;
             const viewerRole = req.user!.role;
-            const viewerId = req.user!.id;
 
             if (viewerRole === UserRole.AGENT) {
                 throw new Forbidden('Insufficient permissions', 'AE-2001');
@@ -82,53 +81,15 @@ class UserController {
                 pageSize: Number(pageSize) || 20,
             };
 
-            let result;
-
-            if (viewerRole === UserRole.SUPERVISOR) {
-                const viewerQueues = await userService.getUserQueues(viewerId);
-                if (viewerQueues.length === 0) {
-                    result = {
-                        data: [],
-                        pagination: {
-                            page: paginationParams.page,
-                            pageSize: paginationParams.pageSize,
-                            totalItems: 0,
-                            totalPages: 0,
-                            hasNextPage: false,
-                            hasPrevPage: false,
-                        },
-                    };
-                } else {
-                    const targetQueueId = (queueId as string) || viewerQueues[0].id;
-                    const canManage = await userService.canManageQueue(
-                        viewerRole,
-                        viewerId,
-                        targetQueueId
-                    );
-                    if (!canManage) {
-                        throw new Forbidden('Queue access denied', 'AE-2002');
-                    }
-                    result = await userService.listUsersByQueue(
-                        targetQueueId,
-                        {
-                            role: role as UserRole,
-                            status: status as UserStatus,
-                            search: search as string,
-                        },
-                        paginationParams
-                    );
-                }
-            } else {
-                result = await userService.listUsers(
-                    {
-                        role: role as UserRole,
-                        status: status as UserStatus,
-                        queueId: queueId as string,
-                        search: search as string,
-                    },
-                    paginationParams
-                );
-            }
+            const result = await userService.listUsers(
+                {
+                    role: role as UserRole,
+                    status: status as UserStatus,
+                    queueId: queueId as string,
+                    search: search as string,
+                },
+                paginationParams
+            );
 
             res.status(200).json({
                 success: true,

@@ -68,7 +68,7 @@ const SlaConfiguration = () => {
     resolutionTimeMinutes: 240,
     escalationEnabled: false,
     escalationTimeMinutes: 60,
-    escalationToRole: "supervisor",
+    escalationToRole: "gro",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -298,7 +298,6 @@ const SlaConfiguration = () => {
               <Select
                 label="Escalate To"
                 options={[
-                  { value: "supervisor", label: "Supervisor" },
                   { value: "gro", label: "GRO" },
                   { value: "admin", label: "Admin" },
                 ]}

@@ -72,7 +72,7 @@ router.post(
 router.get(
     '/:id/members',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(queueIdParamSchema),
     queueController.getQueueMembers.bind(queueController)
 );
@@ -80,7 +80,7 @@ router.get(
 router.get(
     '/:id/stats',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(queueIdParamSchema),
     queueController.getQueueStats.bind(queueController)
 );

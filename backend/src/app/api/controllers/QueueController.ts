@@ -187,16 +187,6 @@ class QueueController {
     async getQueueMembers(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { id } = req.params;
-            const viewerRole = req.user!.role;
-            const viewerId = req.user!.id;
-
-            if (viewerRole === UserRole.SUPERVISOR) {
-                const canManage = await userService.canManageQueue(viewerRole, viewerId, id);
-                if (!canManage) {
-                    throw new Forbidden('Queue access denied', 'AE-2002');
-                }
-            }
-
             const members = await queueService.getQueueMembers(id);
 
             res.status(200).json({
@@ -223,17 +213,9 @@ class QueueController {
         try {
             const { id } = req.params;
             const viewerRole = req.user!.role;
-            const viewerId = req.user!.id;
 
             if (viewerRole === UserRole.AGENT) {
                 throw new Forbidden('Insufficient permissions', 'AE-2001');
-            }
-
-            if (viewerRole === UserRole.SUPERVISOR) {
-                const canManage = await userService.canManageQueue(viewerRole, viewerId, id);
-                if (!canManage) {
-                    throw new Forbidden('Queue access denied', 'AE-2002');
-                }
             }
 
             const stats = await queueService.getQueueStats(id);

@@ -140,7 +140,7 @@ export const CaseDetail = ({
   onTogglePanel,
   isPanelOpen,
   agents = [],
-  supervisors = [],
+  groUsers = [],
   templates = [],
 }) => {
   const [activeTab, setActiveTab] = useState("chat");
@@ -276,7 +276,7 @@ export const CaseDetail = ({
           <CaseActions
             caseData={selectedCase}
             agents={agents}
-            supervisors={supervisors}
+            groUsers={groUsers}
             onAssign={assign}
             onEscalate={escalate}
             onResolve={resolve}

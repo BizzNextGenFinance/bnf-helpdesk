@@ -15,7 +15,7 @@ export const CaseService = {
   },
 
   getUnassigned: (params = {}) => {
-    // Filter for cases without assignee (requires SUPERVISOR/ADMIN role)
+    // Filter for cases without assignee (requires GRO/ADMIN role)
     const queryString = buildQueryString({ ...params, assignedTo: "null" });
     return ApiService.get(`${URLS.cases}${queryString}`);
   },

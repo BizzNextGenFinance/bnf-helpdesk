@@ -73,7 +73,7 @@ const ModalContent = styled.div`
 export const CaseActions = ({
   caseData,
   agents = [],
-  supervisors = [],
+  groUsers = [],
   onAssign,
   onEscalate,
   onResolve,
@@ -152,9 +152,9 @@ export const CaseActions = ({
     label: agent.name,
   }));
 
-  const supervisorOptions = supervisors.map((sup) => ({
-    value: sup.id,
-    label: sup.name,
+  const groOptions = groUsers.map((u) => ({
+    value: u.id,
+    label: u.name,
   }));
 
   const getModalConfig = () => {
@@ -185,10 +185,10 @@ export const CaseActions = ({
               <FormField>
                 <Label>Escalate to</Label>
                 <Select
-                  options={supervisorOptions}
+                  options={groOptions}
                   value={formData.escalateTo}
                   onChange={(e) => setFormData({ ...formData, escalateTo: e.target.value })}
-                  placeholder="Select supervisor/GRO"
+                  placeholder="Select GRO"
                 />
               </FormField>
               <FormField>

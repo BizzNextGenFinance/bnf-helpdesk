@@ -45,7 +45,7 @@ router.post(
 router.post(
     '/suggest-response',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.AGENT, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.AGENT, UserRole.GRO),
     validate(suggestAgentResponseSchema),
     aiController.suggestAgentResponse.bind(aiController)
 );
@@ -60,7 +60,7 @@ router.get(
 router.get(
     '/health',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     aiController.checkHealth.bind(aiController)
 );
 

@@ -1,7 +1,6 @@
 export const USER_ROLES = {
   ADMIN: "ADMIN",
   AGENT: "AGENT",
-  SUPERVISOR: "SUPERVISOR",
   GRO: "GRO",
 };
 
@@ -63,7 +62,6 @@ export const PRIORITY_COLORS = {
 
 export const ROLE_COLORS = {
   ADMIN: "error",
-  SUPERVISOR: "warning",
   GRO: "info",
   AGENT: "primary",
 };

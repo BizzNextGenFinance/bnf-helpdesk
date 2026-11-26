@@ -1,7 +1,6 @@
 export const USER_ROLES = {
     CUSTOMER: 'customer',
     AGENT: 'agent',
-    SUPERVISOR: 'supervisor',
     GRO: 'gro',
     ADMIN: 'admin',
 } as const;

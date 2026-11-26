@@ -32,7 +32,7 @@ const INTENT_KEYWORDS: Record<CustomerIntent, string[]> = {
         'manager',
         'senior',
         'higher authority',
-        'supervisor',
+        'gro',
     ],
     [CustomerIntent.HUMAN_HANDOVER]: ['human', 'agent', 'person', 'talk to someone', 'real person'],
     [CustomerIntent.GENERAL_QUERY]: ['how', 'what', 'when', 'where', 'help', 'information'],

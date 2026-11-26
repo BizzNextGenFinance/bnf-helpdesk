@@ -148,7 +148,7 @@ class SocketService {
             this.emitToQueue(caseData.queueId, 'case:created', caseData);
         }
 
-        this.emitToRole(UserRole.SUPERVISOR, 'case:created', caseData);
+        this.emitToRole(UserRole.GRO, 'case:created', caseData);
         this.emitToRole(UserRole.ADMIN, 'case:created', caseData);
 
         if (caseData.isEscalated) {
@@ -189,7 +189,7 @@ class SocketService {
             this.emitToQueue(escalation.newQueueId, 'case:escalated', escalation);
         }
 
-        this.emitToRole(UserRole.SUPERVISOR, 'case:escalated', escalation);
+        this.emitToRole(UserRole.GRO, 'case:escalated', escalation);
 
         if (escalation.escalateTo === 'GRO') {
             this.emitToRole(UserRole.GRO, 'case:escalated', escalation);
@@ -250,17 +250,17 @@ class SocketService {
     }
 
     notifyUserOnline(presence: PresenceEvent): void {
-        this.emitToRole(UserRole.SUPERVISOR, 'presence:user-online', presence);
+        this.emitToRole(UserRole.GRO, 'presence:user-online', presence);
         this.emitToRole(UserRole.ADMIN, 'presence:user-online', presence);
     }
 
     notifyUserOffline(presence: PresenceEvent): void {
-        this.emitToRole(UserRole.SUPERVISOR, 'presence:user-offline', presence);
+        this.emitToRole(UserRole.GRO, 'presence:user-offline', presence);
         this.emitToRole(UserRole.ADMIN, 'presence:user-offline', presence);
     }
 
     notifyStatusChanged(presence: PresenceEvent): void {
-        this.emitToRole(UserRole.SUPERVISOR, 'presence:status-changed', presence);
+        this.emitToRole(UserRole.GRO, 'presence:status-changed', presence);
         this.emitToRole(UserRole.ADMIN, 'presence:status-changed', presence);
     }
 
@@ -294,11 +294,11 @@ class SocketService {
             this.emitToUser(warning.agentId, 'notification:sla-warning', warning);
         }
 
-        if (warning.supervisorId) {
-            this.emitToUser(warning.supervisorId, 'notification:sla-warning', warning);
+        if (warning.groId) {
+            this.emitToUser(warning.groId, 'notification:sla-warning', warning);
         }
 
-        this.emitToRole(UserRole.SUPERVISOR, 'notification:sla-warning', warning);
+        this.emitToRole(UserRole.GRO, 'notification:sla-warning', warning);
     }
 
     notifySLABreach(breach: SLABreachEvent): void {
@@ -312,7 +312,7 @@ class SocketService {
             this.emitToQueue(breach.queueId, 'notification:sla-breach', breach);
         }
 
-        this.emitToRole(UserRole.SUPERVISOR, 'notification:sla-breach', breach);
+        this.emitToRole(UserRole.GRO, 'notification:sla-breach', breach);
         this.emitToRole(UserRole.GRO, 'notification:sla-breach', breach);
     }
 

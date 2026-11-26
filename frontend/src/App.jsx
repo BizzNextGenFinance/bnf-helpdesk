@@ -13,7 +13,6 @@ import SetPassword from "./pages/SetPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import AgentDashboard from "./pages/AgentDashboard";
 import AgentOverview from "./pages/AgentDashboard/AgentOverview";
-import SupervisorDashboard from "./pages/SupervisorDashboard";
 import GRODashboard from "./pages/GRODashboard";
 import UserManagement from "./pages/UserManagement";
 import QueueManagement from "./pages/QueueManagement";
@@ -82,7 +81,6 @@ const AuthenticatedLayout = ({ children, variant }) => {
   const getSidebarVariant = () => {
     if (variant) return variant;
     if (location.pathname.startsWith("/admin")) return "admin";
-    if (location.pathname.startsWith("/supervisor")) return "supervisor";
     if (location.pathname.startsWith("/agent")) return "agent";
     return "admin";
   };
@@ -108,8 +106,6 @@ const HomeRedirect = () => {
   switch (role) {
     case "ADMIN":
       return <Navigate to="/admin" replace />;
-    case "SUPERVISOR":
-      return <Navigate to="/supervisor" replace />;
     case "GRO":
       return <Navigate to="/gro" replace />;
     default:
@@ -234,7 +230,7 @@ function App() {
         <Route
           path="/agent"
           element={
-            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "gro", "admin"]}>
               <AuthenticatedLayout>
                 <AgentOverview />
               </AuthenticatedLayout>
@@ -244,7 +240,7 @@ function App() {
         <Route
           path="/agent/cases"
           element={
-            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "gro", "admin"]}>
               <AuthenticatedLayout>
                 <AgentDashboard />
               </AuthenticatedLayout>
@@ -254,31 +250,9 @@ function App() {
         <Route
           path="/agent/knowledge"
           element={
-            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "gro", "admin"]}>
               <AuthenticatedLayout>
                 <StatusPage title="Knowledge Base" description="Coming soon" />
-              </AuthenticatedLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Supervisor Routes */}
-        <Route
-          path="/supervisor"
-          element={
-            <ProtectedRoute allowedRoles={["supervisor", "admin"]}>
-              <AuthenticatedLayout>
-                <SupervisorDashboard />
-              </AuthenticatedLayout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/supervisor/cases"
-          element={
-            <ProtectedRoute allowedRoles={["supervisor", "admin"]}>
-              <AuthenticatedLayout>
-                <SupervisorDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

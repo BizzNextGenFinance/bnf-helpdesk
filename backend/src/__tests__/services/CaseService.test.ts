@@ -40,7 +40,6 @@ jest.mock('../../app/models', () => ({
     UserRole: {
         ADMIN: 'ADMIN',
         GRO: 'GRO',
-        SUPERVISOR: 'SUPERVISOR',
         AGENT: 'AGENT',
     },
     UserStatus: {
@@ -522,17 +521,17 @@ describe('CaseService', () => {
     });
 
     describe('escalateCase', () => {
-        it('should escalate to supervisor successfully', async () => {
+        it('should escalate to GRO successfully', async () => {
             const inProgressCase = {
                 ...mockCase,
                 status: CaseStatus.IN_PROGRESS,
                 assignedTo: 'agent-123',
                 assignedQueueId: 'queue-123',
             };
-            const supervisor = { ...mockAgent, id: 'sup-123', role: UserRole.SUPERVISOR };
+            const groUser = { ...mockAgent, id: 'gro-123', role: UserRole.GRO };
 
             mockCaseRepository.findById.mockResolvedValue(inProgressCase);
-            mockQueueMemberRepository.findMembersByQueue.mockResolvedValue([supervisor]);
+            mockQueueMemberRepository.findMembersByQueue.mockResolvedValue([groUser]);
             mockCaseRepository.update.mockResolvedValue(undefined);
             mockCaseStatusHistoryRepository.createEntry.mockResolvedValue({});
             mockEscalationHistoryRepository.createEntry.mockResolvedValue({});
@@ -544,7 +543,7 @@ describe('CaseService', () => {
 
             const result = await caseService.escalateCase(
                 'case-123',
-                { reason: 'Need supervisor help', escalateTo: 'SUPERVISOR' },
+                { reason: 'Need GRO review', escalateTo: 'GRO' },
                 'agent-123'
             );
 

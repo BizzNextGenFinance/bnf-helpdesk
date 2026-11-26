@@ -13,7 +13,7 @@ export const AgentDashboard = () => {
   const [showCustomerPanel, setShowCustomerPanel] = useState(true);
   const [isMobileView, setIsMobileView] = useState(false);
   const [agents, setAgents] = useState([]);
-  const [supervisors, setSupervisors] = useState([]);
+  const [groUsers, setGroUsers] = useState([]);
   const [templates, setTemplates] = useState([]);
 
   const { selectedCase, history, loadHistory } = useCases();
@@ -21,13 +21,12 @@ export const AgentDashboard = () => {
   // Initialize socket connection
   const { joinCase, leaveCase } = useSocket();
 
-  // Load agents, supervisors, and templates on mount
+  // Load agents, GRO users, and templates on mount
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [agentsRes, supervisorsRes, groRes, templatesRes] = await Promise.allSettled([
+        const [agentsRes, groRes, templatesRes] = await Promise.allSettled([
           UserService.getAll({ role: "AGENT", status: "ACTIVE" }),
-          UserService.getAll({ role: "SUPERVISOR", status: "ACTIVE" }),
           UserService.getAll({ role: "GRO", status: "ACTIVE" }),
           TemplateService.getResponseTemplates(),
         ]);
@@ -35,14 +34,8 @@ export const AgentDashboard = () => {
         if (agentsRes.status === "fulfilled") {
           setAgents(agentsRes.value.data?.data || agentsRes.value.data || []);
         }
-        if (supervisorsRes.status === "fulfilled" || groRes.status === "fulfilled") {
-          const sups = supervisorsRes.status === "fulfilled"
-            ? (supervisorsRes.value.data?.data || supervisorsRes.value.data || [])
-            : [];
-          const gros = groRes.status === "fulfilled"
-            ? (groRes.value.data?.data || groRes.value.data || [])
-            : [];
-          setSupervisors([...sups, ...gros]);
+        if (groRes.status === "fulfilled") {
+          setGroUsers(groRes.value.data?.data || groRes.value.data || []);
         }
         if (templatesRes.status === "fulfilled") {
           setTemplates(templatesRes.value.data?.data || templatesRes.value.data || []);
@@ -111,7 +104,7 @@ export const AgentDashboard = () => {
         onTogglePanel={handleTogglePanel}
         isPanelOpen={showCustomerPanel}
         agents={agents}
-        supervisors={supervisors}
+        groUsers={groUsers}
         templates={templates}
       />
 

@@ -33,7 +33,7 @@ router.post(
 router.get(
     '/',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(listUsersSchema),
     userController.listUsers.bind(userController)
 );
@@ -96,7 +96,7 @@ router.post(
 router.post(
     '/:id/queues/:queueId',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(userQueueSchema),
     userController.assignToQueue.bind(userController)
 );
@@ -104,7 +104,7 @@ router.post(
 router.delete(
     '/:id/queues/:queueId',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(userQueueSchema),
     userController.removeFromQueue.bind(userController)
 );

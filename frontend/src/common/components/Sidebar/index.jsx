@@ -12,8 +12,6 @@ import {
   LogOut,
   HelpCircle,
   MessageSquare,
-  BarChart3,
-  AlertCircle,
 } from "lucide-react";
 import Avatar from "../Avatar";
 import Button from "../Button";
@@ -33,14 +31,6 @@ const agentNavItems = [
   { path: "/agent", label: "Dashboard", icon: <LayoutDashboard size={20} />, exact: true },
   { path: "/agent/cases", label: "Cases", icon: <MessageSquare size={20} /> },
   { path: "/agent/knowledge", label: "Knowledge Base", icon: <HelpCircle size={20} /> },
-];
-
-const supervisorNavItems = [
-  { path: "/supervisor", label: "Dashboard", icon: <LayoutDashboard size={20} />, exact: true },
-  { path: "/supervisor/team", label: "Team", icon: <Users size={20} /> },
-  { path: "/supervisor/cases", label: "All Cases", icon: <MessageSquare size={20} /> },
-  { path: "/supervisor/sla", label: "SLA Monitor", icon: <AlertCircle size={20} /> },
-  { path: "/supervisor/reports", label: "Reports", icon: <BarChart3 size={20} /> },
 ];
 
 const SidebarContainer = styled.aside`
@@ -162,19 +152,9 @@ export const Sidebar = ({ variant = "admin" }) => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
 
-  const navItems =
-    variant === "admin"
-      ? adminNavItems
-      : variant === "supervisor"
-        ? supervisorNavItems
-        : agentNavItems;
+  const navItems = variant === "admin" ? adminNavItems : agentNavItems;
 
-  const sectionTitle =
-    variant === "admin"
-      ? "Administration"
-      : variant === "supervisor"
-        ? "Supervision"
-        : "Workspace";
+  const sectionTitle = variant === "admin" ? "Administration" : "Workspace";
 
   const handleLogout = () => {
     dispatch(logout());

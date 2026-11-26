@@ -23,7 +23,7 @@ import {
   Spinner,
 } from "./styles";
 
-const SUPERVISOR_TABS = [
+const CASE_TABS = [
   { key: "mine", label: "Mine" },
   { key: "unassigned", label: "Unassigned" },
   { key: "all", label: "All" },
@@ -34,8 +34,8 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
   const { user } = useSelector((state) => state.auth);
   const { cases, filters, isLoading, error, loadCases, setFilter } = useCases();
 
-  // Only supervisors, GRO, and admins can see tabs
-  const canSeeTabs = ["SUPERVISOR", "GRO", "ADMIN"].includes(user?.role?.toUpperCase());
+  // Only GRO and admins can see all-cases tabs
+  const canSeeTabs = ["GRO", "ADMIN"].includes(user?.role?.toUpperCase());
 
   // Initial load
   useEffect(() => {
@@ -119,7 +119,7 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
 
       {canSeeTabs && (
         <FilterTabs>
-          {SUPERVISOR_TABS.map((tab) => (
+          {CASE_TABS.map((tab) => (
             <FilterTab
               key={tab.key}
               $active={filters.assignee === tab.key}

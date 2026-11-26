@@ -112,12 +112,12 @@ notificationEventEmitter.on('case:escalated', async (payload: NotificationEventP
             'Processing case:escalated notification'
         );
 
-        if (payload.supervisorEmail) {
+        if (payload.groEmail) {
             await notificationService.send({
                 channel: NotificationChannel.EMAIL,
-                recipientId: payload.supervisorId || 'supervisor',
+                recipientId: payload.groId || 'gro',
                 recipientType: 'STAFF',
-                recipientEmail: payload.supervisorEmail,
+                recipientEmail: payload.groEmail,
                 templateCode: 'CASE_ESCALATED_INTERNAL',
                 variables: {
                     caseNumber: payload.caseNumber || '',
@@ -208,12 +208,12 @@ notificationEventEmitter.on('sla:breach', async (payload: NotificationEventPaylo
             'Processing sla:breach notification'
         );
 
-        if (payload.supervisorEmail) {
+        if (payload.groEmail) {
             await notificationService.send({
                 channel: NotificationChannel.EMAIL,
-                recipientId: payload.supervisorId || 'supervisor',
+                recipientId: payload.groId || 'gro',
                 recipientType: 'STAFF',
-                recipientEmail: payload.supervisorEmail,
+                recipientEmail: payload.groEmail,
                 templateCode: 'SLA_BREACH_INTERNAL',
                 variables: {
                     caseNumber: payload.caseNumber || '',
@@ -246,9 +246,9 @@ notificationEventEmitter.on('sla:breach', async (payload: NotificationEventPaylo
             });
         }
 
-        if (payload.supervisorId) {
+        if (payload.groId) {
             await notificationService.sendInApp({
-                userId: payload.supervisorId,
+                userId: payload.groId,
                 type: 'SLA_BREACH',
                 title: 'SLA Breach Alert',
                 message: `Case ${payload.caseNumber} has breached ${payload.slaType} SLA`,

@@ -4,7 +4,6 @@ jest.mock('../../app/models', () => ({
     UserRole: {
         ADMIN: 'ADMIN',
         GRO: 'GRO',
-        SUPERVISOR: 'SUPERVISOR',
         AGENT: 'AGENT',
     },
     UserStatus: {

@@ -6,7 +6,6 @@
 export enum UserRole {
     ADMIN = 'ADMIN',
     GRO = 'GRO',
-    SUPERVISOR = 'SUPERVISOR',
     AGENT = 'AGENT',
 }
 

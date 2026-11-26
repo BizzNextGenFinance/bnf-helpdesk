@@ -8,14 +8,14 @@ const router = Router();
 router.get(
     '/response',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     responseTemplateController.listResponseTemplates.bind(responseTemplateController)
 );
 
 router.get(
     '/response/:id',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     responseTemplateController.getResponseTemplateById.bind(responseTemplateController)
 );
 

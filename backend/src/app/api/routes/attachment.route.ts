@@ -8,14 +8,14 @@ const router = Router();
 router.get(
     '/:id/download',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     attachmentController.downloadAttachment.bind(attachmentController)
 );
 
 router.delete(
     '/:id',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     attachmentController.deleteAttachment.bind(attachmentController)
 );
 

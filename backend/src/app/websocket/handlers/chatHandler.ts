@@ -31,9 +31,6 @@ const canAccessCase = async (socket: AuthenticatedSocket, caseId: string): Promi
         return true;
     }
 
-    if (user.role === UserRole.SUPERVISOR) {
-        return true;
-    }
 
     if (user.role === UserRole.AGENT) {
         return caseData.assignedTo === user.id;
@@ -291,7 +288,6 @@ export const registerChatHandlers = (socket: AuthenticatedSocket): void => {
                 const includeInternalNotes =
                     user.role === UserRole.ADMIN ||
                     user.role === UserRole.GRO ||
-                    user.role === UserRole.SUPERVISOR ||
                     user.role === UserRole.AGENT;
 
                 const actualLimit = Math.min(Math.max(limit, 1), 100);

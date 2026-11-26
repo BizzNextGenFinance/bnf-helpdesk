@@ -83,7 +83,7 @@ export const fetchMyCases = (params = {}) => async (dispatch) => {
   }
 };
 
-// Fetch unassigned cases (requires SUPERVISOR/ADMIN role)
+// Fetch unassigned cases (requires GRO/ADMIN role)
 export const fetchUnassignedCases = (params = {}) => async (dispatch) => {
   dispatch({ type: CASES_FETCH_REQUEST });
   try {

@@ -257,7 +257,7 @@ export const escalateCaseSchema = z.object({
             .min(1, 'Escalation reason is required')
             .max(500, 'Reason must be less than 500 characters')
             .trim(),
-        escalateTo: z.enum(['SUPERVISOR', 'GRO']).optional().default('SUPERVISOR'),
+        escalateTo: z.enum(['GRO']).optional().default('GRO'),
     }),
 });
 

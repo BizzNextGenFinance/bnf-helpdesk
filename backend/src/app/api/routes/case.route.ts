@@ -62,7 +62,7 @@ router.patch(
 router.post(
     '/:id/acknowledge',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(caseIdParamSchema),
     caseController.acknowledgeCase.bind(caseController)
 );
@@ -70,7 +70,7 @@ router.post(
 router.post(
     '/:id/assign',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(assignCaseSchema),
     caseController.assignCase.bind(caseController)
 );
@@ -78,7 +78,7 @@ router.post(
 router.post(
     '/:id/auto-assign',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(caseIdParamSchema),
     caseController.autoAssign.bind(caseController)
 );
@@ -86,7 +86,7 @@ router.post(
 router.post(
     '/:id/reassign',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(reassignCaseSchema),
     caseController.reassignCase.bind(caseController)
 );
@@ -94,7 +94,7 @@ router.post(
 router.post(
     '/:id/unassign',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(caseIdParamSchema),
     caseController.unassignCase.bind(caseController)
 );
@@ -102,7 +102,7 @@ router.post(
 router.post(
     '/:id/start',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(caseIdParamSchema),
     caseController.startProgress.bind(caseController)
 );
@@ -110,7 +110,7 @@ router.post(
 router.post(
     '/:id/await-customer',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(awaitingReasonSchema),
     caseController.setAwaitingCustomer.bind(caseController)
 );
@@ -118,7 +118,7 @@ router.post(
 router.post(
     '/:id/await-internal',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(awaitingReasonSchema),
     caseController.setAwaitingInternal.bind(caseController)
 );
@@ -126,7 +126,7 @@ router.post(
 router.post(
     '/:id/await-external',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(awaitingReasonSchema),
     caseController.setAwaitingExternal.bind(caseController)
 );
@@ -134,7 +134,7 @@ router.post(
 router.post(
     '/:id/resolve',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(resolveCaseSchema),
     caseController.resolveCase.bind(caseController)
 );
@@ -142,7 +142,7 @@ router.post(
 router.post(
     '/:id/close',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(closeCaseSchema),
     caseController.closeCase.bind(caseController)
 );
@@ -150,7 +150,7 @@ router.post(
 router.post(
     '/:id/reopen',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO),
     validate(reopenCaseSchema),
     caseController.reopenCase.bind(caseController)
 );
@@ -165,7 +165,7 @@ router.post(
 router.post(
     '/:id/escalate',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(escalateCaseSchema),
     caseController.escalateCase.bind(caseController)
 );
@@ -173,7 +173,7 @@ router.post(
 router.post(
     '/:id/notes',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(addNoteSchema),
     caseController.addNote.bind(caseController)
 );
@@ -188,7 +188,7 @@ router.get(
 router.get(
     '/:id/history',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(caseIdParamSchema),
     caseController.getHistory.bind(caseController)
 );
@@ -203,7 +203,7 @@ router.get(
 router.get(
     '/:id/messages',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(caseIdParamSchema),
     caseController.getMessages.bind(caseController)
 );
@@ -211,7 +211,7 @@ router.get(
 router.post(
     '/:id/messages',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     upload.single('file'),
     caseController.sendMessage.bind(caseController)
 );
@@ -219,7 +219,7 @@ router.post(
 router.post(
     '/:id/attachments',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     upload.single('file'),
     attachmentController.uploadAttachment.bind(attachmentController)
 );
@@ -227,7 +227,7 @@ router.post(
 router.get(
     '/:id/attachments',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(caseIdParamSchema),
     attachmentController.listAttachments.bind(attachmentController)
 );

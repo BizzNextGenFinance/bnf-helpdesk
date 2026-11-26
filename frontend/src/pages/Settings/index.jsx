@@ -146,7 +146,7 @@ const Settings = () => {
                 </SettingItem>
                 <SettingItem
                   label="Escalation Alerts"
-                  description="Notify supervisors when cases escalate"
+                  description="Notify GRO when cases escalate"
                 >
                   <Toggle
                     checked={settings.escalationAlerts}

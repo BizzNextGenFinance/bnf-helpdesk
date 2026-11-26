@@ -112,8 +112,7 @@ export const registerPresenceHandlers = (socket: AuthenticatedSocket): void => {
 
                 if (
                     user.role !== UserRole.ADMIN &&
-                    user.role !== UserRole.GRO &&
-                    user.role !== UserRole.SUPERVISOR
+                    user.role !== UserRole.GRO
                 ) {
                     if (callback) {
                         callback({ error: 'Not authorized to view online agents' });

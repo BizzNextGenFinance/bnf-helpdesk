@@ -27,9 +27,6 @@ const canAccessCase = async (socket: AuthenticatedSocket, caseId: string): Promi
         return true;
     }
 
-    if (user.role === UserRole.SUPERVISOR) {
-        return true;
-    }
 
     if (user.role === UserRole.AGENT) {
         return caseData.assignedTo === user.id;

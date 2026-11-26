@@ -102,7 +102,7 @@ export interface ResolveCaseDto {
 
 export interface EscalateCaseDto {
     reason: string;
-    escalateTo?: 'SUPERVISOR' | 'GRO';
+    escalateTo?: 'GRO';
 }
 
 export interface AddNoteDto {
@@ -501,7 +501,6 @@ class CaseService {
                 (m) =>
                     m.status === UserStatus.ACTIVE &&
                     (m.role === UserRole.AGENT ||
-                        m.role === UserRole.SUPERVISOR ||
                         m.role === UserRole.GRO)
             );
 
@@ -978,11 +977,11 @@ class CaseService {
                     const queueMembers = await queueMemberRepository.findMembersByQueue(
                         caseData.assignedQueueId
                     );
-                    const supervisor = queueMembers.find(
-                        (m) => m.role === UserRole.SUPERVISOR && m.status === UserStatus.ACTIVE
+                    const groMember = queueMembers.find(
+                        (m) => m.role === UserRole.GRO && m.status === UserStatus.ACTIVE
                     );
-                    if (supervisor) {
-                        targetUserId = supervisor.id;
+                    if (groMember) {
+                        targetUserId = groMember.id;
                     }
                 }
             }
@@ -1066,7 +1065,7 @@ class CaseService {
                     escalatedByName: escalatedByUser
                         ? `${escalatedByUser.firstName} ${escalatedByUser.lastName}`
                         : 'Unknown',
-                    escalateTo: dto.escalateTo || 'SUPERVISOR',
+                    escalateTo: dto.escalateTo || 'GRO',
                     reason: dto.reason,
                     newAgentId: targetUserId,
                     newAgentName: targetAgent

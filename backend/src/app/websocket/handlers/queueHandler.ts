@@ -27,7 +27,7 @@ const canAccessQueue = async (socket: AuthenticatedSocket, queueId: string): Pro
     const queue = await queueRepository.findById(queueId);
     if (!queue) return false;
 
-    if (user.role === UserRole.SUPERVISOR || user.role === UserRole.AGENT) {
+    if (user.role === UserRole.AGENT) {
         const isMember = await queueMemberRepository.isMember(queueId, user.id);
         return isMember;
     }

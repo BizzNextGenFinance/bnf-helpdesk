@@ -58,7 +58,6 @@ const UserEmail = styled.div`
 const roleOptions = [
   { value: "", label: "All Roles" },
   { value: "ADMIN", label: "Admin" },
-  { value: "SUPERVISOR", label: "Supervisor" },
   { value: "GRO", label: "GRO" },
   { value: "AGENT", label: "Agent" },
 ];
@@ -73,7 +72,6 @@ const statusOptions = [
 
 const roleFormOptions = [
   { value: "AGENT", label: "Agent" },
-  { value: "SUPERVISOR", label: "Supervisor" },
   { value: "GRO", label: "GRO" },
   { value: "ADMIN", label: "Admin" },
 ];

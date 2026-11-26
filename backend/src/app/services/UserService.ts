@@ -454,24 +454,12 @@ class UserService {
             return true;
         }
 
-        if (viewerRole === UserRole.SUPERVISOR) {
-            const viewerQueues = await this.getUserQueues(viewerUserId);
-            const targetQueues = await this.getUserQueues(targetUserId);
-
-            const viewerQueueIds = new Set(viewerQueues.map((q) => q.id));
-            return targetQueues.some((q) => viewerQueueIds.has(q.id));
-        }
-
         return viewerUserId === targetUserId;
     }
 
     async canManageQueue(userRole: UserRole, userId: string, queueId: string): Promise<boolean> {
         if (userRole === UserRole.ADMIN) {
             return true;
-        }
-
-        if (userRole === UserRole.SUPERVISOR) {
-            return queueMemberRepository.isMember(queueId, userId);
         }
 
         return false;
