@@ -19,6 +19,7 @@ export const CASE_ESCALATE_SUCCESS = "CASE_ESCALATE_SUCCESS";
 export const CASE_RESOLVE_SUCCESS = "CASE_RESOLVE_SUCCESS";
 export const CASE_CLOSE_SUCCESS = "CASE_CLOSE_SUCCESS";
 export const CASE_REOPEN_SUCCESS = "CASE_REOPEN_SUCCESS";
+export const CASE_HANDOVER_SUCCESS = "CASE_HANDOVER_SUCCESS";
 
 export const MESSAGES_FETCH_REQUEST = "MESSAGES_FETCH_REQUEST";
 export const MESSAGES_FETCH_SUCCESS = "MESSAGES_FETCH_SUCCESS";
@@ -211,6 +212,31 @@ export const reopenCase = (caseId, reason) => async (dispatch) => {
     return response;
   } catch (error) {
     dispatch(showToast(error.message || "Failed to reopen case", "error"));
+    throw error;
+  }
+};
+
+// Human handover
+export const takeoverCase = (caseId) => async (dispatch) => {
+  try {
+    const response = await CaseService.takeover(caseId);
+    dispatch({ type: CASE_HANDOVER_SUCCESS, payload: response.data.data });
+    dispatch(showToast("You have taken over this conversation", "success"));
+    return response;
+  } catch (error) {
+    dispatch(showToast(error.message || "Failed to take over case", "error"));
+    throw error;
+  }
+};
+
+export const leaveCaseHandover = (caseId) => async (dispatch) => {
+  try {
+    const response = await CaseService.leaveHandover(caseId);
+    dispatch({ type: CASE_HANDOVER_SUCCESS, payload: response.data.data });
+    dispatch(showToast("You have left the conversation", "success"));
+    return response;
+  } catch (error) {
+    dispatch(showToast(error.message || "Failed to leave case", "error"));
     throw error;
   }
 };

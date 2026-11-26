@@ -26,11 +26,13 @@ export const socketAuthMiddleware = async (
     next: (err?: Error) => void
 ): Promise<void> => {
     try {
-        // Try multiple sources: cookie first, then auth object, then header
+        // Try multiple sources: auth object first (for customer tokens), then cookie, then header
+        // Prioritizing auth.token allows customer WebChat to authenticate even when
+        // agent cookies exist in the same browser session
         const cookies = parseCookies(socket.handshake.headers.cookie);
         const token =
-            cookies[env.cookie.accessToken.name] ||
             socket.handshake.auth.token ||
+            cookies[env.cookie.accessToken.name] ||
             socket.handshake.headers.authorization?.split(' ')[1];
 
         if (!token) {
@@ -52,9 +54,12 @@ export const socketAuthMiddleware = async (
 
         const decoded = tokenService.verifyAccessToken(token);
 
+        // Customer JWTs use 'customerId' as sub and 'mobile' instead of 'email'
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const raw = decoded as any;
         const user: SocketUser = {
-            id: decoded.sub,
-            email: decoded.email,
+            id: decoded.sub || raw.customerId,
+            email: decoded.email || raw.mobile || '',
             role: decoded.role,
             name: decoded.name,
         };

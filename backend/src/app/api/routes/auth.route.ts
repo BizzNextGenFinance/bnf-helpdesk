@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authController } from '../controllers/AuthController';
+import { customerAuthController } from '../controllers/CustomerAuthController';
 import { requireAuth } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
 import {
@@ -10,6 +11,10 @@ import {
 } from '../validators/authValidators';
 
 const router = Router();
+
+// Customer OTP auth — public, no middleware
+router.post('/customer/request-otp', customerAuthController.requestOtp.bind(customerAuthController));
+router.post('/customer/verify-otp', customerAuthController.verifyOtp.bind(customerAuthController));
 
 router.post('/login', validate(loginSchema), authController.login.bind(authController));
 

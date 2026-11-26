@@ -20,6 +20,7 @@ export interface CaseAttributes {
     pickedAt: Date | null;
     isEscalated: boolean;
     isSensitive: boolean;
+    humanHandover: boolean;
     escalationCount: number;
     escalatedAt: Date | null;
     escalatedBy: string | null;
@@ -33,6 +34,7 @@ export interface CaseAttributes {
     closureReason: string | null;
     reopenCount: number;
     lastReopenedAt: Date | null;
+    humanHandover: boolean;
     csatScore: number | null;
     csatFeedback: string | null;
     csatSubmittedAt: Date | null;
@@ -53,6 +55,7 @@ export interface CaseCreationAttributes extends Optional<
     | 'pickedAt'
     | 'isEscalated'
     | 'isSensitive'
+    | 'humanHandover'
     | 'escalationCount'
     | 'escalatedAt'
     | 'escalatedBy'
@@ -92,6 +95,7 @@ export class Case extends Model<CaseAttributes, CaseCreationAttributes> implemen
     declare pickedAt: Date | null;
     declare isEscalated: boolean;
     declare isSensitive: boolean;
+    declare humanHandover: boolean;
     declare escalationCount: number;
     declare escalatedAt: Date | null;
     declare escalatedBy: string | null;
@@ -213,6 +217,12 @@ Case.init(
             allowNull: false,
             defaultValue: false,
             field: 'is_sensitive',
+        },
+        humanHandover: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
+            field: 'human_handover',
         },
         escalationCount: {
             type: DataTypes.INTEGER,

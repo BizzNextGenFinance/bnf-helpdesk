@@ -3,6 +3,7 @@ import ChatMessage from "../../common/components/ChatMessage";
 import ReplyBox from "../../common/components/ReplyBox";
 import { useChat } from "../../common/hooks/useChat";
 import { formatDate } from "../../common/utils/helpers";
+import styled from "styled-components";
 import {
   ChatContainer,
   MessagesContainer,
@@ -14,7 +15,18 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "./styles";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, UserCheck } from "lucide-react";
+
+const TakeoverBanner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+  padding: var(--Space-3) var(--Space-4);
+  background: var(--Color-Background-Subtle, #f8f9fa);
+  border-top: 1px solid var(--Color-Border-Default);
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Text-Subtle);
+`;
 
 const groupMessagesByDate = (messages) => {
   const groups = [];
@@ -169,21 +181,28 @@ export const ChatPanel = ({
         )}
       </MessagesContainer>
 
-      <ReplyBox
-        onSend={handleSend}
-        selectedFile={selectedFile}
-        onFileSelect={handleFileSelect}
-        onFileClear={handleFileClear}
-        templates={templates}
-        disabled={disabled || isSending || caseData?.status === "CLOSED"}
-        typingUsers={typingUsers}
-        onTyping={sendTyping}
-        placeholder={
-          caseData?.status === "CLOSED"
-            ? "This case is closed"
-            : "Type your message..."
-        }
-      />
+      {caseData?.humanHandover ? (
+        <ReplyBox
+          onSend={handleSend}
+          selectedFile={selectedFile}
+          onFileSelect={handleFileSelect}
+          onFileClear={handleFileClear}
+          templates={templates}
+          disabled={disabled || isSending || caseData?.status === "CLOSED"}
+          typingUsers={typingUsers}
+          onTyping={sendTyping}
+          placeholder={
+            caseData?.status === "CLOSED"
+              ? "This case is closed"
+              : "Type your message..."
+          }
+        />
+      ) : (
+        <TakeoverBanner>
+          <UserCheck size={16} />
+          Click &quot;Take Over&quot; in the header to start chatting with the customer
+        </TakeoverBanner>
+      )}
     </ChatContainer>
   );
 };

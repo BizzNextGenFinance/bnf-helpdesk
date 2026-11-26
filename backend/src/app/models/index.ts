@@ -27,6 +27,7 @@ export * from './PasswordResetToken';
 export * from './CaseNote';
 export * from './AgentPresence';
 export * from './ResponseTemplate';
+export * from './Customer';
 
 export { setupAssociations } from './associations';
 
@@ -58,6 +59,7 @@ import { PasswordResetToken } from './PasswordResetToken';
 import { CaseNote } from './CaseNote';
 import { AgentPresence } from './AgentPresence';
 import { ResponseTemplate } from './ResponseTemplate';
+import { Customer } from './Customer';
 
 export const models = {
     User,
@@ -88,4 +90,5 @@ export const models = {
     CaseNote,
     AgentPresence,
     ResponseTemplate,
+    Customer,
 };

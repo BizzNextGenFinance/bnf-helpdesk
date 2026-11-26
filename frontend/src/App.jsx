@@ -21,6 +21,7 @@ import SlaConfiguration from "./pages/SlaConfiguration";
 import TemplateManagement from "./pages/TemplateManagement";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import WebChat from "./pages/WebChat";
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -150,6 +151,7 @@ function App() {
         {/* Public Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/set-password" element={<SetPassword />} />
+        <Route path="/chat" element={<WebChat />} />
 
         {/* Home Redirect */}
         <Route path="/" element={<HomeRedirect />} />

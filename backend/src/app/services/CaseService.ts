@@ -59,7 +59,7 @@ import {
 } from '../websocket/types';
 
 export interface CreateCaseDto {
-    customerId: string;
+    customerId?: string;
     customerName: string;
     customerMobile: string;
     customerEmail?: string;
@@ -157,6 +157,7 @@ export interface CaseResponse {
     channel: ChannelType;
     isEscalated: boolean;
     isSensitive: boolean;
+    humanHandover: boolean;
     escalationCount: number;
     reopenCount: number;
     category: CategoryBasicInfo | null;
@@ -207,6 +208,7 @@ class CaseService {
             }
 
             const caseNumber = await caseRepository.generateCaseNumber({ transaction });
+            const customerId = dto.customerId || uuidv4(); // prototype: generate temp ID when no OTP auth
 
             let assignedQueueId: string | null = null;
             if (category.defaultQueueId) {
@@ -219,7 +221,7 @@ class CaseService {
             const newCase = await caseRepository.create(
                 {
                     caseNumber,
-                    customerId: dto.customerId,
+                    customerId,
                     customerName: dto.customerName,
                     customerMobile: dto.customerMobile,
                     customerEmail: dto.customerEmail || null,
@@ -366,6 +368,30 @@ class CaseService {
         logger.info({ caseId, updatedBy }, 'Case updated');
 
         return this.getCaseById(caseId);
+    }
+
+    async takeoverCase(caseId: string, agentId: string): Promise<CaseResponse> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+        await caseRepository.update(caseId, { humanHandover: true });
+        logger.info({ caseId, agentId }, 'Human handover activated');
+        const response = await this.getCaseById(caseId);
+        this.emitCaseUpdated(response);
+        return response;
+    }
+
+    async leaveCaseHandover(caseId: string, agentId: string): Promise<CaseResponse> {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+        await caseRepository.update(caseId, { humanHandover: false });
+        logger.info({ caseId, agentId }, 'Human handover deactivated');
+        const response = await this.getCaseById(caseId);
+        this.emitCaseUpdated(response);
+        return response;
     }
 
     async acknowledgeCase(caseId: string, acknowledgedBy: string): Promise<CaseResponse> {
@@ -1357,6 +1383,7 @@ class CaseService {
             channel: caseData.channel,
             isEscalated: caseData.isEscalated,
             isSensitive: caseData.isSensitive,
+            humanHandover: caseData.humanHandover,
             escalationCount: caseData.escalationCount,
             reopenCount: caseData.reopenCount,
             category: category
@@ -1523,7 +1550,7 @@ class CaseService {
 
     async sendMessage(
         caseId: string,
-        data: { content: string; isInternal: boolean; senderId: string; file?: UploadedFile }
+        data: { content: string; isInternal: boolean; senderId?: string; file?: UploadedFile }
     ): Promise<{
         id: string;
         content: string;
@@ -1557,7 +1584,7 @@ class CaseService {
             });
         }
 
-        const sender = await userRepository.findById(data.senderId);
+        const sender = data.senderId ? await userRepository.findById(data.senderId) : null;
 
         // Validate file before starting the transaction to fail fast on invalid input
         if (data.file) {
@@ -1571,8 +1598,8 @@ class CaseService {
         try {
             const message = await Message.create({
                 conversationId: conversation.id,
-                senderType: SenderType.AGENT,
-                senderId: data.senderId,
+                senderType: data.senderId ? SenderType.AGENT : SenderType.CUSTOMER,
+                senderId: data.senderId || null,
                 messageType: MessageType.TEXT,
                 content: data.content,
                 isInternalNote: data.isInternal,
@@ -1638,7 +1665,7 @@ class CaseService {
                     caseId,
                     conversationId: conversation.id,
                     senderType: message.senderType,
-                    senderId: data.senderId,
+                    senderId: data.senderId ?? '',
                     senderName: sender ? `${sender.firstName} ${sender.lastName}` : null,
                     content: message.content,
                     isInternal: message.isInternalNote,

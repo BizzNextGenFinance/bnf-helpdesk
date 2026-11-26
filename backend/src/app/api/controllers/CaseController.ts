@@ -98,6 +98,7 @@ class CaseController {
 
             if (viewerRole === UserRole.AGENT) {
                 effectiveAgentId = viewerId;
+            }
 
             const result = await caseService.listCases(
                 {
@@ -164,6 +165,28 @@ class CaseController {
                     timestamp: new Date().toISOString(),
                 },
             });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async takeover(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const agentId = req.user!.id;
+            const result = await caseService.takeoverCase(id, agentId);
+            res.status(200).json({ success: true, data: result, meta: { timestamp: new Date().toISOString() } });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async leaveHandover(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const agentId = req.user!.id;
+            const result = await caseService.leaveCaseHandover(id, agentId);
+            res.status(200).json({ success: true, data: result, meta: { timestamp: new Date().toISOString() } });
         } catch (error) {
             next(error);
         }
@@ -563,10 +586,13 @@ class CaseController {
         try {
             const { id } = req.params;
             const { content, isInternal } = req.body;
-            const senderId = req.user!.id;
-            const viewerRole = req.user?.role;
+            const viewerRole = req.user?.role as string | undefined;
 
-            // Check access for agents
+            // Staff roles send as AGENT (senderId set); CUSTOMER role or no auth sends as CUSTOMER
+            const isStaff = viewerRole && ['ADMIN', 'GRO', 'AGENT'].includes(viewerRole);
+            const senderId = isStaff ? req.user!.id : undefined;
+
+            // Check access for agents — only the assigned agent can send
             if (viewerRole === UserRole.AGENT) {
                 const caseData = await caseService.getCaseById(id);
                 if (caseData.assignedAgent?.id !== senderId) {

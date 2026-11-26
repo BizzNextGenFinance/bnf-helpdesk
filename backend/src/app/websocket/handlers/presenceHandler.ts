@@ -181,6 +181,13 @@ export const registerPresenceHandlers = (socket: AuthenticatedSocket): void => {
 export const handleUserConnect = async (socket: AuthenticatedSocket): Promise<void> => {
     const user = socket.data.user;
 
+    // Customers are not in the users table — skip presence/queue setup
+    if ((user.role as string) === 'CUSTOMER') {
+        socketService.registerUserSocket(user.id, socket.id);
+        logger.info({ userId: user.id, socketId: socket.id }, 'Customer socket connected');
+        return;
+    }
+
     try {
         const userRoom = `${ROOM_PREFIX.USER}${user.id}`;
         socketService.joinRoom(socket, userRoom);
@@ -224,6 +231,12 @@ export const handleUserConnect = async (socket: AuthenticatedSocket): Promise<vo
 
 export const handleUserDisconnect = async (socket: AuthenticatedSocket): Promise<void> => {
     const user = socket.data.user;
+
+    if ((user.role as string) === 'CUSTOMER') {
+        socketService.unregisterUserSocket(user.id, socket.id);
+        logger.info({ userId: user.id, socketId: socket.id }, 'Customer socket disconnected');
+        return;
+    }
 
     try {
         socketService.unregisterUserSocket(user.id, socket.id);

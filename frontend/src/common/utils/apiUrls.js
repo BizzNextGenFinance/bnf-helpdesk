@@ -12,6 +12,8 @@ export function toApiUrl(path) {
 export const URLS = {
   // Auth
   login: toApiUrl("/api/v1/auth/login"),
+  customerRequestOtp: toApiUrl("/api/v1/auth/customer/request-otp"),
+  customerVerifyOtp: toApiUrl("/api/v1/auth/customer/verify-otp"),
   logout: toApiUrl("/api/v1/auth/logout"),
   refresh: toApiUrl("/api/v1/auth/refresh"),
   me: toApiUrl("/api/v1/auth/me"),
@@ -61,6 +63,8 @@ export const URLS = {
   caseNotes: (id) => toApiUrl(`/api/v1/cases/${id}/notes`),
   caseHistory: (id) => toApiUrl(`/api/v1/cases/${id}/history`),
   caseMessages: (id) => toApiUrl(`/api/v1/cases/${id}/messages`),
+  caseTakeover: (id) => toApiUrl(`/api/v1/cases/${id}/takeover`),
+  caseLeave: (id) => toApiUrl(`/api/v1/cases/${id}/leave`),
 
   // SLA
   slaConfigs: toApiUrl("/api/v1/sla-configs"),

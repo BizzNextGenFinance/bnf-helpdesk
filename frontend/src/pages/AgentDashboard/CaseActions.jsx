@@ -7,6 +7,8 @@ import {
   RotateCcw,
   XCircle,
   MoreHorizontal,
+  UserCheck,
+  LogOut,
 } from "lucide-react";
 import Button from "../../common/components/Button";
 import Modal from "../../common/components/Modal";
@@ -79,6 +81,8 @@ export const CaseActions = ({
   onResolve,
   onClose,
   onReopen,
+  onTakeover,
+  onLeaveHandover,
   disabled = false,
 }) => {
   const [showDropdown, setShowDropdown] = useState(false);
@@ -265,6 +269,32 @@ export const CaseActions = ({
   return (
     <>
       <ActionsContainer>
+        {!isClosed && !isResolved && (
+          caseData?.humanHandover ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<LogOut size={16} />}
+              onClick={() => onLeaveHandover?.(caseData.id)}
+              disabled={disabled}
+              title="Leave the conversation"
+            >
+              Leave Case
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<UserCheck size={16} />}
+              onClick={() => onTakeover?.(caseData.id)}
+              disabled={disabled}
+              title="Take over this conversation from AI"
+            >
+              Take Over
+            </Button>
+          )
+        )}
+
         {!isClosed && !isResolved && (
           <Button
             variant="primary"

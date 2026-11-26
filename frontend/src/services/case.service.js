@@ -40,6 +40,14 @@ export const CaseService = {
     return ApiService.post(URLS.caseEscalate(id), { data: { reason, escalateTo } });
   },
 
+  takeover: (id) => {
+    return ApiService.post(URLS.caseTakeover(id));
+  },
+
+  leaveHandover: (id) => {
+    return ApiService.post(URLS.caseLeave(id));
+  },
+
   resolve: (id, resolution) => {
     return ApiService.post(URLS.caseResolve(id), { data: { resolution } });
   },

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { caseController } from '../controllers/CaseController';
 import { attachmentController } from '../controllers/AttachmentController';
-import { requireAuth, requireRole } from '../middlewares/auth';
+import { requireAuth, requireRole, optionalAuth } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
 import { upload } from '../middlewares/upload';
 import {
@@ -24,9 +24,9 @@ import { UserRole } from '../../models';
 
 const router = Router();
 
+// PROTOTYPE: public case creation — in production this will require OTP-verified customer session
 router.post(
     '/',
-    requireAuth,
     validate(createCaseSchema),
     caseController.createCase.bind(caseController)
 );
@@ -57,6 +57,22 @@ router.patch(
     requireAuth,
     validate(updateCaseSchema),
     caseController.updateCase.bind(caseController)
+);
+
+router.post(
+    '/:id/takeover',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.takeover.bind(caseController)
+);
+
+router.post(
+    '/:id/leave',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.leaveHandover.bind(caseController)
 );
 
 router.post(
@@ -200,18 +216,17 @@ router.get(
     caseController.getValidTransitions.bind(caseController)
 );
 
+// Optional auth: agents get req.user from cookie; customers/unauthenticated pass through
 router.get(
     '/:id/messages',
-    requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    optionalAuth,
     validate(caseIdParamSchema),
     caseController.getMessages.bind(caseController)
 );
 
 router.post(
     '/:id/messages',
-    requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    optionalAuth,
     upload.single('file'),
     caseController.sendMessage.bind(caseController)
 );

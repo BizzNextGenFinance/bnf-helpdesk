@@ -157,6 +157,8 @@ export const CaseDetail = ({
     resolve,
     close,
     reopen,
+    takeover,
+    leaveHandover,
   } = useCases();
 
   const loadAttachments = useCallback(async () => {
@@ -282,6 +284,8 @@ export const CaseDetail = ({
             onResolve={resolve}
             onClose={close}
             onReopen={reopen}
+            onTakeover={takeover}
+            onLeaveHandover={leaveHandover}
           />
           <IconButton onClick={onTogglePanel} title={isPanelOpen ? "Hide details" : "Show details"}>
             {isPanelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}

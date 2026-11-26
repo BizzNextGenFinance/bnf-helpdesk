@@ -23,6 +23,7 @@ export * from './CaseNoteRepository';
 export * from './AgentPresenceRepository';
 export * from './ResponseTemplateRepository';
 export * from './AttachmentRepository';
+export * from './CustomerRepository';
 
 import { userRepository } from './UserRepository';
 import { queueRepository } from './QueueRepository';
@@ -48,6 +49,7 @@ import { caseNoteRepository } from './CaseNoteRepository';
 import { agentPresenceRepository } from './AgentPresenceRepository';
 import { responseTemplateRepository } from './ResponseTemplateRepository';
 import { attachmentRepository } from './AttachmentRepository';
+import { customerRepository } from './CustomerRepository';
 
 export const repositories = {
     user: userRepository,
@@ -74,4 +76,5 @@ export const repositories = {
     agentPresence: agentPresenceRepository,
     responseTemplate: responseTemplateRepository,
     attachment: attachmentRepository,
+    customer: customerRepository,
 };

@@ -6,11 +6,7 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const createCaseSchema = z.object({
     body: z.object({
-        customerId: z
-            .string({ required_error: 'Customer ID is required' })
-            .min(1, 'Customer ID is required')
-            .max(50, 'Customer ID must be less than 50 characters')
-            .trim(),
+        customerId: z.string().uuid('Invalid customer ID format').optional(),
         customerName: z
             .string({ required_error: 'Customer name is required' })
             .min(1, 'Customer name is required')

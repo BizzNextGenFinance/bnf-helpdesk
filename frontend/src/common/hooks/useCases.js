@@ -16,6 +16,8 @@ import {
   resolveCase,
   closeCase,
   reopenCase,
+  takeoverCase,
+  leaveCaseHandover,
   addNote,
   sendMessage,
 } from "../redux/actions/caseActions";
@@ -134,6 +136,16 @@ export const useCases = () => {
     [dispatch]
   );
 
+  const takeover = useCallback(
+    (caseId) => dispatch(takeoverCase(caseId)),
+    [dispatch]
+  );
+
+  const leaveHandover = useCallback(
+    (caseId) => dispatch(leaveCaseHandover(caseId)),
+    [dispatch]
+  );
+
   const createNote = useCallback(
     (caseId, noteData) => dispatch(addNote(caseId, noteData)),
     [dispatch]
@@ -177,6 +189,8 @@ export const useCases = () => {
     resolve,
     close,
     reopen,
+    takeover,
+    leaveHandover,
     createNote,
     send,
   };

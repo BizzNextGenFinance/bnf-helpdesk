@@ -4,36 +4,47 @@ const WS_URL = import.meta.env?.VITE_WS_URL || import.meta.env?.VITE_API_BASE_UR
 
 class SocketService {
   socket = null;
+  currentToken = null;
   listeners = new Map();
+  pendingEmits = [];
 
-  connect() {
-    if (this.socket?.connected) {
+  connect(token = null) {
+    // If socket exists but we're connecting with a different token (e.g., customer token),
+    // disconnect and reconnect with the new token
+    if (this.socket && token && this.currentToken !== token) {
+      this.disconnect();
+    }
+
+    // Return existing socket if it already exists (connected, connecting, or reconnecting).
+    // Prevents React Strict Mode from creating duplicate sockets on the double-effect run.
+    if (this.socket) {
       return this.socket;
     }
 
-    this.socket = io(WS_URL, {
-      withCredentials: true, // Send cookies for auth
+    const opts = {
+      withCredentials: true,
       transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-    });
+    };
+
+    if (token) {
+      opts.auth = { token };
+    }
+
+    this.socket = io(WS_URL, opts);
+    this.currentToken = token;
 
     this.socket.on("connect", () => {
-      console.log("[Socket] Connected:", this.socket.id);
+      // Flush any events that were queued before the connection was established
+      const queued = this.pendingEmits.splice(0);
+      queued.forEach(({ event, data }) => this.socket?.emit(event, data));
     });
 
-    this.socket.on("disconnect", (reason) => {
-      console.log("[Socket] Disconnected:", reason);
-    });
-
-    this.socket.on("connect_error", (error) => {
-      console.error("[Socket] Connection error:", error.message);
-    });
-
-    this.socket.on("reconnect", (attemptNumber) => {
-      console.log("[Socket] Reconnected after", attemptNumber, "attempts");
+    this.socket.on("disconnect", () => {
+      this.pendingEmits = [];
     });
 
     return this.socket;
@@ -43,6 +54,7 @@ class SocketService {
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
+      this.currentToken = null;
       this.listeners.clear();
     }
   }
@@ -70,13 +82,20 @@ class SocketService {
     };
   }
 
-  // Generic emit
+  // Generic emit - only works when connected
   emit(event, data) {
-    if (!this.socket?.connected) {
-      console.warn("[Socket] Cannot emit, not connected");
-      return;
-    }
+    if (!this.socket?.connected) return;
     this.socket.emit(event, data);
+  }
+
+  // Safe emit: if connected emit immediately, otherwise queue until connected
+  safeEmit(event, data) {
+    if (this.socket?.connected) {
+      this.socket.emit(event, data);
+    } else {
+      // Queue the event — flushed in the "connect" handler above
+      this.pendingEmits.push({ event, data });
+    }
   }
 
   // Case events
@@ -102,7 +121,7 @@ class SocketService {
 
   // Chat room management
   joinCaseRoom(caseId) {
-    this.emit("chat:join", { caseId });
+    this.safeEmit("chat:join", { caseId });
   }
 
   leaveCaseRoom(caseId) {
