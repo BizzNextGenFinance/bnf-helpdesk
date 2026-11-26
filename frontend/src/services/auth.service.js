@@ -15,7 +15,7 @@ export const AuthService = {
   },
 
   refresh: () => {
-    return ApiService.post(URLS.refresh, { skipAuthRefresh: true });
+    return ApiService.post(URLS.refresh);
   },
 
   changePassword: (currentPassword, newPassword) => {

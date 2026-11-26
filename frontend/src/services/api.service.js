@@ -8,29 +8,41 @@ const commonOptions = {
   },
 };
 
+// Auth error codes from backend
+const AUTH_ERROR_CODES = {
+  NOT_AUTHENTICATED: "AE-401",   // No token provided
+  TOKEN_EXPIRED: "AE-1002",      // Access token expired (refresh possible)
+  TOKEN_INVALID: "AE-1003",      // Invalid or revoked token
+};
+
 const axiosInstance = axios.create(commonOptions);
 
-// Response interceptor for token refresh
+// Response interceptor for automatic token refresh
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const errorCode = error.response?.data?.code;
 
-    // Skip auth refresh for certain endpoints
-    const skipPaths = ["/login", "/logout", "/refresh", "/signup"];
-    const requestUrl = originalRequest.url || "";
-    const shouldSkip = skipPaths.some((p) => requestUrl.includes(p));
+    // Only attempt refresh if the error is specifically "token expired" (AE-1002)
+    // Other 401s like "not authenticated" (AE-401) should NOT trigger refresh
+    const isTokenExpired = errorCode === AUTH_ERROR_CODES.TOKEN_EXPIRED;
 
-    if (error.response?.status === 401 && !originalRequest._authRetry && !shouldSkip) {
+    if (isTokenExpired && !originalRequest._authRetry) {
       originalRequest._authRetry = true;
 
       try {
         // Refresh will set new cookies automatically
         await axios.post(URLS.refresh, {}, { withCredentials: true });
+        // Retry the original request with refreshed token
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        window.location.href = "/login";
-        return Promise.reject(refreshError);
+        // Refresh failed — redirect to login if not already there
+        const isOnLogin = window.location.pathname === "/login";
+        if (!isOnLogin) {
+          window.location.href = "/login";
+        }
+        return Promise.reject(normalizeError(refreshError));
       }
     }
 
@@ -49,8 +61,8 @@ function normalizeError(error) {
 
   const normalizedError = new Error(message);
   normalizedError.status = error.response?.status;
-  normalizedError.code = data?.error?.code || data?.code;
-  normalizedError.details = data?.error?.details;
+  normalizedError.code = data?.code;
+  normalizedError.details = data?.errors;
   return normalizedError;
 }
 
