@@ -1,7 +1,9 @@
-import { Queue, User, CaseStatus, SettingDataType } from '../models';
+import { Queue, User, Category, UserRole, CaseStatus, SettingDataType } from '../models';
 import {
     queueRepository,
     queueMemberRepository,
+    categoryRepository,
+    userRepository,
     caseRepository,
     systemSettingRepository,
     PaginatedResult,
@@ -50,6 +52,19 @@ export interface QueueStats {
     pendingCases: number;
     avgResolutionHours: number | null;
     casesToday: number;
+}
+
+export interface QueueDetailResponse {
+    id: string;
+    code: string;
+    name: string;
+    description: string | null;
+    isGroQueue: boolean;
+    isActive: boolean;
+    categories: Array<{ id: string; name: string; code: string }>;
+    members: Array<{ id: string; name: string; email: string; role: string }>;
+    stats: { openCases: number; inProgressCases: number };
+    createdAt: Date;
 }
 
 class QueueService {
@@ -280,6 +295,119 @@ class QueueService {
         }
 
         return this.toQueueResponse(queue);
+    }
+
+    async getQueueDetailsAsync(queueId: string): Promise<QueueDetailResponse> {
+        const queue = await queueRepository.findByIdWithDetails(queueId);
+        if (!queue) {
+            throw new NotFound('Queue not found', 'AE-QUEUE001');
+        }
+
+        const stats = await queueRepository.getQueueStats(queueId);
+        const categories = (queue.get('categories') as Category[]) || [];
+        const members = (queue.get('members') as User[]) || [];
+
+        return {
+            id: queue.id,
+            code: queue.code,
+            name: queue.name,
+            description: queue.description,
+            isGroQueue: queue.isGroQueue,
+            isActive: queue.isActive,
+            categories: categories.map((c) => ({ id: c.id, name: c.name, code: c.code })),
+            members: members.map((m) => ({
+                id: m.id,
+                name: `${m.firstName} ${m.lastName}`,
+                email: m.email,
+                role: m.role,
+            })),
+            stats: {
+                openCases: stats.totalCount,
+                inProgressCases: stats.inProgressCount,
+            },
+            createdAt: queue.createdAt,
+        };
+    }
+
+    async getQueueCategoriesAsync(queueId: string): Promise<Array<{ id: string; name: string; code: string }>> {
+        const queue = await queueRepository.findById(queueId);
+        if (!queue) {
+            throw new NotFound('Queue not found', 'AE-QUEUE001');
+        }
+
+        const categories = await queueRepository.findCategories(queueId);
+        return categories.map((c) => ({ id: c.id, name: c.name, code: c.code }));
+    }
+
+    async assignCategoryAsync(queueId: string, categoryId: string): Promise<void> {
+        const queue = await queueRepository.findById(queueId);
+        if (!queue) {
+            throw new NotFound('Queue not found', 'AE-QUEUE001');
+        }
+
+        const category = await categoryRepository.findById(categoryId);
+        if (!category) {
+            throw new NotFound('Category not found', 'AE-CAT001');
+        }
+
+        const existing = await queueRepository.findCategories(queueId);
+        if (existing.some((c) => c.id === categoryId)) {
+            throw new Conflict('Category already assigned to this queue', 'AE-QUEUE011');
+        }
+
+        await queueRepository.addCategory(queueId, categoryId);
+        logger.info({ queueId, categoryId }, 'Category assigned to queue');
+    }
+
+    async removeCategoryAsync(queueId: string, categoryId: string): Promise<void> {
+        const queue = await queueRepository.findById(queueId);
+        if (!queue) {
+            throw new NotFound('Queue not found', 'AE-QUEUE001');
+        }
+
+        await queueRepository.removeCategory(queueId, categoryId);
+        logger.info({ queueId, categoryId }, 'Category removed from queue');
+    }
+
+    async addMemberAsync(queueId: string, userId: string, addedBy: string): Promise<void> {
+        const queue = await queueRepository.findById(queueId);
+        if (!queue) {
+            throw new NotFound('Queue not found', 'AE-QUEUE001');
+        }
+
+        const user = await userRepository.findById(userId);
+        if (!user) {
+            throw new NotFound('User not found', 'AE-USER001');
+        }
+
+        if (user.role !== UserRole.AGENT && user.role !== UserRole.SUPERVISOR) {
+            throw new BusinessError(
+                'Only agents and supervisors can be added to queues',
+                'AE-QUEUE008'
+            );
+        }
+
+        const isMember = await queueMemberRepository.isMember(queueId, userId);
+        if (isMember) {
+            throw new Conflict('User is already a member of this queue', 'AE-QUEUE009');
+        }
+
+        await queueRepository.addMember(queueId, userId, addedBy);
+        logger.info({ queueId, userId, addedBy }, 'Member added to queue');
+    }
+
+    async removeMemberAsync(queueId: string, userId: string): Promise<void> {
+        const queue = await queueRepository.findById(queueId);
+        if (!queue) {
+            throw new NotFound('Queue not found', 'AE-QUEUE001');
+        }
+
+        const removed = await queueRepository.removeMember(queueId, userId);
+        if (!removed) {
+            throw new NotFound('Member not found in this queue', 'AE-QUEUE010');
+        }
+
+        logger.info({ queueId, userId }, 'Member removed from queue');
     }
 
     private async hasActiveCases(queueId: string): Promise<boolean> {

@@ -20,13 +20,14 @@ const CONTENT_TYPES = {
 
 const MessageWrapper = styled.div`
   display: flex;
+  align-items: flex-start;
   gap: var(--Space-2);
   margin-bottom: var(--Space-3);
 
   ${({ $type }) =>
-    $type === MESSAGE_TYPES.AGENT &&
+    ($type === MESSAGE_TYPES.AGENT || $type === MESSAGE_TYPES.INTERNAL) &&
     css`
-      flex-direction: row-reverse;
+      justify-content: flex-end;
     `}
 
   ${({ $type }) =>
@@ -42,7 +43,7 @@ const MessageContent = styled.div`
   flex-direction: column;
 
   ${({ $type }) =>
-    $type === MESSAGE_TYPES.AGENT &&
+    ($type === MESSAGE_TYPES.AGENT || $type === MESSAGE_TYPES.INTERNAL) &&
     css`
       align-items: flex-end;
     `}
@@ -68,14 +69,14 @@ const Bubble = styled.div`
         return css`
           background: var(--Color-Action-Primary);
           color: var(--Color-Text-Inverse);
-          border-bottom-right-radius: var(--Radius-SM);
+          border-top-right-radius: var(--Radius-SM);
         `;
       case MESSAGE_TYPES.CUSTOMER:
         return css`
           background: var(--Color-Background-Subtle);
           color: var(--Color-Text-Default);
           border: 1px solid var(--Color-Border-Default);
-          border-bottom-left-radius: var(--Radius-SM);
+          border-top-left-radius: var(--Radius-SM);
         `;
       case MESSAGE_TYPES.SYSTEM:
         return css`
@@ -89,7 +90,7 @@ const Bubble = styled.div`
           background: var(--Color-Status-Warning-Light);
           color: var(--Color-Text-Default);
           border: 1px dashed var(--Color-Status-Warning-Border);
-          border-bottom-right-radius: var(--Radius-SM);
+          border-top-right-radius: var(--Radius-SM);
         `;
       default:
         return css`

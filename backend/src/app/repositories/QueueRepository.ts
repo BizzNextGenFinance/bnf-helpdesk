@@ -4,7 +4,17 @@ import {
     PaginationParams,
     PaginatedResult,
 } from './BaseRepository';
-import { Queue, QueueAttributes, QueueCreationAttributes, Case, User, CaseStatus } from '../models';
+import {
+    Queue,
+    QueueAttributes,
+    QueueCreationAttributes,
+    QueueMember,
+    QueueCategory,
+    Category,
+    Case,
+    User,
+    CaseStatus,
+} from '../models';
 import { Op } from 'sequelize';
 
 export interface QueueFilterDto {
@@ -125,16 +135,52 @@ export class QueueRepository extends BaseRepository<
 
     async getMembers(queueId: string): Promise<User[]> {
         const queue = await Queue.findByPk(queueId, {
+            include: [{ model: User, as: 'members', through: { attributes: [] } }],
+        });
+        return (queue?.get('members') as User[]) || [];
+    }
+
+    async findByIdWithDetails(id: string): Promise<Queue | null> {
+        return Queue.findByPk(id, {
             include: [
+                {
+                    model: Category,
+                    as: 'categories',
+                    through: { attributes: [] },
+                    attributes: ['id', 'name', 'code'],
+                },
                 {
                     model: User,
                     as: 'members',
                     through: { attributes: [] },
+                    attributes: ['id', 'firstName', 'lastName', 'email', 'role'],
                 },
             ],
         });
+    }
 
-        return (queue?.get('members') as User[]) || [];
+    async findCategories(queueId: string): Promise<Category[]> {
+        const queue = await Queue.findByPk(queueId, {
+            include: [{ model: Category, as: 'categories', through: { attributes: [] } }],
+        });
+        return (queue?.get('categories') as Category[]) || [];
+    }
+
+    async addCategory(queueId: string, categoryId: string): Promise<void> {
+        await QueueCategory.create({ queueId, categoryId });
+    }
+
+    async removeCategory(queueId: string, categoryId: string): Promise<void> {
+        await QueueCategory.destroy({ where: { queueId, categoryId } });
+    }
+
+    async addMember(queueId: string, userId: string, addedBy: string): Promise<void> {
+        await QueueMember.create({ queueId, userId, addedBy });
+    }
+
+    async removeMember(queueId: string, userId: string): Promise<boolean> {
+        const count = await QueueMember.destroy({ where: { queueId, userId } });
+        return count > 0;
     }
 }
 

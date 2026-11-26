@@ -252,9 +252,10 @@ export const ChatContainer = styled.div`
 export const MessagesContainer = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: var(--Space-4);
+  padding: var(--Space-4) var(--Space-5);
   display: flex;
   flex-direction: column;
+  background: var(--Color-Background-Subtle);
 `;
 
 export const DateDivider = styled.div`

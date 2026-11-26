@@ -8,6 +8,8 @@ import {
     listQueuesSchema,
     getQueueByIdSchema,
     queueIdParamSchema,
+    queueCategoryParamSchema,
+    queueMemberParamSchema,
 } from '../validators/queueValidators';
 import { UserRole } from '../../models';
 
@@ -89,6 +91,46 @@ router.post(
     requireRole(UserRole.ADMIN),
     validate(queueIdParamSchema),
     queueController.setDefaultQueue.bind(queueController)
+);
+
+router.get(
+    '/:id/categories',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(queueIdParamSchema),
+    queueController.getQueueCategories.bind(queueController)
+);
+
+router.post(
+    '/:id/categories/:categoryId',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(queueCategoryParamSchema),
+    queueController.assignCategory.bind(queueController)
+);
+
+router.delete(
+    '/:id/categories/:categoryId',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(queueCategoryParamSchema),
+    queueController.removeCategory.bind(queueController)
+);
+
+router.post(
+    '/:id/members/:userId',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(queueMemberParamSchema),
+    queueController.addMember.bind(queueController)
+);
+
+router.delete(
+    '/:id/members/:userId',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(queueMemberParamSchema),
+    queueController.removeMember.bind(queueController)
 );
 
 export default router;

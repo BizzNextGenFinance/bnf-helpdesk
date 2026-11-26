@@ -86,6 +86,20 @@ export const queueIdParamSchema = z.object({
     }),
 });
 
+export const queueCategoryParamSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid queue ID'),
+        categoryId: z.string().uuid('Invalid category ID'),
+    }),
+});
+
+export const queueMemberParamSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid queue ID'),
+        userId: z.string().uuid('Invalid user ID'),
+    }),
+});
+
 export type CreateQueueInput = z.infer<typeof createQueueSchema>;
 export type UpdateQueueInput = z.infer<typeof updateQueueSchema>;
 export type ListQueuesInput = z.infer<typeof listQueuesSchema>;

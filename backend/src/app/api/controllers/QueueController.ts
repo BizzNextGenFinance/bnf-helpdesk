@@ -87,7 +87,7 @@ class QueueController {
         try {
             const { id } = req.params;
 
-            const queue = await queueService.getQueueById(id);
+            const queue = await queueService.getQueueDetailsAsync(id);
 
             res.status(200).json({
                 success: true,
@@ -259,12 +259,79 @@ class QueueController {
 
             res.status(200).json({
                 success: true,
-                data: {
-                    message: 'Default queue set successfully',
-                },
-                meta: {
-                    timestamp: new Date().toISOString(),
-                },
+                data: { message: 'Default queue set successfully' },
+                meta: { timestamp: new Date().toISOString() },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getQueueCategories(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const categories = await queueService.getQueueCategoriesAsync(id);
+            res.status(200).json({
+                success: true,
+                data: categories,
+                meta: { timestamp: new Date().toISOString() },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async assignCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, categoryId } = req.params;
+            await queueService.assignCategoryAsync(id, categoryId);
+            res.status(200).json({
+                success: true,
+                data: { message: 'Category assigned successfully' },
+                meta: { timestamp: new Date().toISOString() },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async removeCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, categoryId } = req.params;
+            await queueService.removeCategoryAsync(id, categoryId);
+            res.status(200).json({
+                success: true,
+                data: { message: 'Category removed successfully' },
+                meta: { timestamp: new Date().toISOString() },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async addMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, userId } = req.params;
+            const addedBy = req.user!.id;
+            await queueService.addMemberAsync(id, userId, addedBy);
+            res.status(200).json({
+                success: true,
+                data: { message: 'Member added successfully' },
+                meta: { timestamp: new Date().toISOString() },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async removeMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, userId } = req.params;
+            await queueService.removeMemberAsync(id, userId);
+            res.status(200).json({
+                success: true,
+                data: { message: 'Member removed successfully' },
+                meta: { timestamp: new Date().toISOString() },
             });
         } catch (error) {
             next(error);

@@ -2,6 +2,7 @@ export * from './enums';
 export * from './User';
 export * from './Queue';
 export * from './QueueMember';
+export * from './QueueCategory';
 export * from './Category';
 export * from './SlaConfig';
 export * from './Case';
@@ -32,6 +33,7 @@ export { setupAssociations } from './associations';
 import { User } from './User';
 import { Queue } from './Queue';
 import { QueueMember } from './QueueMember';
+import { QueueCategory } from './QueueCategory';
 import { Category } from './Category';
 import { SlaConfig } from './SlaConfig';
 import { Case } from './Case';
@@ -61,6 +63,7 @@ export const models = {
     User,
     Queue,
     QueueMember,
+    QueueCategory,
     Category,
     SlaConfig,
     Case,

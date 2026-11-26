@@ -1,6 +1,7 @@
 import { User } from './User';
 import { Queue } from './Queue';
 import { QueueMember } from './QueueMember';
+import { QueueCategory } from './QueueCategory';
 import { Category } from './Category';
 import { SlaConfig } from './SlaConfig';
 import { Case } from './Case';
@@ -40,6 +41,22 @@ export function setupAssociations(): void {
     QueueMember.belongsTo(User, { foreignKey: 'userId', as: 'user' });
     QueueMember.belongsTo(Queue, { foreignKey: 'queueId', as: 'queue' });
     QueueMember.belongsTo(User, { foreignKey: 'addedBy', as: 'addedByUser' });
+
+    // Queue <-> Category (Many-to-Many through QueueCategory)
+    Queue.belongsToMany(Category, {
+        through: QueueCategory,
+        foreignKey: 'queueId',
+        otherKey: 'categoryId',
+        as: 'categories',
+    });
+    Category.belongsToMany(Queue, {
+        through: QueueCategory,
+        foreignKey: 'categoryId',
+        otherKey: 'queueId',
+        as: 'queues',
+    });
+    QueueCategory.belongsTo(Queue, { foreignKey: 'queueId', as: 'queue' });
+    QueueCategory.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
 
     // Category self-reference (parent-child)
     Category.belongsTo(Category, { foreignKey: 'parentId', as: 'parent' });
