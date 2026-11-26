@@ -99,10 +99,8 @@ const caseReducer = (state = initialState, action) => {
         history: [],
       };
 
-    // Case updates
+    // Case updates (non-reassigning)
     case CASE_UPDATE_SUCCESS:
-    case CASE_ASSIGN_SUCCESS:
-    case CASE_ESCALATE_SUCCESS:
     case CASE_RESOLVE_SUCCESS:
     case CASE_CLOSE_SUCCESS:
     case CASE_REOPEN_SUCCESS:
@@ -117,6 +115,33 @@ const caseReducer = (state = initialState, action) => {
             ? action.payload
             : state.selectedCase,
       };
+
+    // Case escalation - remove from current list since it's reassigned
+    case CASE_ESCALATE_SUCCESS: {
+      const escalatedId = action.payload?.id;
+      if (!escalatedId) return state;
+      return {
+        ...state,
+        cases: state.cases.filter((c) => c.id !== escalatedId),
+        selectedCaseId: state.selectedCaseId === escalatedId ? null : state.selectedCaseId,
+        selectedCase: state.selectedCase?.id === escalatedId ? null : state.selectedCase,
+      };
+    }
+
+    // Case assignment - update case in place, let socket reload handle list changes
+    // We can't tell here if it's self-assignment or not, so just update the case data
+    case CASE_ASSIGN_SUCCESS: {
+      const assignedId = action.payload?.id;
+      if (!assignedId) return state;
+      return {
+        ...state,
+        cases: state.cases.map((c) => c.id === assignedId ? action.payload : c),
+        selectedCase:
+          state.selectedCase?.id === assignedId
+            ? action.payload
+            : state.selectedCase,
+      };
+    }
 
     // Messages
     case MESSAGES_FETCH_REQUEST:
@@ -165,24 +190,46 @@ const caseReducer = (state = initialState, action) => {
       return { ...state, filters: { ...initialFilters } };
 
     // Real-time events
-    case CASE_RECEIVED:
-      // Add new case to top of list if it matches current filters
+    case CASE_RECEIVED: {
+      // Socket events use caseId, normalize to id
+      const eventId = action.payload.id || action.payload.caseId;
+      const existsInList = state.cases.some((c) => c.id === eventId);
+      if (existsInList) return state;
+
+      // Normalize socket event to case format
+      const normalizedCase = {
+        ...action.payload,
+        id: eventId,
+      };
       return {
         ...state,
-        cases: [action.payload, ...state.cases],
+        cases: [normalizedCase, ...state.cases],
+      };
+    }
+
+    case CASE_UPDATED_REALTIME: {
+      // Socket events use caseId, normalize to id
+      const eventId = action.payload.id || action.payload.caseId;
+
+      // Normalize socket event to case format
+      const normalizedData = {
+        ...action.payload,
+        id: eventId,
       };
 
-    case CASE_UPDATED_REALTIME:
+      // Only update cases that already exist in the list
+      // Adding/removing cases on reassignment is handled by reloading
       return {
         ...state,
         cases: state.cases.map((c) =>
-          c.id === action.payload.id ? { ...c, ...action.payload } : c
+          c.id === eventId ? { ...c, ...normalizedData } : c
         ),
         selectedCase:
-          state.selectedCase?.id === action.payload.id
-            ? { ...state.selectedCase, ...action.payload }
+          state.selectedCase?.id === eventId
+            ? { ...state.selectedCase, ...normalizedData }
             : state.selectedCase,
       };
+    }
 
     case MESSAGE_RECEIVED:
       // Only add if message is for the currently selected case

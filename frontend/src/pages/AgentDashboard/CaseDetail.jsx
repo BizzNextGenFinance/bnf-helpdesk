@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle, Download } from "lucide-react";
+import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle, Download, AlertTriangle } from "lucide-react";
 import { useCases } from "../../common/hooks/useCases";
 import CaseService from "../../services/case.service";
 import { IconButton } from "../../common/components/global-styled-components";
@@ -36,6 +36,9 @@ import {
   AttachmentMeta,
   HiddenBackButton,
   HeaderStatusBadge,
+  EscalationBanner,
+  EscalationLabel,
+  EscalationReason,
 } from "./styles";
 import { formatDate, formatFileSize } from "../../common/utils/helpers";
 
@@ -292,6 +295,14 @@ export const CaseDetail = ({
           </IconButton>
         </DetailHeaderActions>
       </DetailHeader>
+
+      {selectedCase?.isEscalated && (
+        <EscalationBanner>
+          <AlertTriangle size={16} />
+          <EscalationLabel>Escalated:</EscalationLabel>
+          <EscalationReason>{selectedCase.escalationReason || "Case has been escalated"}</EscalationReason>
+        </EscalationBanner>
+      )}
 
       <TabsContainer>
         {TABS.map((tab) => (

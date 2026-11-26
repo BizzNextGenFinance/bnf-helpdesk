@@ -159,6 +159,7 @@ export interface CaseResponse {
     isSensitive: boolean;
     humanHandover: boolean;
     escalationCount: number;
+    escalationReason: string | null;
     reopenCount: number;
     category: CategoryBasicInfo | null;
     assignedQueue: QueueBasicInfo | null;
@@ -1385,6 +1386,7 @@ class CaseService {
             isSensitive: caseData.isSensitive,
             humanHandover: caseData.humanHandover,
             escalationCount: caseData.escalationCount,
+            escalationReason: caseData.escalationReason,
             reopenCount: caseData.reopenCount,
             category: category
                 ? { id: category.id, code: category.code, name: category.name }

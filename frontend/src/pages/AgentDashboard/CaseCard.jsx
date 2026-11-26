@@ -1,5 +1,5 @@
 import styled, { css } from "styled-components";
-import { MessageSquare, Globe, Smartphone } from "lucide-react";
+import { MessageSquare, Globe, Smartphone, AlertTriangle } from "lucide-react";
 import Avatar from "../../common/components/Avatar";
 import StatusBadge from "../../common/components/StatusBadge";
 import PriorityBadge from "../../common/components/PriorityBadge";
@@ -96,6 +96,18 @@ const BottomRow = styled.div`
   flex-wrap: wrap;
 `;
 
+const EscalatedBadge = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: var(--Font-Size-XS);
+  font-weight: var(--Font-Weight-Medium);
+  color: var(--Color-Status-Error-Text);
+  background: var(--Color-Status-Error-Light);
+  border-radius: var(--Border-Radius-SM);
+`;
+
 const getChannelIcon = (channel) => {
   switch (channel) {
     case "WHATSAPP":
@@ -127,6 +139,7 @@ export const CaseCard = ({
     slaDeadline,
     slaTotalMinutes,
     updatedAt,
+    isEscalated,
   } = caseData;
 
   const customerName = caseData.customerName || "Unknown Customer";
@@ -166,6 +179,12 @@ export const CaseCard = ({
         <BottomRow>
           <StatusBadge status={status} size="sm" />
           <PriorityBadge priority={priority} size={10} showLabel={false} />
+          {isEscalated && (
+            <EscalatedBadge>
+              <AlertTriangle size={10} />
+              Escalated
+            </EscalatedBadge>
+          )}
           {slaDeadline && (
             <SLAIndicator dueDate={slaDeadline} totalMinutes={slaTotalMinutes} compact />
           )}

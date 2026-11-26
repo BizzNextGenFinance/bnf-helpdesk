@@ -23,10 +23,15 @@ import {
   Spinner,
 } from "./styles";
 
-const CASE_TABS = [
-  { key: "mine", label: "Mine" },
+const AGENT_TABS = [
+  { key: "mine", label: "My Cases" },
+  { key: "all", label: "All Cases" },
+];
+
+const GRO_TABS = [
+  { key: "mine", label: "My Queue" },
   { key: "unassigned", label: "Unassigned" },
-  { key: "all", label: "All" },
+  { key: "all", label: "All Cases" },
 ];
 
 export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
@@ -35,7 +40,12 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
   const { cases, filters, isLoading, error, loadCases, setFilter } = useCases();
 
   // Only GRO and admins can see all-cases tabs
-  const canSeeTabs = ["GRO", "ADMIN"].includes(user?.role?.toUpperCase());
+  const userRole = user?.role?.toUpperCase();
+  const canSeeTabs = ["GRO", "ADMIN"].includes(userRole);
+
+  // GRO gets escalated tab as first option
+  const isGRO = userRole === "GRO";
+  const CASE_TABS = isGRO ? GRO_TABS : AGENT_TABS;
 
   // Initial load
   useEffect(() => {
@@ -162,7 +172,7 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
             <EmptyTitle>No cases found</EmptyTitle>
             <EmptyDescription>
               {filters.assignee === "mine"
-                ? "You don't have any assigned cases"
+                ? "No cases in your queue"
                 : filters.assignee === "unassigned"
                 ? "No unassigned cases at the moment"
                 : "No cases match your search criteria"}

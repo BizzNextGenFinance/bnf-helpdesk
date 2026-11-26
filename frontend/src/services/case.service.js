@@ -9,14 +9,20 @@ export const CaseService = {
   },
 
   getMyCases: (params = {}) => {
-    // Backend auto-filters for AGENT role to show only their assigned cases
-    const queryString = buildQueryString(params);
+    // Pass assignee=mine to tell backend to filter by current user's ID
+    const queryString = buildQueryString({ ...params, assignee: 'mine' });
     return ApiService.get(`${URLS.cases}${queryString}`);
   },
 
   getUnassigned: (params = {}) => {
     // Filter for cases without assignee (requires GRO/ADMIN role)
     const queryString = buildQueryString({ ...params, assignedTo: "null" });
+    return ApiService.get(`${URLS.cases}${queryString}`);
+  },
+
+  getEscalated: (params = {}) => {
+    // Filter for escalated cases (requires GRO/ADMIN role)
+    const queryString = buildQueryString({ ...params, isEscalated: true });
     return ApiService.get(`${URLS.cases}${queryString}`);
   },
 

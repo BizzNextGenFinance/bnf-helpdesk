@@ -67,13 +67,16 @@ export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer =
             'WebSocket client connected'
         );
 
-        await handleUserConnect(typedSocket);
-        await joinUserQueues(typedSocket);
-
+        // Register handlers FIRST (synchronous) before any async work
+        // This ensures handlers are ready before client sends events
         registerChatHandlers(typedSocket);
         registerQueueHandlers(typedSocket);
         registerPresenceHandlers(typedSocket);
         registerCaseHandlers(typedSocket);
+
+        // Then do async setup work
+        await handleUserConnect(typedSocket);
+        await joinUserQueues(typedSocket);
 
         socket.on('disconnect', async (reason) => {
             logger.info(

@@ -82,8 +82,9 @@ const AuthenticatedLayout = ({ children, variant }) => {
   const getSidebarVariant = () => {
     if (variant) return variant;
     if (location.pathname.startsWith("/admin")) return "admin";
+    if (location.pathname.startsWith("/gro")) return "gro";
     if (location.pathname.startsWith("/agent")) return "agent";
-    return "admin";
+    return "agent";
   };
 
   return (
@@ -277,6 +278,16 @@ function App() {
             <ProtectedRoute allowedRoles={["gro", "admin"]}>
               <AuthenticatedLayout>
                 <GRODashboard />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/gro/knowledge"
+          element={
+            <ProtectedRoute allowedRoles={["gro", "admin"]}>
+              <AuthenticatedLayout>
+                <StatusPage title="Knowledge Base" description="Coming soon" />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

@@ -106,9 +106,12 @@ class SocketService {
         if (!this.io) return;
 
         const room = this.getRoomName(ROOM_PREFIX.CASE, caseId);
+        const socketsInRoom = this.io.sockets.adapter.rooms.get(room);
+        const socketCount = socketsInRoom?.size || 0;
+
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         this.io.to(room).emit(event, data as any);
-        logger.debug({ caseId, event }, 'Emitted to case room');
+        logger.info({ caseId, event, room, socketCount }, 'Emitted to case room');
     }
 
     emitToQueue(queueId: string, event: keyof ServerToClientEvents, data: unknown): void {

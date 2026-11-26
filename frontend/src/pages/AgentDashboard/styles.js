@@ -650,3 +650,26 @@ export const HiddenBackButton = styled.div`
 export const HeaderStatusBadge = styled.span`
   margin-left: var(--Space-2);
 `;
+
+export const EscalationBanner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+  padding: var(--Space-2) var(--Space-3);
+  background: var(--Color-Status-Error-Light);
+  border-bottom: 1px solid var(--Color-Status-Error);
+  color: var(--Color-Status-Error-Text);
+  font-size: var(--Font-Size-SM);
+
+  svg {
+    flex-shrink: 0;
+  }
+`;
+
+export const EscalationLabel = styled.div`
+  font-weight: var(--Font-Weight-Medium);
+`;
+
+export const EscalationReason = styled.div`
+  font-weight: var(--Font-Weight-Regular);
+`;

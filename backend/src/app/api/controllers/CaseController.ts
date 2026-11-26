@@ -91,12 +91,14 @@ class CaseController {
                 pageSize,
                 sortBy,
                 sortOrder,
+                assignee,
             } = req.query;
 
             let effectiveAgentId = agentId as string | undefined;
             let effectiveQueueId = queueId as string | undefined;
 
-            if (viewerRole === UserRole.AGENT) {
+            // Filter by current user's ID only when assignee=mine is passed
+            if (assignee === 'mine' && (viewerRole === UserRole.AGENT || viewerRole === UserRole.GRO)) {
                 effectiveAgentId = viewerId;
             }
 

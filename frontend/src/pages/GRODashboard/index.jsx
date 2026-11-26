@@ -46,7 +46,14 @@ export const GRODashboard = () => {
   const [templates, setTemplates] = useState([]);
   const [teamStats, setTeamStats] = useState(null);
 
-  const { selectedCase, history, loadHistory, cases } = useCases();
+  const { selectedCase, history, loadHistory, cases, setFilter, filters } = useCases();
+
+  // Set GRO default filter to "mine" (My Queue) on mount
+  useEffect(() => {
+    if (filters.assignee !== "mine") {
+      setFilter("assignee", "mine");
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { joinCase, leaveCase } = useSocket();
 

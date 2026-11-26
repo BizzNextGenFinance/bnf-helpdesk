@@ -33,6 +33,12 @@ const agentNavItems = [
   { path: "/agent/knowledge", label: "Knowledge Base", icon: <HelpCircle size={20} /> },
 ];
 
+const groNavItems = [
+  { path: "/gro", label: "Dashboard", icon: <LayoutDashboard size={20} />, exact: true },
+  { path: "/gro/cases", label: "Cases", icon: <MessageSquare size={20} /> },
+  { path: "/gro/knowledge", label: "Knowledge Base", icon: <HelpCircle size={20} /> },
+];
+
 const SidebarContainer = styled.aside`
   width: var(--Sidebar-Width);
   height: 100vh;
@@ -152,9 +158,31 @@ export const Sidebar = ({ variant = "admin" }) => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
 
-  const navItems = variant === "admin" ? adminNavItems : agentNavItems;
+  const getNavItems = () => {
+    switch (variant) {
+      case "admin":
+        return adminNavItems;
+      case "gro":
+        return groNavItems;
+      case "agent":
+      default:
+        return agentNavItems;
+    }
+  };
 
-  const sectionTitle = variant === "admin" ? "Administration" : "Workspace";
+  const getSectionTitle = () => {
+    switch (variant) {
+      case "admin":
+        return "Administration";
+      case "gro":
+        return "GRO Workspace";
+      default:
+        return "Workspace";
+    }
+  };
+
+  const navItems = getNavItems();
+  const sectionTitle = getSectionTitle();
 
   const handleLogout = () => {
     dispatch(logout());

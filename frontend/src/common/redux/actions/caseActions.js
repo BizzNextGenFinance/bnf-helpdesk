@@ -106,6 +106,28 @@ export const fetchUnassignedCases = (params = {}) => async (dispatch) => {
   }
 };
 
+// Fetch escalated cases (requires GRO/ADMIN role)
+export const fetchEscalatedCases = (params = {}) => async (dispatch) => {
+  dispatch({ type: CASES_FETCH_REQUEST });
+  try {
+    const response = await CaseService.getEscalated(params);
+    dispatch({
+      type: CASES_FETCH_SUCCESS,
+      payload: {
+        cases: response.data?.data || response.data?.cases || response.data || [],
+        pagination: response.data?.meta?.pagination || response.data?.pagination || null,
+      },
+    });
+    return response;
+  } catch (error) {
+    dispatch({
+      type: CASES_FETCH_FAILURE,
+      payload: error.message || "Failed to fetch cases",
+    });
+    throw error;
+  }
+};
+
 // Fetch single case detail
 export const fetchCase = (id) => async (dispatch) => {
   dispatch({ type: CASE_FETCH_REQUEST });
@@ -140,9 +162,10 @@ export const deselectCase = () => ({
 export const assignCase = (caseId, assigneeId) => async (dispatch) => {
   try {
     const response = await CaseService.assign(caseId, assigneeId);
+    const caseData = response.data?.data || response.data;
     dispatch({
       type: CASE_ASSIGN_SUCCESS,
-      payload: response.data,
+      payload: caseData,
     });
     dispatch(showToast("Case assigned successfully", "success"));
     return response;
@@ -156,9 +179,10 @@ export const assignCase = (caseId, assigneeId) => async (dispatch) => {
 export const escalateCase = (caseId, reason, escalateTo) => async (dispatch) => {
   try {
     const response = await CaseService.escalate(caseId, reason, escalateTo);
+    const caseData = response.data?.data || response.data;
     dispatch({
       type: CASE_ESCALATE_SUCCESS,
-      payload: response.data,
+      payload: caseData,
     });
     dispatch(showToast("Case escalated successfully", "success"));
     return response;
@@ -172,9 +196,10 @@ export const escalateCase = (caseId, reason, escalateTo) => async (dispatch) => 
 export const resolveCase = (caseId, resolution) => async (dispatch) => {
   try {
     const response = await CaseService.resolve(caseId, resolution);
+    const caseData = response.data?.data || response.data;
     dispatch({
       type: CASE_RESOLVE_SUCCESS,
-      payload: response.data,
+      payload: caseData,
     });
     dispatch(showToast("Case resolved successfully", "success"));
     return response;
@@ -188,9 +213,10 @@ export const resolveCase = (caseId, resolution) => async (dispatch) => {
 export const closeCase = (caseId, reason) => async (dispatch) => {
   try {
     const response = await CaseService.close(caseId, reason);
+    const caseData = response.data?.data || response.data;
     dispatch({
       type: CASE_CLOSE_SUCCESS,
-      payload: response.data,
+      payload: caseData,
     });
     dispatch(showToast("Case closed successfully", "success"));
     return response;
@@ -204,9 +230,10 @@ export const closeCase = (caseId, reason) => async (dispatch) => {
 export const reopenCase = (caseId, reason) => async (dispatch) => {
   try {
     const response = await CaseService.reopen(caseId, reason);
+    const caseData = response.data?.data || response.data;
     dispatch({
       type: CASE_REOPEN_SUCCESS,
-      payload: response.data,
+      payload: caseData,
     });
     dispatch(showToast("Case reopened successfully", "success"));
     return response;

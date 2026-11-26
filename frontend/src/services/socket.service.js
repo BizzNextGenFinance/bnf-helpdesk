@@ -25,9 +25,11 @@ class SocketService {
       withCredentials: true,
       transports: ["websocket", "polling"],
       reconnection: true,
-      reconnectionAttempts: 5,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
+      reconnectionDelayMax: 30000,
+      randomizationFactor: 0.5,
+      timeout: 20000,
     };
 
     if (token) {
@@ -38,13 +40,26 @@ class SocketService {
     this.currentToken = token;
 
     this.socket.on("connect", () => {
+      console.log("[Socket] Connected, id:", this.socket?.id);
       // Flush any events that were queued before the connection was established
       const queued = this.pendingEmits.splice(0);
+      if (queued.length > 0) {
+        console.log("[Socket] Flushing", queued.length, "pending events");
+      }
       queued.forEach(({ event, data }) => this.socket?.emit(event, data));
     });
 
-    this.socket.on("disconnect", () => {
+    this.socket.on("disconnect", (reason) => {
+      console.log("[Socket] Disconnected, reason:", reason);
       this.pendingEmits = [];
+      // If server closed connection, don't auto-reconnect (e.g., auth failure)
+      if (reason === "io server disconnect") {
+        this.socket?.connect();
+      }
+    });
+
+    this.socket.on("connect_error", (error) => {
+      console.warn("[Socket] Connection error:", error.message);
     });
 
     return this.socket;
@@ -91,9 +106,10 @@ class SocketService {
   // Safe emit: if connected emit immediately, otherwise queue until connected
   safeEmit(event, data) {
     if (this.socket?.connected) {
+      console.log("[Socket] Emitting now:", event, data);
       this.socket.emit(event, data);
     } else {
-      // Queue the event — flushed in the "connect" handler above
+      console.log("[Socket] Queueing (not connected):", event, data);
       this.pendingEmits.push({ event, data });
     }
   }
@@ -121,10 +137,12 @@ class SocketService {
 
   // Chat room management
   joinCaseRoom(caseId) {
+    console.log("[Socket] Joining case room:", caseId, "connected:", this.socket?.connected);
     this.safeEmit("chat:join", { caseId });
   }
 
   leaveCaseRoom(caseId) {
+    console.log("[Socket] Leaving case room:", caseId);
     this.emit("chat:leave", { caseId });
   }
 
@@ -134,7 +152,10 @@ class SocketService {
   }
 
   onNewMessage(callback) {
-    return this.on("chat:message", callback);
+    return this.on("chat:message", (data) => {
+      console.log("[Socket] Received chat:message", data?.id, "caseId:", data?.caseId);
+      callback(data);
+    });
   }
 
   onMessageSent(callback) {
