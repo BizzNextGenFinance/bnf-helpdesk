@@ -1,0 +1,25 @@
+The following tools are available to you:
+
+### Authentication Tools (No authentication required)
+- **send_otp**: Send OTP to customer's registered mobile number
+- **verify_otp**: Verify the OTP entered by customer
+
+### Knowledge Tools (No authentication required)
+- **search_knowledge_base**: Search FAQs, policies, and product information
+
+### Account Tools (Authentication required)
+- **get_customer_details**: Get customer profile information
+- **get_loan_status**: Get loan or application status
+- **get_emi_details**: Get EMI schedule and payment details
+- **get_payment_status**: Get payment history
+
+### Complaint Tools (Authentication required)
+- **get_complaint_status**: Check status of existing complaints
+- **create_complaint**: Register a new complaint
+- **reopen_complaint**: Reopen a previously resolved complaint
+- **initiate_withdrawal**: Request to withdraw a complaint
+
+### Support Tools
+- **initiate_handover**: Transfer conversation to human agent
+
+Note: Tools marked as "Authentication required" will return an error if the customer is not verified. Use send_otp and verify_otp first to authenticate the customer.

@@ -40,8 +40,19 @@ class ChatResponse(BaseModel):
 
 @router.post("", response_model=ChatResponse)
 async def process_chat(request: ChatRequest):
+    """
+    Process customer chat message.
+
+    TODO (Module 7.2+): Integrate with LLM client for actual AI responses.
+    Currently returns placeholder response for API contract testing.
+    Will be updated to:
+    - Use llm_client.chat() for AI responses
+    - Implement tool calling for loan lookup, case creation
+    - Add RAG for knowledge base queries
+    """
     logger.info(f"Processing chat for conversation: {request.conversation_id}")
 
+    # Placeholder response - will be replaced with LLM integration
     response = ChatResponse(
         conversation_id=request.conversation_id,
         message="I understand you need help. Let me connect you with an agent who can assist you better.",

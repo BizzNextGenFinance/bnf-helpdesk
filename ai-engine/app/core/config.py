@@ -21,21 +21,47 @@ class Settings(BaseSettings):
     AWS_REGION: str = "ap-south-1"
     AWS_ACCESS_KEY_ID: str = ""
     AWS_SECRET_ACCESS_KEY: str = ""
-    BEDROCK_MODEL_ID: str = "anthropic.claude-3-sonnet-20240229-v1:0"
+    AWS_SESSION_TOKEN: str = ""  # Required for temporary credentials (ASIA...)
+
+    # Model Configuration
+    # Development: Use Nova Micro (cheap, high RPM, supports tools)
+    # Production: Use Claude Haiku/Sonnet (better reasoning)
+    BEDROCK_MODEL_ID: str = "in.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+    # Available models (for reference):
+    # - apac.amazon.nova-micro-v1:0  (Dev: cheapest, ~100 RPM, tools ✓)
+    # - apac.amazon.nova-lite-v1:0   (Dev: cheap, ~50 RPM, tools ✓)
+    # - apac.amazon.nova-pro-v1:0    (Prod: capable, ~20 RPM, tools ✓)
+    # - in.anthropic.claude-haiku-4-5-20251001-v1:0  (Prod: best reasoning, 10 RPM)
 
     # Backend API
     BACKEND_API_URL: str = "http://localhost:3000"
     BACKEND_API_KEY: str = ""
 
-    # AI Config
-    MAX_TOKENS: int = 2048
+    # LLM Settings
+    MAX_TOKENS: int = 4096
     TEMPERATURE: float = 0.3
+    LLM_TIMEOUT_SECONDS: int = 30
+    LLM_MAX_RETRIES: int = 3
+    LLM_MAX_CONCURRENT: int = 5  # Max concurrent requests (keep below RPM quota)
+    LLM_THREAD_POOL_SIZE: int = 10  # Thread pool for sync->async bridge
+
+    # AI Config
     CONFIDENCE_THRESHOLD: float = 0.7
 
     # RAG Config
     CHUNK_SIZE: int = 1000
     CHUNK_OVERLAP: int = 200
     TOP_K_RESULTS: int = 5
+
+    # Prompts
+    PROMPT_VERSION: str = "1.0.0"
+    PROMPT_DIR: str = "app/prompts"
+
+    # Feature Flags
+    AI_ENABLED: bool = True
+    RAG_ENABLED: bool = True
+    TOOLS_ENABLED: bool = True
 
     @property
     def database_url(self) -> str:

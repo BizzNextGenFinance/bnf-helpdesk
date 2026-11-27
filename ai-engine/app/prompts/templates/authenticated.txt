@@ -1,0 +1,13 @@
+## Authenticated Customer Context
+The customer has been verified. You can now access their account information.
+
+Customer Name: {customer_name}
+Customer ID: {customer_id}
+Verification Status: Verified
+
+You may now use account-specific tools like:
+- get_loan_status - to check their loan details
+- get_emi_details - to check EMI schedule and payments
+- get_payment_status - to check payment history
+- get_complaint_status - to check existing complaints
+- create_complaint - to register new complaints

@@ -267,27 +267,29 @@ GET    /api/v1/cases/:id/sla
 ### Module 7: AI Integration
 **Duration:** 5-6 days | **Dependencies:** Module 6
 
-**Deliverables:**
-- [ ] AI Engine FastAPI setup
-- [ ] AWS Bedrock integration (Claude)
-- [ ] LangChain configuration
-- [ ] RAG pipeline setup
-- [ ] Vector store (pgvector) integration
-- [ ] Knowledge article embedding
-- [ ] Intent classification
-- [ ] Response generation
-- [ ] Human handover tool
-- [ ] Confidence scoring
-- [ ] AI decision logging
-- [ ] Backend-to-AI communication
-- [ ] Unit + Integration tests
+**Detailed Roadmap:** `.claude/docs/implementation/07-ai-engine-roadmap.md`
+
+**Sub-Modules:**
+| # | Sub-Module | Duration | Description | Status |
+|---|------------|----------|-------------|--------|
+| 7.1 | Core Setup & LLM Client | 3-4 hrs | AWS Bedrock + LangChain integration | ✅ Done |
+| 7.2 | Configuration & Prompts | 2-3 hrs | System prompts, feature flags | ✅ Done |
+| 7.3 | RAG Pipeline | 4-5 hrs | pgvector, embeddings, knowledge search | |
+| 7.4 | Tool Definitions | 3-4 hrs | 12 tool schemas for LLM | |
+| 7.5 | Tool Executor | 3-4 hrs | Framework to execute tool calls | |
+| 7.6 | Synoriq Client | 3-4 hrs | Customer/loan data fetching | |
+| 7.7 | Backend Integration Tools | 3-4 hrs | Implement all 12 tool handlers | |
+| 7.8 | Conversation Orchestrator | 4-5 hrs | Main AI conversation flow | |
+| 7.9 | Logging & Audit | 3-4 hrs | AI decision logging | |
+| 7.10 | Testing & Error Handling | 4-5 hrs | Tests + graceful degradation | |
 
 **AI Engine Endpoints:**
 ```
-POST /api/v1/ai/chat           # Process message, get AI response
-POST /api/v1/ai/classify       # Classify intent/category
-POST /api/v1/ai/embed          # Generate embeddings
-GET  /api/v1/ai/health         # Health check
+POST /api/v1/chat              # Process message, get AI response
+POST /api/v1/chat/classify     # Classify intent/category
+POST /api/v1/knowledge/search  # Direct knowledge search
+POST /api/v1/knowledge/embed   # Embed new article
+GET  /api/v1/health            # Health check with LLM status
 ```
 
 **Backend Integration:**

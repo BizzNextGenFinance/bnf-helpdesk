@@ -13,6 +13,14 @@ from app.api import api_router
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}")
     yield
+    # Cleanup LLM client resources
+    from app.services import get_llm_client
+    try:
+        client = get_llm_client()
+        if hasattr(client, 'close'):
+            await client.close()
+    except Exception as e:
+        logger.warning(f"Error during LLM client cleanup: {e}")
     logger.info("Shutting down AI Engine")
 
 
