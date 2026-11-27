@@ -9,9 +9,10 @@ export const DashboardContainer = styled.div`
   overflow: hidden;
   position: fixed;
   top: 0;
-  left: var(--Sidebar-Width);
+  left: ${({ $sidebarCollapsed }) => $sidebarCollapsed ? "var(--Sidebar-Width-Collapsed)" : "var(--Sidebar-Width)"};
   right: 0;
   bottom: 0;
+  transition: left 0.2s ease;
 `;
 
 // Left panel - Case List (280px fixed)

@@ -1,3 +1,4 @@
+import { useSelector } from "react-redux";
 import styled from "styled-components";
 import { PageTitle as GlobalPageTitle, PageSubtitle as GlobalPageSubtitle } from "../global-styled-components";
 
@@ -9,9 +10,10 @@ const Container = styled.div`
 
 const MainContent = styled.main`
   flex: 1;
-  margin-left: var(--Sidebar-Width);
+  margin-left: ${({ $collapsed }) => $collapsed ? "var(--Sidebar-Width-Collapsed)" : "var(--Sidebar-Width)"};
   display: flex;
   flex-direction: column;
+  transition: margin-left 0.2s ease;
 `;
 
 const ContentArea = styled.div`
@@ -35,10 +37,12 @@ const PageHeaderRight = styled.div`
 `;
 
 export const PageContainer = ({ children, sidebar }) => {
+  const sidebarCollapsed = useSelector((state) => state.ui.sidebarCollapsed);
+
   return (
     <Container>
       {sidebar}
-      <MainContent>
+      <MainContent $collapsed={sidebarCollapsed}>
         <ContentArea>{children}</ContentArea>
       </MainContent>
     </Container>

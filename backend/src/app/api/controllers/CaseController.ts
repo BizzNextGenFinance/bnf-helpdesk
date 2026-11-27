@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { caseService } from '../../services/CaseService';
 import { userService } from '../../services/UserService';
+import { queueRepository } from '../../repositories';
 import { UserRole, CaseStatus } from '../../models';
 import { Forbidden } from '../../common/error';
 
@@ -96,10 +97,19 @@ class CaseController {
 
             let effectiveAgentId = agentId as string | undefined;
             let effectiveQueueId = queueId as string | undefined;
+            let orUnassignedEscalatedInQueue: string | undefined;
 
             // Filter by current user's ID only when assignee=mine is passed
             if (assignee === 'mine' && (viewerRole === UserRole.AGENT || viewerRole === UserRole.GRO)) {
                 effectiveAgentId = viewerId;
+
+                // For GRO: also include unassigned escalated cases in GRO queue
+                if (viewerRole === UserRole.GRO) {
+                    const groQueue = await queueRepository.findGroQueue();
+                    if (groQueue) {
+                        orUnassignedEscalatedInQueue = groQueue.id;
+                    }
+                }
             }
 
             const result = await caseService.listCases(
@@ -117,6 +127,7 @@ class CaseController {
                     dateFrom: dateFrom as Date | undefined,
                     dateTo: dateTo as Date | undefined,
                     search: search as string,
+                    orUnassignedEscalatedInQueue,
                 },
                 {
                     page: Number(page) || 1,

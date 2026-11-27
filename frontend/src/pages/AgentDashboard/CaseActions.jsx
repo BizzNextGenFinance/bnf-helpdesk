@@ -279,18 +279,6 @@ export const CaseActions = ({
           )
         )}
 
-        {!isClosed && !isResolved && (
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<CheckCircle size={16} />}
-            onClick={() => openModal("resolve")}
-            disabled={disabled}
-          >
-            Resolve
-          </Button>
-        )}
-
         {(isClosed || isResolved) && (
           <Button
             variant="secondary"
@@ -325,6 +313,12 @@ export const CaseActions = ({
                     <ArrowUpRight size={16} />
                     Escalate
                   </DropdownItem>
+                  {!isResolved && (
+                    <DropdownItem onClick={() => openModal("resolve")}>
+                      <CheckCircle size={16} />
+                      Resolve
+                    </DropdownItem>
+                  )}
                   {isResolved && (
                     <DropdownItem onClick={() => openModal("close")}>
                       <XCircle size={16} />

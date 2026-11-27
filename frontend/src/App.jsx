@@ -36,9 +36,10 @@ const MainLayout = styled.div`
 
 const Content = styled.main`
   flex: 1;
-  margin-left: var(--Sidebar-Width);
+  margin-left: ${({ $sidebarCollapsed }) => $sidebarCollapsed ? "var(--Sidebar-Width-Collapsed)" : "var(--Sidebar-Width)"};
   padding: var(--Space-6) var(--Space-8);
   min-height: 100vh;
+  transition: margin-left 0.2s ease;
 `;
 
 const PlaceholderPage = styled.div`
@@ -78,6 +79,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
 const AuthenticatedLayout = ({ children, variant }) => {
   const location = useLocation();
+  const sidebarCollapsed = useSelector((state) => state.ui.sidebarCollapsed);
 
   // Determine sidebar variant from current route
   const getSidebarVariant = () => {
@@ -91,7 +93,7 @@ const AuthenticatedLayout = ({ children, variant }) => {
   return (
     <MainLayout>
       <Sidebar variant={getSidebarVariant()} />
-      <Content>{children}</Content>
+      <Content $sidebarCollapsed={sidebarCollapsed}>{children}</Content>
     </MainLayout>
   );
 };

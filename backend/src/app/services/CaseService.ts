@@ -93,6 +93,8 @@ export interface CaseFilterDto {
     dateFrom?: Date;
     dateTo?: Date;
     search?: string;
+    // For GRO: include unassigned escalated cases in this queue
+    orUnassignedEscalatedInQueue?: string;
 }
 
 export interface ResolveCaseDto {
@@ -323,6 +325,7 @@ class CaseService {
             search: filters.search,
             fromDate: filters.dateFrom,
             toDate: filters.dateTo,
+            orUnassignedEscalatedInQueue: filters.orUnassignedEscalatedInQueue,
         };
 
         const result = await caseRepository.findWithFilters(repoFilters, pagination);
@@ -455,6 +458,8 @@ class CaseService {
                     assignedTo: agentId,
                     assignedAt: new Date(),
                     status: newStatus,
+                    // Reset humanHandover so new assignee must explicitly take over
+                    humanHandover: false,
                 },
                 { transaction }
             );
@@ -643,6 +648,8 @@ class CaseService {
                 {
                     assignedTo: newAgentId,
                     assignedAt: new Date(),
+                    // Reset humanHandover so new assignee must explicitly take over
+                    humanHandover: false,
                 },
                 { transaction }
             );
@@ -1028,6 +1035,8 @@ class CaseService {
                     escalatedAt: new Date(),
                     escalatedBy,
                     escalationReason: dto.reason,
+                    // Reset humanHandover so new assignee must explicitly take over
+                    humanHandover: false,
                     ...(targetQueueId && { assignedQueueId: targetQueueId }),
                     // Clear assignment when escalating to GRO - they should Take Over manually
                     ...(dto.escalateTo === 'GRO' && { assignedTo: null, assignedAt: null }),

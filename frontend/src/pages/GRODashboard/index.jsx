@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
 import { useSocket } from "../../common/hooks/useSocket";
 import { useCases } from "../../common/hooks/useCases";
 import UserService from "../../services/user.service";
@@ -46,6 +47,7 @@ export const GRODashboard = () => {
   const [templates, setTemplates] = useState([]);
   const [teamStats, setTeamStats] = useState(null);
 
+  const sidebarCollapsed = useSelector((state) => state.ui.sidebarCollapsed);
   const { selectedCase, history, loadHistory, cases, setFilter, filters } = useCases();
 
   // Set GRO default filter to "mine" (My Queue) on mount
@@ -184,7 +186,7 @@ export const GRODashboard = () => {
       </StatsRow>
 
       <MainContent>
-        <DashboardWrapper>
+        <DashboardWrapper $sidebarCollapsed={sidebarCollapsed}>
           <CaseList
             selectedCaseId={selectedCaseId}
             onCaseSelect={handleCaseSelect}

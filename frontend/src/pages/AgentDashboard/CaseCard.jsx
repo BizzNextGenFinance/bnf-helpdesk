@@ -1,11 +1,6 @@
 import styled, { css } from "styled-components";
-import { MessageSquare, Globe, Smartphone, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import Avatar from "../../common/components/Avatar";
-import StatusBadge from "../../common/components/StatusBadge";
-import PriorityBadge from "../../common/components/PriorityBadge";
-import SLAIndicator from "../../common/components/SLAIndicator";
-import { formatDate } from "../../common/utils/helpers";
-import { ChannelIcon } from "./styles";
 
 const CardContainer = styled.div`
   display: flex;
@@ -44,14 +39,6 @@ const Content = styled.div`
   min-width: 0;
 `;
 
-const TopRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--Space-2);
-  margin-bottom: var(--Space-1);
-`;
-
 const CustomerName = styled.div`
   font-size: var(--Font-Size-Base);
   font-weight: var(--Font-Weight-Medium);
@@ -59,41 +46,18 @@ const CustomerName = styled.div`
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin-bottom: 2px;
 `;
 
-const TimeStamp = styled.div`
-  font-size: var(--Font-Size-XS);
-  color: var(--Color-Text-Muted);
-  white-space: nowrap;
+const CaseNumber = styled.div`
+  font-size: var(--Font-Size-SM);
+  color: var(--Color-Text-Subtle);
 `;
 
-const MiddleRow = styled.div`
+const InfoRow = styled.div`
   display: flex;
   align-items: center;
   gap: var(--Space-2);
-  margin-bottom: var(--Space-2);
-`;
-
-const CaseNumber = styled.span`
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Text-Subtle);
-  font-weight: var(--Font-Weight-Medium);
-`;
-
-const Preview = styled.div`
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Text-Subtle);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: var(--Space-2);
-`;
-
-const BottomRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: var(--Space-2);
-  flex-wrap: wrap;
 `;
 
 const EscalatedBadge = styled.div`
@@ -108,42 +72,14 @@ const EscalatedBadge = styled.div`
   border-radius: var(--Border-Radius-SM);
 `;
 
-const getChannelIcon = (channel) => {
-  switch (channel) {
-    case "WHATSAPP":
-      return <Smartphone size={14} />;
-    case "WEB":
-      return <Globe size={14} />;
-    case "PORTAL":
-      return <MessageSquare size={14} />;
-    default:
-      return <MessageSquare size={14} />;
-  }
-};
-
 export const CaseCard = ({
   caseData,
   selected = false,
   unread = false,
   onClick,
 }) => {
-  const {
-    id,
-    caseNumber,
-    subject,
-    status,
-    priority,
-    channel,
-    customer,
-    lastMessage,
-    slaDeadline,
-    slaTotalMinutes,
-    updatedAt,
-    isEscalated,
-  } = caseData;
-
+  const { id, caseNumber, isEscalated } = caseData;
   const customerName = caseData.customerName || "Unknown Customer";
-  const preview = lastMessage?.content || subject || "No messages yet";
 
   return (
     <CardContainer
@@ -164,31 +100,16 @@ export const CaseCard = ({
       </AvatarWrapper>
 
       <Content>
-        <TopRow>
-          <CustomerName>{customerName}</CustomerName>
-          <TimeStamp>{formatDate(updatedAt, "relative")}</TimeStamp>
-        </TopRow>
-
-        <MiddleRow>
+        <CustomerName>{customerName}</CustomerName>
+        <InfoRow>
           <CaseNumber>{caseNumber}</CaseNumber>
-          <ChannelIcon $channel={channel}>{getChannelIcon(channel)}</ChannelIcon>
-        </MiddleRow>
-
-        <Preview>{preview}</Preview>
-
-        <BottomRow>
-          <StatusBadge status={status} size="sm" />
-          <PriorityBadge priority={priority} size={10} showLabel={false} />
           {isEscalated && (
             <EscalatedBadge>
               <AlertTriangle size={10} />
               Escalated
             </EscalatedBadge>
           )}
-          {slaDeadline && (
-            <SLAIndicator dueDate={slaDeadline} totalMinutes={slaTotalMinutes} compact />
-          )}
-        </BottomRow>
+        </InfoRow>
       </Content>
     </CardContainer>
   );
