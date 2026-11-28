@@ -10,6 +10,7 @@ import caseRoutes from './case.route';
 import aiRoutes from './ai.route';
 import templateRoutes from './template.route';
 import attachmentRoutes from './attachment.route';
+import knowledgeRoutes from './knowledge.route';
 
 const router = Router();
 
@@ -35,5 +36,6 @@ router.use(`/api/${env.apiVersion}/cases`, caseRoutes);
 router.use(`/api/${env.apiVersion}/ai`, aiRoutes);
 router.use(`/api/${env.apiVersion}/templates`, templateRoutes);
 router.use(`/api/${env.apiVersion}/attachments`, attachmentRoutes);
+router.use(`/api/${env.apiVersion}/knowledge`, knowledgeRoutes);
 
 export default router;

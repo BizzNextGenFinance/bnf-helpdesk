@@ -63,6 +63,11 @@ const envSchema = z.object({
     AWS_SECRET_ACCESS_KEY: z.string().optional(),
     S3_BUCKET: z.string().optional(),
 
+    // Knowledge Base
+    KNOWLEDGE_S3_BUCKET: z.string().default('bnf-helpdesk-documents'),
+    KNOWLEDGE_MAX_FILE_SIZE: z.string().default('10485760'), // 10MB in bytes
+    KNOWLEDGE_STREAM_NAME: z.string().default('knowledge:embedding:jobs'),
+
     RATE_LIMIT_WINDOW_MS: z.string().default('60000'),
     RATE_LIMIT_MAX_REQUESTS: z.string().default('100'),
 
@@ -170,6 +175,12 @@ export const env = {
         accessKeyId: parsed.data.AWS_ACCESS_KEY_ID,
         secretAccessKey: parsed.data.AWS_SECRET_ACCESS_KEY,
         s3Bucket: parsed.data.S3_BUCKET,
+    },
+
+    knowledge: {
+        s3Bucket: parsed.data.KNOWLEDGE_S3_BUCKET,
+        maxFileSize: parseInt(parsed.data.KNOWLEDGE_MAX_FILE_SIZE, 10),
+        streamName: parsed.data.KNOWLEDGE_STREAM_NAME,
     },
 
     rateLimit: {

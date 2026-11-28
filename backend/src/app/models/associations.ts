@@ -21,6 +21,7 @@ import { Session } from './Session';
 import { PasswordResetToken } from './PasswordResetToken';
 import { CaseNote } from './CaseNote';
 import { AgentPresence } from './AgentPresence';
+import { Document } from './Document';
 
 export function setupAssociations(): void {
     // User <-> Queue (Many-to-Many through QueueMember)
@@ -159,4 +160,8 @@ export function setupAssociations(): void {
     // AgentPresence associations
     AgentPresence.belongsTo(User, { foreignKey: 'userId', as: 'user' });
     User.hasOne(AgentPresence, { foreignKey: 'userId', as: 'presence' });
+
+    // Document associations
+    Document.belongsTo(User, { foreignKey: 'uploadedBy', as: 'uploader' });
+    User.hasMany(Document, { foreignKey: 'uploadedBy', as: 'documents' });
 }

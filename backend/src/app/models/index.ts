@@ -28,6 +28,7 @@ export * from './CaseNote';
 export * from './AgentPresence';
 export * from './ResponseTemplate';
 export * from './Customer';
+export * from './Document';
 
 export { setupAssociations } from './associations';
 
@@ -60,6 +61,7 @@ import { CaseNote } from './CaseNote';
 import { AgentPresence } from './AgentPresence';
 import { ResponseTemplate } from './ResponseTemplate';
 import { Customer } from './Customer';
+import { Document } from './Document';
 
 export const models = {
     User,
@@ -91,4 +93,5 @@ export const models = {
     AgentPresence,
     ResponseTemplate,
     Customer,
+    Document,
 };

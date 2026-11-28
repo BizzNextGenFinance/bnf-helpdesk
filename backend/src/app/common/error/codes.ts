@@ -130,6 +130,15 @@ export const APP_ERROR_CODES: Record<string, string> = {
     'AE-NOTIF011': 'Email provider unavailable',
     'AE-NOTIF012': 'Invalid notification channel',
     'AE-NOTIF013': 'Queue processing failed',
+
+    // Knowledge Base
+    'AE-KB001': 'File upload failed',
+    'AE-KB002': 'Invalid file type. Only PDF and DOCX allowed',
+    'AE-KB003': 'File too large. Maximum 10MB allowed',
+    'AE-KB004': 'S3 upload failed',
+    'AE-KB005': 'Document not found',
+    'AE-KB006': 'Cannot retry document with current status',
+    'AE-KB007': 'Failed to queue document for processing',
 };
 
 export const ERROR_CODES: Record<string, string> = {

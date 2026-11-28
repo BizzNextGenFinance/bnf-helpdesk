@@ -24,6 +24,7 @@ export * from './AgentPresenceRepository';
 export * from './ResponseTemplateRepository';
 export * from './AttachmentRepository';
 export * from './CustomerRepository';
+export * from './DocumentRepository';
 
 import { userRepository } from './UserRepository';
 import { queueRepository } from './QueueRepository';
@@ -50,6 +51,7 @@ import { agentPresenceRepository } from './AgentPresenceRepository';
 import { responseTemplateRepository } from './ResponseTemplateRepository';
 import { attachmentRepository } from './AttachmentRepository';
 import { customerRepository } from './CustomerRepository';
+import { documentRepository } from './DocumentRepository';
 
 export const repositories = {
     user: userRepository,
@@ -77,4 +79,5 @@ export const repositories = {
     responseTemplate: responseTemplateRepository,
     attachment: attachmentRepository,
     customer: customerRepository,
+    document: documentRepository,
 };
