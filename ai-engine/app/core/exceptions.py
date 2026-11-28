@@ -148,3 +148,85 @@ class TokenCountError(AIEngineError):
         details: Optional[dict] = None
     ):
         super().__init__(message, "AI_110", details)
+
+
+class EmbeddingError(AIEngineError):
+    """Base exception for embedding-related errors"""
+
+    def __init__(
+        self,
+        message: str = "Embedding operation failed",
+        code: str = "AI_200",
+        details: Optional[dict] = None
+    ):
+        super().__init__(message, code, details)
+
+
+class EmbeddingConnectionError(EmbeddingError):
+    """Failed to connect to embedding service"""
+
+    def __init__(
+        self,
+        message: str = "Failed to connect to embedding service",
+        details: Optional[dict] = None
+    ):
+        super().__init__(message, "AI_201", details)
+
+
+class EmbeddingTimeoutError(EmbeddingError):
+    """Embedding request timed out"""
+
+    def __init__(
+        self,
+        message: str = "Embedding request timed out",
+        timeout_seconds: Optional[float] = None
+    ):
+        details = {"timeout_seconds": timeout_seconds} if timeout_seconds else {}
+        super().__init__(message, "AI_202", details)
+
+
+class RAGError(AIEngineError):
+    """Base exception for RAG-related errors"""
+
+    def __init__(
+        self,
+        message: str = "RAG operation failed",
+        code: str = "AI_300",
+        details: Optional[dict] = None
+    ):
+        super().__init__(message, code, details)
+
+
+class RAGSearchError(RAGError):
+    """Error during knowledge base search"""
+
+    def __init__(
+        self,
+        message: str = "Knowledge base search failed",
+        details: Optional[dict] = None
+    ):
+        super().__init__(message, "AI_301", details)
+
+
+class RAGEmbeddingError(RAGError):
+    """Error during article embedding"""
+
+    def __init__(
+        self,
+        message: str = "Article embedding failed",
+        article_id: Optional[str] = None
+    ):
+        details = {"article_id": article_id} if article_id else {}
+        super().__init__(message, "AI_302", details)
+
+
+class ArticleNotFoundError(RAGError):
+    """Requested article not found"""
+
+    def __init__(
+        self,
+        message: str = "Article not found",
+        article_id: Optional[str] = None
+    ):
+        details = {"article_id": article_id} if article_id else {}
+        super().__init__(message, "AI_303", details)

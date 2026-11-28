@@ -12,7 +12,8 @@ tiktoken==0.5.2
 # Vector Store
 pgvector==0.2.4
 psycopg2-binary==2.9.9
-sqlalchemy==2.0.25
+asyncpg==0.29.0
+sqlalchemy[asyncio]==2.0.25
 
 # Validation
 pydantic==2.5.3

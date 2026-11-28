@@ -12,15 +12,38 @@ from app.api import api_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}")
+
+    # Initialize database (create tables, enable pgvector)
+    from app.core.database import init_db, close_db
+    try:
+        await init_db()
+    except Exception as e:
+        logger.error(f"Database initialization failed: {e}")
+        raise
+
     yield
-    # Cleanup LLM client resources
-    from app.services import get_llm_client
+
+    # Cleanup resources
+    from app.services import get_llm_client, get_embedding_service
     try:
         client = get_llm_client()
         if hasattr(client, 'close'):
             await client.close()
     except Exception as e:
         logger.warning(f"Error during LLM client cleanup: {e}")
+
+    try:
+        embedding_service = get_embedding_service()
+        if hasattr(embedding_service, 'close'):
+            await embedding_service.close()
+    except Exception as e:
+        logger.warning(f"Error during embedding service cleanup: {e}")
+
+    try:
+        await close_db()
+    except Exception as e:
+        logger.warning(f"Error during database cleanup: {e}")
+
     logger.info("Shutting down AI Engine")
 
 

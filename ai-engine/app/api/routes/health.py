@@ -3,7 +3,8 @@ from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel
 from app.core import settings, logger
-from app.services import get_llm_client
+from app.core.database import check_db_connection
+from app.services import get_llm_client, get_embedding_service
 
 router = APIRouter(tags=["health"])
 
@@ -87,9 +88,27 @@ async def readiness():
         logger.error(f"Bedrock health check failed: {e}")
         services["bedrock"] = "down"
 
-    services["vector_store"] = "not_configured"
+    # Database check
+    try:
+        db_connected = await check_db_connection()
+        services["database"] = "connected" if db_connected else "down"
+    except Exception as e:
+        logger.error(f"Database health check failed: {e}")
+        services["database"] = "down"
 
-    overall_status = "ready" if services.get("bedrock") == "connected" else "degraded"
+    # Embedding service check
+    try:
+        embedding_service = get_embedding_service()
+        embedding_health = await embedding_service.health_check()
+        services["embedding"] = embedding_health.get("status", "unknown")
+    except Exception as e:
+        logger.error(f"Embedding health check failed: {e}")
+        services["embedding"] = "down"
+
+    all_services_up = all(
+        s in ("connected", "ready") for s in services.values()
+    )
+    overall_status = "ready" if all_services_up else "degraded"
 
     return ReadyResponse(
         status=overall_status,

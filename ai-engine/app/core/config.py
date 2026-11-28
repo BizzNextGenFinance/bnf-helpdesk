@@ -50,9 +50,15 @@ class Settings(BaseSettings):
     CONFIDENCE_THRESHOLD: float = 0.7
 
     # RAG Config
-    CHUNK_SIZE: int = 1000
-    CHUNK_OVERLAP: int = 200
+    CHUNK_SIZE: int = 800
+    CHUNK_OVERLAP: int = 150
     TOP_K_RESULTS: int = 5
+    MIN_SIMILARITY_SCORE: float = 0.5
+
+    # Embedding Model
+    EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
+    EMBEDDING_DIMENSION: int = 1024
+    EMBEDDING_MAX_INPUT_TOKENS: int = 8000
 
     # Prompts
     PROMPT_VERSION: str = "1.0.0"
