@@ -330,6 +330,37 @@ class SocketService {
         }
         return count;
     }
+
+    /**
+     * Join a document room for real-time status updates.
+     * Room name: document:{documentId}
+     */
+    joinDocumentRoom(socket: Socket, documentId: string): void {
+        const roomName = this.getRoomName(ROOM_PREFIX.DOCUMENT, documentId);
+        socket.join(roomName);
+        logger.debug({ socketId: socket.id, documentId, roomName }, 'Socket joined document room');
+    }
+
+    /**
+     * Leave a document room.
+     */
+    leaveDocumentRoom(socket: Socket, documentId: string): void {
+        const roomName = this.getRoomName(ROOM_PREFIX.DOCUMENT, documentId);
+        socket.leave(roomName);
+        logger.debug({ socketId: socket.id, documentId, roomName }, 'Socket left document room');
+    }
+
+    /**
+     * Emit event to all sockets in a document room.
+     */
+    emitToDocumentRoom(documentId: string, event: keyof ServerToClientEvents, data: unknown): void {
+        if (!this.io) return;
+
+        const roomName = this.getRoomName(ROOM_PREFIX.DOCUMENT, documentId);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.io.to(roomName).emit(event, data as any);
+        logger.debug({ documentId, event, roomName }, 'Emitted to document room');
+    }
 }
 
 export const socketService = new SocketService();

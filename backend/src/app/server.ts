@@ -12,6 +12,8 @@ import { connectRedis, disconnectRedis } from './connections/redis';
 import { corsMiddleware, requestLogger, errorHandler, notFoundHandler } from './api/middlewares';
 import routes from './api/routes';
 import { initializeWebSocket, shutdownWebSocket } from './websocket';
+import { redisSubscriberService } from './services/RedisSubscriberService';
+import { documentStatusHandler } from './services/DocumentStatusHandler';
 
 const createApp = (): Express => {
     const app = express();
@@ -64,6 +66,17 @@ const startServer = async (): Promise<void> => {
         initializeWebSocket(httpServer);
         logger.info('WebSocket server initialized');
 
+        // Initialize Redis subscriber for document status updates
+        try {
+            redisSubscriberService.onDocumentStatus(
+                documentStatusHandler.handleStatusUpdate.bind(documentStatusHandler)
+            );
+            await redisSubscriberService.initialize();
+            logger.info('Document status subscriber initialized');
+        } catch {
+            logger.warn('Redis subscriber not available - document status updates disabled');
+        }
+
         httpServer.listen(env.port, () => {
             logger.info(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
             logger.info(`Health check: http://localhost:${env.port}/health`);
@@ -80,6 +93,9 @@ const startServer = async (): Promise<void> => {
                 try {
                     await shutdownWebSocket();
                     logger.info('WebSocket server closed');
+
+                    await redisSubscriberService.close();
+                    logger.info('Redis subscriber closed');
 
                     await disconnectDatabase();
                     await disconnectRedis();

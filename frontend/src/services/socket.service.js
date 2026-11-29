@@ -206,6 +206,24 @@ class SocketService {
   onSLABreach(callback) {
     return this.on("sla:breach", callback);
   }
+
+  // Document status events (Knowledge Base)
+  joinDocumentRoom(documentId) {
+    console.log("[Socket] Joining document room:", documentId);
+    this.safeEmit("join:document", { documentId });
+  }
+
+  leaveDocumentRoom(documentId) {
+    console.log("[Socket] Leaving document room:", documentId);
+    this.emit("leave:document", { documentId });
+  }
+
+  onDocumentStatus(callback) {
+    return this.on("document:status", (data) => {
+      console.log("[Socket] Received document:status", data?.documentId, "status:", data?.status);
+      callback(data);
+    });
+  }
 }
 
 export const socketService = new SocketService();

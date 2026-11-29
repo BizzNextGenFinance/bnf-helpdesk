@@ -277,6 +277,9 @@ export interface ClientToServerEvents {
         data: { queueId: string },
         callback?: (response: QueueStatsEvent | { error: string }) => void
     ) => void;
+
+    'join:document': (data: { documentId: string }) => void;
+    'leave:document': (data: { documentId: string }) => void;
 }
 
 export interface ServerToClientEvents {
@@ -305,6 +308,14 @@ export interface ServerToClientEvents {
     'notification:sla-warning': (data: SLAWarningEvent) => void;
     'notification:sla-breach': (data: SLABreachEvent) => void;
 
+    'document:status': (data: {
+        documentId: string;
+        status: 'PROCESSING' | 'COMPLETED' | 'FAILED';
+        chunkCount: number | null;
+        errorMessage: string | null;
+        processedAt: string;
+    }) => void;
+
     error: (data: SocketError) => void;
 }
 
@@ -324,6 +335,7 @@ export const ROOM_PREFIX = {
     QUEUE: 'queue:',
     USER: 'user:',
     ROLE: 'role:',
+    DOCUMENT: 'document:',
 } as const;
 
 export const PRESENCE_TIMEOUT_MS = 5 * 60 * 1000;

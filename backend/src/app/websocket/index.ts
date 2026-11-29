@@ -18,6 +18,7 @@ import {
     joinUserQueues,
     registerPresenceHandlers,
     registerCaseHandlers,
+    registerDocumentHandlers,
     handleUserConnect,
     handleUserDisconnect,
 } from './handlers';
@@ -73,6 +74,7 @@ export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer =
         registerQueueHandlers(typedSocket);
         registerPresenceHandlers(typedSocket);
         registerCaseHandlers(typedSocket);
+        registerDocumentHandlers(typedSocket);
 
         // Then do async setup work
         await handleUserConnect(typedSocket);
