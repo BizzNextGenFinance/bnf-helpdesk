@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import socketService from '../services/socket.service';
+import socketService from '../../services/socket.service';
 
 /**
  * @typedef {Object} DocumentStatus

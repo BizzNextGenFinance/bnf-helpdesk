@@ -14,6 +14,7 @@ import {
   MessageSquare,
   ChevronLeft,
   ChevronRight,
+  BookOpen,
 } from "lucide-react";
 import Avatar from "../Avatar";
 import Button from "../Button";
@@ -27,6 +28,7 @@ const adminNavItems = [
   { path: "/admin/categories", label: "Categories", icon: <FolderTree size={20} /> },
   { path: "/admin/sla", label: "SLA Rules", icon: <Clock size={20} /> },
   { path: "/admin/templates", label: "Templates", icon: <FileText size={20} /> },
+  { path: "/admin/knowledge", label: "Knowledge Base", icon: <BookOpen size={20} /> },
   { path: "/admin/settings", label: "Settings", icon: <Settings size={20} /> },
 ];
 

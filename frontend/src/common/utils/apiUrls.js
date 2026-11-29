@@ -92,6 +92,12 @@ export const URLS = {
   aiClassifyIntent: toApiUrl("/api/v1/ai/classify-intent"),
   aiSuggestCategory: toApiUrl("/api/v1/ai/suggest-category"),
 
+  // Knowledge Base
+  knowledgeDocuments: toApiUrl("/api/v1/knowledge/documents"),
+  knowledgeDocument: (id) => toApiUrl(`/api/v1/knowledge/documents/${id}`),
+  knowledgeDocumentRetry: (id) => toApiUrl(`/api/v1/knowledge/documents/${id}/retry`),
+  knowledgeDocumentStats: toApiUrl("/api/v1/knowledge/documents/stats"),
+
   // Health
   health: toApiUrl("/health"),
 };

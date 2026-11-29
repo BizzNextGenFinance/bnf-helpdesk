@@ -24,8 +24,10 @@ export interface IS3Service {
 class S3Service implements IS3Service {
     private client: S3Client;
     private bucket: string;
+    private endpoint: string | undefined;
 
     constructor() {
+        this.endpoint = env.aws.s3Endpoint;
         this.client = new S3Client({
             region: env.aws.region,
             credentials: env.aws.accessKeyId && env.aws.secretAccessKey
@@ -34,8 +36,17 @@ class S3Service implements IS3Service {
                       secretAccessKey: env.aws.secretAccessKey,
                   }
                 : undefined,
+            // LocalStack/MinIO support
+            ...(this.endpoint && {
+                endpoint: this.endpoint,
+                forcePathStyle: true,
+            }),
         });
         this.bucket = env.knowledge.s3Bucket;
+
+        if (this.endpoint) {
+            s3Logger.info({ endpoint: this.endpoint }, 'Using custom S3 endpoint (LocalStack/MinIO)');
+        }
     }
 
     async uploadFile(
@@ -58,7 +69,9 @@ class S3Service implements IS3Service {
                 throw new Error('S3 upload failed: No ETag returned');
             }
 
-            const url = `https://${this.bucket}.s3.${env.aws.region}.amazonaws.com/${key}`;
+            const url = this.endpoint
+                ? `${this.endpoint}/${this.bucket}/${key}`
+                : `https://${this.bucket}.s3.${env.aws.region}.amazonaws.com/${key}`;
 
             s3Logger.info(
                 { key, bucket: this.bucket, eTag: response.ETag },

@@ -62,6 +62,7 @@ const envSchema = z.object({
     AWS_ACCESS_KEY_ID: z.string().optional(),
     AWS_SECRET_ACCESS_KEY: z.string().optional(),
     S3_BUCKET: z.string().optional(),
+    S3_ENDPOINT: z.string().optional(),
 
     // Knowledge Base
     KNOWLEDGE_S3_BUCKET: z.string().default('bnf-helpdesk-documents'),
@@ -175,6 +176,7 @@ export const env = {
         accessKeyId: parsed.data.AWS_ACCESS_KEY_ID,
         secretAccessKey: parsed.data.AWS_SECRET_ACCESS_KEY,
         s3Bucket: parsed.data.S3_BUCKET,
+        s3Endpoint: parsed.data.S3_ENDPOINT,
     },
 
     knowledge: {

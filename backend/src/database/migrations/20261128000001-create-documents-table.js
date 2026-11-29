@@ -3,6 +3,11 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
     async up(queryInterface, Sequelize) {
+        // Ensure uuid-ossp extension exists
+        await queryInterface.sequelize.query(`
+            CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+        `);
+
         // Create ENUM types for document
         await queryInterface.sequelize.query(`
             DO $$ BEGIN

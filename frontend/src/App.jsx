@@ -23,6 +23,7 @@ import TemplateManagement from "./pages/TemplateManagement";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import WebChat from "./pages/WebChat";
+import KnowledgeBase from "./pages/KnowledgeBase";
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -227,6 +228,16 @@ function App() {
             <ProtectedRoute allowedRoles={["admin"]}>
               <AuthenticatedLayout>
                 <Settings />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/knowledge"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <KnowledgeBase />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }
