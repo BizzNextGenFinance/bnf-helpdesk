@@ -44,6 +44,9 @@ class KnowledgeArticle(Base):
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
+    # Link to Backend's documents table (for uploaded documents)
+    document_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+
     embeddings = relationship(
         "ArticleEmbedding",
         back_populates="article",

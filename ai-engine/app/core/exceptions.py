@@ -230,3 +230,68 @@ class ArticleNotFoundError(RAGError):
     ):
         details = {"article_id": article_id} if article_id else {}
         super().__init__(message, "AI_303", details)
+
+
+class WorkerError(AIEngineError):
+    """Base exception for worker-related errors"""
+
+    def __init__(
+        self,
+        message: str = "Worker operation failed",
+        code: str = "AI_400",
+        details: Optional[dict] = None
+    ):
+        super().__init__(message, code, details)
+
+
+class S3DownloadError(WorkerError):
+    """Failed to download from S3"""
+
+    def __init__(
+        self,
+        message: str = "Failed to download from S3",
+        url: Optional[str] = None
+    ):
+        details = {"url": url[:100] + "..." if url and len(url) > 100 else url}
+        super().__init__(message, "AI_401", details)
+
+
+class DocumentParseError(WorkerError):
+    """Failed to parse document"""
+
+    def __init__(
+        self,
+        message: str = "Failed to parse document",
+        file_type: Optional[str] = None
+    ):
+        details = {"file_type": file_type} if file_type else {}
+        super().__init__(message, "AI_402", details)
+
+
+class UnsupportedFileTypeError(WorkerError):
+    """Unsupported document type"""
+
+    def __init__(
+        self,
+        file_type: str,
+        message: Optional[str] = None
+    ):
+        msg = message or f"Unsupported file type: {file_type}"
+        super().__init__(msg, "AI_403", {"file_type": file_type})
+
+
+class JobProcessingError(WorkerError):
+    """General job processing failure"""
+
+    def __init__(
+        self,
+        message: str = "Job processing failed",
+        job_id: Optional[str] = None,
+        document_id: Optional[str] = None
+    ):
+        details = {}
+        if job_id:
+            details["job_id"] = job_id
+        if document_id:
+            details["document_id"] = document_id
+        super().__init__(message, "AI_404", details)

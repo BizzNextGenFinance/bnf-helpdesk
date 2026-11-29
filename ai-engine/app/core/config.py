@@ -69,6 +69,18 @@ class Settings(BaseSettings):
     RAG_ENABLED: bool = True
     TOOLS_ENABLED: bool = True
 
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # Worker
+    WORKER_STREAM_NAME: str = "knowledge:embedding:jobs"
+    WORKER_CONSUMER_GROUP: str = "ai-engine-workers"
+    WORKER_BLOCK_TIMEOUT: int = 5000  # ms
+    WORKER_MAX_RETRIES: int = 3
+
+    # Status Pub/Sub
+    STATUS_CHANNEL_PREFIX: str = "knowledge:document:status"
+
     @property
     def database_url(self) -> str:
         return f"postgresql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
