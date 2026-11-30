@@ -1,0 +1,387 @@
+import { MessageType, SenderType } from '../../models/enums';
+import {
+    UnifiedInboundMessage,
+    OutboundMessage,
+    DeliveryResult,
+} from '../interfaces';
+import { channelRouter } from '../router';
+import {
+    conversationRepository,
+    messageRepository,
+} from '../../repositories';
+import { aiService } from '../../services/AIService';
+import logger from '../../common/logger';
+import { BusinessError } from '../../common/error';
+
+/**
+ * Result of processing an inbound message
+ */
+export interface InboundProcessResult {
+    conversationId: string;
+    messageId: string;
+    response?: {
+        content: string;
+        senderType: SenderType;
+        requiresHandover: boolean;
+        handoverReason?: string;
+    };
+    caseId?: string;
+    isNewConversation: boolean;
+}
+
+/**
+ * Options for sending outbound message
+ */
+export interface SendMessageOptions {
+    conversationId: string;
+    content: string;
+    senderType: SenderType;
+    senderId?: string;
+    senderName?: string;
+    messageType?: MessageType;
+    metadata?: Record<string, unknown>;
+}
+
+/**
+ * ConversationChannelService
+ *
+ * Central service for handling conversations across all channels.
+ * This is the main entry point for:
+ * - Processing inbound messages from any channel
+ * - Sending outbound messages to the appropriate channel
+ * - Managing conversation state
+ * - Coordinating AI responses and human handover
+ */
+class ConversationChannelService {
+    /**
+     * Process an inbound message from any channel
+     */
+    async processInbound(message: UnifiedInboundMessage): Promise<InboundProcessResult> {
+        logger.info(
+            {
+                channel: message.channel,
+                sessionId: message.sessionId,
+                customerIdentifier: message.customerIdentifier,
+            },
+            'Processing inbound message'
+        );
+
+        // Find or create conversation
+        const conversation = await conversationRepository.findOrCreateBySession(
+            message.sessionId,
+            message.channel,
+            message.customerIdentifier
+        );
+
+        const isNewConversation = !conversation.lastMessageAt;
+
+        // Update customer name if provided
+        if (message.customerName && !conversation.customerName) {
+            await conversationRepository.update(conversation.id, {
+                customerName: message.customerName,
+            } as never);
+        }
+
+        // Store the inbound message
+        const storedMessage = await messageRepository.createMessage(
+            conversation.id,
+            SenderType.CUSTOMER,
+            message.content,
+            {
+                messageType: message.messageType,
+                externalId: message.metadata.externalMessageId,
+            }
+        );
+
+        // Update conversation last message time
+        await conversationRepository.updateLastMessageAt(conversation.id);
+
+        const result: InboundProcessResult = {
+            conversationId: conversation.id,
+            messageId: storedMessage.id,
+            isNewConversation,
+            caseId: conversation.caseId || undefined,
+        };
+
+        // If AI is handling, generate AI response
+        if (conversation.isAiHandling) {
+            try {
+                const aiResponse = await this.generateAIResponse(conversation.id, message);
+                result.response = aiResponse;
+
+                // Send AI response back through the channel
+                if (aiResponse) {
+                    await this.sendMessage({
+                        conversationId: conversation.id,
+                        content: aiResponse.content,
+                        senderType: SenderType.AI,
+                        senderName: 'AI Assistant',
+                    });
+                }
+            } catch (error) {
+                logger.error({ error, conversationId: conversation.id }, 'AI response failed');
+                // Don't fail the whole operation if AI fails
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Send a message through the appropriate channel
+     */
+    async sendMessage(options: SendMessageOptions): Promise<DeliveryResult> {
+        const conversation = await conversationRepository.findById(options.conversationId);
+
+        if (!conversation) {
+            throw new BusinessError('Conversation not found', 'AE-CH002');
+        }
+
+        // Store the message in database
+        const storedMessage = await messageRepository.createMessage(
+            options.conversationId,
+            options.senderType,
+            options.content,
+            {
+                senderId: options.senderId,
+                messageType: options.messageType || MessageType.TEXT,
+            }
+        );
+
+        // Update conversation last message time
+        await conversationRepository.updateLastMessageAt(options.conversationId);
+
+        // Build outbound message
+        const outboundMessage: OutboundMessage = {
+            conversationId: options.conversationId,
+            messageId: storedMessage.id,
+            channel: conversation.channel,
+            recipientIdentifier: conversation.customerMobile,
+            recipientName: conversation.customerName || undefined,
+            content: options.content,
+            senderType: options.senderType,
+            senderName: options.senderName,
+            messageType: options.messageType || MessageType.TEXT,
+            metadata: {
+                caseId: conversation.caseId || undefined,
+                ...options.metadata,
+            },
+        };
+
+        // Route through channel router
+        const result = await channelRouter.routeOutbound(outboundMessage);
+
+        if (!result.success) {
+            logger.error(
+                {
+                    conversationId: options.conversationId,
+                    channel: conversation.channel,
+                    error: result.error,
+                },
+                'Failed to deliver message'
+            );
+        }
+
+        return result;
+    }
+
+    /**
+     * Send a message to a specific conversation with retry
+     */
+    async sendMessageWithRetry(
+        options: SendMessageOptions,
+        maxRetries: number = 3
+    ): Promise<DeliveryResult> {
+        const conversation = await conversationRepository.findById(options.conversationId);
+
+        if (!conversation) {
+            throw new BusinessError('Conversation not found', 'AE-CH002');
+        }
+
+        // Store the message first
+        const storedMessage = await messageRepository.createMessage(
+            options.conversationId,
+            options.senderType,
+            options.content,
+            {
+                senderId: options.senderId,
+                messageType: options.messageType || MessageType.TEXT,
+            }
+        );
+
+        await conversationRepository.updateLastMessageAt(options.conversationId);
+
+        const outboundMessage: OutboundMessage = {
+            conversationId: options.conversationId,
+            messageId: storedMessage.id,
+            channel: conversation.channel,
+            recipientIdentifier: conversation.customerMobile,
+            recipientName: conversation.customerName || undefined,
+            content: options.content,
+            senderType: options.senderType,
+            senderName: options.senderName,
+            messageType: options.messageType || MessageType.TEXT,
+            metadata: {
+                caseId: conversation.caseId || undefined,
+                ...options.metadata,
+            },
+        };
+
+        return channelRouter.routeOutboundWithRetry(outboundMessage, maxRetries);
+    }
+
+    /**
+     * Handover conversation from AI to human agent
+     */
+    async handoverToAgent(
+        conversationId: string,
+        reason: string,
+        agentId?: string
+    ): Promise<void> {
+        const conversation = await conversationRepository.findById(conversationId);
+
+        if (!conversation) {
+            throw new BusinessError('Conversation not found', 'AE-CH002');
+        }
+
+        // Create a case if one doesn't exist
+        // Note: Case creation requires a category. For now, we'll skip auto-creation
+        // and let the agent create the case when they accept the handover.
+        // This can be enhanced to auto-select a default category for handovers.
+        if (!conversation.caseId) {
+            logger.info(
+                { conversationId },
+                'No case linked to conversation - agent will create case on handover'
+            );
+        }
+
+        // Mark handover in conversation
+        await conversationRepository.markHandoverToAgent(
+            conversationId,
+            agentId || '',
+            reason
+        );
+
+        // Notify customer about handover
+        await this.sendMessage({
+            conversationId,
+            content: 'You are being connected to a support agent. Please wait a moment.',
+            senderType: SenderType.SYSTEM,
+            senderName: 'System',
+        });
+
+        logger.info(
+            { conversationId, reason, agentId },
+            'Conversation handed over to agent'
+        );
+    }
+
+    /**
+     * Generate AI response for a message
+     */
+    private async generateAIResponse(
+        conversationId: string,
+        message: UnifiedInboundMessage
+    ): Promise<{
+        content: string;
+        senderType: SenderType;
+        requiresHandover: boolean;
+        handoverReason?: string;
+    } | undefined> {
+        const conversation = await conversationRepository.findWithMessages(conversationId);
+
+        if (!conversation) {
+            return undefined;
+        }
+
+        // Get conversation history for context
+        const messages = await messageRepository.findByConversation(conversationId, {
+            limit: 10,
+        });
+
+        const conversationHistory = messages.reverse().map((msg) => ({
+            role: this.mapSenderTypeToRole(msg.senderType),
+            content: msg.content,
+            timestamp: msg.createdAt,
+        }));
+
+        try {
+            const aiResult = await aiService.generateResponse({
+                customerId: conversation.customerId || undefined,
+                customerName: conversation.customerName || 'Customer',
+                message: message.content,
+                conversationHistory,
+            });
+
+            return {
+                content: aiResult.response,
+                senderType: SenderType.AI,
+                requiresHandover: aiResult.requiresHumanReview || false,
+                handoverReason: aiResult.requiresHumanReview
+                    ? 'AI confidence below threshold'
+                    : undefined,
+            };
+        } catch (error) {
+            logger.error({ error, conversationId }, 'AI response generation failed');
+            return {
+                content: 'I apologize, but I am having trouble processing your request. Let me connect you with a support agent.',
+                senderType: SenderType.AI,
+                requiresHandover: true,
+                handoverReason: 'AI service error',
+            };
+        }
+    }
+
+    /**
+     * Get conversation by ID
+     */
+    async getConversation(conversationId: string) {
+        return conversationRepository.findById(conversationId);
+    }
+
+    /**
+     * Get conversation by session ID
+     */
+    async getConversationBySession(sessionId: string) {
+        return conversationRepository.findBySessionId(sessionId);
+    }
+
+    /**
+     * Get conversation messages
+     */
+    async getMessages(
+        conversationId: string,
+        options?: { limit?: number; before?: string }
+    ) {
+        return messageRepository.findByConversation(conversationId, {
+            limit: options?.limit || 50,
+            before: options?.before,
+        });
+    }
+
+    /**
+     * Mark conversation as ended
+     */
+    async endConversation(conversationId: string): Promise<void> {
+        await conversationRepository.markEnded(conversationId);
+        logger.info({ conversationId }, 'Conversation ended');
+    }
+
+    /**
+     * Map SenderType to AI context role
+     */
+    private mapSenderTypeToRole(senderType: SenderType): 'customer' | 'agent' | 'ai' {
+        switch (senderType) {
+            case SenderType.CUSTOMER:
+                return 'customer';
+            case SenderType.AGENT:
+                return 'agent';
+            case SenderType.AI:
+            case SenderType.SYSTEM:
+            default:
+                return 'ai';
+        }
+    }
+}
+
+export const conversationChannelService = new ConversationChannelService();

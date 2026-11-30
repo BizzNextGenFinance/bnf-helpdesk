@@ -61,6 +61,7 @@ const envSchema = z.object({
     AWS_REGION: z.string().default('ap-south-1'),
     AWS_ACCESS_KEY_ID: z.string().optional(),
     AWS_SECRET_ACCESS_KEY: z.string().optional(),
+    AWS_SESSION_TOKEN: z.string().optional(),
     S3_BUCKET: z.string().optional(),
     S3_ENDPOINT: z.string().optional(),
 
@@ -175,6 +176,7 @@ export const env = {
         region: parsed.data.AWS_REGION,
         accessKeyId: parsed.data.AWS_ACCESS_KEY_ID,
         secretAccessKey: parsed.data.AWS_SECRET_ACCESS_KEY,
+        sessionToken: parsed.data.AWS_SESSION_TOKEN,
         s3Bucket: parsed.data.S3_BUCKET,
         s3Endpoint: parsed.data.S3_ENDPOINT,
     },

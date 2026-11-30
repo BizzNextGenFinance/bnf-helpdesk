@@ -14,6 +14,7 @@ import routes from './api/routes';
 import { initializeWebSocket, shutdownWebSocket } from './websocket';
 import { redisSubscriberService } from './services/RedisSubscriberService';
 import { documentStatusHandler } from './services/DocumentStatusHandler';
+import { initializeChannels } from './channels';
 
 const createApp = (): Express => {
     const app = express();
@@ -63,8 +64,12 @@ const startServer = async (): Promise<void> => {
         const app = createApp();
         const httpServer: HttpServer = createServer(app);
 
-        initializeWebSocket(httpServer);
+        const io = initializeWebSocket(httpServer);
         logger.info('WebSocket server initialized');
+
+        // Initialize channel adapters (must be after WebSocket)
+        initializeChannels(io);
+        logger.info('Channel adapters initialized');
 
         // Initialize Redis subscriber for document status updates
         try {

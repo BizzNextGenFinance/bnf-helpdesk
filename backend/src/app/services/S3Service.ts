@@ -34,6 +34,7 @@ class S3Service implements IS3Service {
                 ? {
                       accessKeyId: env.aws.accessKeyId,
                       secretAccessKey: env.aws.secretAccessKey,
+                      ...(env.aws.sessionToken && { sessionToken: env.aws.sessionToken }),
                   }
                 : undefined,
             // LocalStack/MinIO support
