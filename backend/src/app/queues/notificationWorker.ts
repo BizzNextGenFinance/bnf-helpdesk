@@ -56,29 +56,37 @@ async function processSmsJob(job: Job<NotificationJobData>): Promise<void> {
 async function processEmailJob(job: Job<NotificationJobData>): Promise<void> {
     const { notificationId, payload } = job.data;
     const emailPayload = payload as EmailPayload;
+    const isDirectEmail = notificationId.startsWith('direct-');
 
     workerLogger.info(
         { jobId: job.id, notificationId, attempt: job.attemptsMade + 1 },
         'Processing email job'
     );
 
-    await notificationRepository.incrementAttempt(notificationId);
+    // Skip DB operations for direct emails (not stored in database)
+    if (!isDirectEmail) {
+        await notificationRepository.incrementAttempt(notificationId);
+    }
 
     const provider = getEmailProvider();
     const result = await provider.send(emailPayload);
 
     if (result.success) {
-        await notificationRepository.markSent(notificationId, result.externalId);
+        if (!isDirectEmail) {
+            await notificationRepository.markSent(notificationId, result.externalId);
+        }
         workerLogger.info(
             { jobId: job.id, notificationId, externalId: result.externalId },
             'Email sent successfully'
         );
     } else {
         if (job.attemptsMade + 1 >= (job.opts.attempts || env.notification.queue.maxRetries)) {
-            await notificationRepository.markFailed(
-                notificationId,
-                result.error || 'Unknown error'
-            );
+            if (!isDirectEmail) {
+                await notificationRepository.markFailed(
+                    notificationId,
+                    result.error || 'Unknown error'
+                );
+            }
             workerLogger.error(
                 { jobId: job.id, notificationId, error: result.error },
                 'Email failed after max retries'

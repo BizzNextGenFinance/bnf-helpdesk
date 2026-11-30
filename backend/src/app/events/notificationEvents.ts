@@ -157,6 +157,51 @@ notificationEventEmitter.on('case:escalated', async (payload: NotificationEventP
     }
 });
 
+notificationEventEmitter.on('case:assigned', async (payload: NotificationEventPayload) => {
+    try {
+        eventLogger.info(
+            { caseNumber: payload.caseNumber, agentId: payload.agentId },
+            'Processing case:assigned notification'
+        );
+
+        // Send email to assigned agent
+        if (payload.agentEmail) {
+            await notificationService.send({
+                channel: NotificationChannel.EMAIL,
+                recipientId: payload.agentId!,
+                recipientType: 'STAFF',
+                recipientEmail: payload.agentEmail,
+                templateCode: 'CASE_ASSIGNED_INTERNAL',
+                variables: {
+                    caseNumber: payload.caseNumber || '',
+                    customerName: payload.customerName || 'Customer',
+                    categoryName: payload.categoryName || 'General',
+                    priority: payload.priority || 'MEDIUM',
+                    channel: payload.channel || 'Web',
+                },
+                caseId: payload.caseId,
+            });
+        }
+
+        // Send in-app notification
+        if (payload.agentId) {
+            await notificationService.sendInApp({
+                userId: payload.agentId,
+                type: 'ASSIGNMENT',
+                title: 'New Case Assigned',
+                message: `Case ${payload.caseNumber} has been assigned to you`,
+                caseId: payload.caseId,
+                priority: NotificationPriority.MEDIUM,
+            });
+        }
+    } catch (error) {
+        eventLogger.error(
+            { error, caseNumber: payload.caseNumber },
+            'Failed to send case:assigned notification'
+        );
+    }
+});
+
 notificationEventEmitter.on('sla:warning', async (payload: NotificationEventPayload) => {
     try {
         eventLogger.info(

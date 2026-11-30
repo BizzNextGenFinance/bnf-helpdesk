@@ -57,6 +57,7 @@ import {
     CaseEscalationEvent,
     CaseNoteEvent,
 } from '../websocket/types';
+import { emitNotificationEvent } from '../events/notificationEvents';
 
 export interface CreateCaseDto {
     customerId?: string;
@@ -516,6 +517,19 @@ class CaseService {
                 socketService.notifyCaseAssigned(assignmentEvent);
             }
 
+            // Send email notification to assigned agent
+            emitNotificationEvent('case:assigned', {
+                caseId,
+                caseNumber: response.caseNumber,
+                agentId,
+                agentEmail: agent.email,
+                agentName: `${agent.firstName} ${agent.lastName}`,
+                customerName: response.customerName,
+                categoryName: response.category?.name || 'General',
+                priority: response.priority,
+                channel: response.channel,
+            });
+
             return response;
         } catch (error) {
             await transaction.rollback();
@@ -599,7 +613,28 @@ class CaseService {
                 'Case auto-assigned via round-robin'
             );
 
-            return this.getCaseById(caseId);
+            // Get the response with full details for notification
+            const response = await this.getCaseById(caseId);
+
+            // Get agent details for notification
+            const agent = activeAgents.find((a) => a.id === selectedAgent.agentId);
+
+            // Send email notification to assigned agent
+            if (agent) {
+                emitNotificationEvent('case:assigned', {
+                    caseId,
+                    caseNumber: response.caseNumber,
+                    agentId: selectedAgent.agentId,
+                    agentEmail: agent.email,
+                    agentName: `${agent.firstName} ${agent.lastName}`,
+                    customerName: response.customerName,
+                    categoryName: response.category?.name || 'General',
+                    priority: response.priority,
+                    channel: response.channel,
+                });
+            }
+
+            return response;
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -669,7 +704,22 @@ class CaseService {
                 'Case reassigned'
             );
 
-            return this.getCaseById(caseId);
+            const response = await this.getCaseById(caseId);
+
+            // Send email notification to new assigned agent
+            emitNotificationEvent('case:assigned', {
+                caseId,
+                caseNumber: response.caseNumber,
+                agentId: newAgentId,
+                agentEmail: agent.email,
+                agentName: `${agent.firstName} ${agent.lastName}`,
+                customerName: response.customerName,
+                categoryName: response.category?.name || 'General',
+                priority: response.priority,
+                channel: response.channel,
+            });
+
+            return response;
         } catch (error) {
             await transaction.rollback();
             throw error;

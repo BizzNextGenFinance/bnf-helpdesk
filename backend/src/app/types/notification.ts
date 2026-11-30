@@ -180,6 +180,7 @@ export interface NotificationEventPayload {
     categoryName?: string;
     status?: string;
     priority?: string;
+    channel?: string;
     slaType?: string;
     slaDeadline?: Date;
     resolutionSummary?: string;

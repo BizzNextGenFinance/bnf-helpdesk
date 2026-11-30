@@ -15,6 +15,8 @@ import { initializeWebSocket, shutdownWebSocket } from './websocket';
 import { redisSubscriberService } from './services/RedisSubscriberService';
 import { documentStatusHandler } from './services/DocumentStatusHandler';
 import { initializeChannels } from './channels';
+import { startNotificationWorker, stopNotificationWorker } from './queues';
+import './events/notificationEvents'; // Initialize notification event listeners
 
 const createApp = (): Express => {
     const app = express();
@@ -57,6 +59,10 @@ const startServer = async (): Promise<void> => {
         try {
             await connectRedis();
             logger.info('Redis connected');
+
+            // Start notification worker (requires Redis)
+            startNotificationWorker();
+            logger.info('Notification worker started');
         } catch {
             logger.warn('Redis not available - running without cache/queue support');
         }
@@ -98,6 +104,9 @@ const startServer = async (): Promise<void> => {
                 try {
                     await shutdownWebSocket();
                     logger.info('WebSocket server closed');
+
+                    await stopNotificationWorker();
+                    logger.info('Notification worker stopped');
 
                     await redisSubscriberService.close();
                     logger.info('Redis subscriber closed');

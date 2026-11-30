@@ -507,7 +507,7 @@ const QueueManagement = () => {
     if (allCategories.length === 0) {
       setCatLoading(true);
       try {
-        const res = await CategoryService.getAll({ pageSize: 200, isActive: true });
+        const res = await CategoryService.getAll({ pageSize: 100, isActive: true });
         setAllCategories(res.data?.data || []);
       } catch {
         dispatch(showErrorToast("Error", "Failed to load categories"));
@@ -551,7 +551,7 @@ const QueueManagement = () => {
     if (allUsers.length === 0) {
       setUsersLoading(true);
       try {
-        const res = await UserService.getAll({ pageSize: 200 });
+        const res = await UserService.getAll({ pageSize: 100 });
         const users = res.data?.data || [];
         setAllUsers(users.filter((u) => u.role === "AGENT"));
       } catch {
