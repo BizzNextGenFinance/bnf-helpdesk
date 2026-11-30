@@ -26,8 +26,16 @@ export const uploadDocumentSchema = z.object({
 
 export const listDocumentsSchema = z.object({
     query: z.object({
-        status: z.nativeEnum(DocumentStatus).optional(),
-        category: z.nativeEnum(DocumentCategory).optional(),
+        status: z
+            .string()
+            .optional()
+            .transform((val) => (val && val.trim() !== '' ? val : undefined))
+            .pipe(z.nativeEnum(DocumentStatus).optional()),
+        category: z
+            .string()
+            .optional()
+            .transform((val) => (val && val.trim() !== '' ? val : undefined))
+            .pipe(z.nativeEnum(DocumentCategory).optional()),
         page: z
             .string()
             .optional()

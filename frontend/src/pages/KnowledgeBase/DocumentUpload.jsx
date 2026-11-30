@@ -22,9 +22,9 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const CATEGORIES = [
     { value: "", label: "Select category (optional)" },
     { value: "FAQ", label: "FAQ" },
-    { value: "POLICY", label: "Policy" },
-    { value: "PRODUCT", label: "Product" },
-    { value: "PROCESS", label: "Process" },
+    { value: "Policy", label: "Policy" },
+    { value: "Product", label: "Product" },
+    { value: "Process", label: "Process" },
 ];
 
 export function DocumentUpload({ onUploadComplete }) {

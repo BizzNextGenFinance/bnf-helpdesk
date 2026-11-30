@@ -107,6 +107,10 @@ class EmbeddingWorker:
                 break
 
             except Exception as e:
+                # Redis timeout while waiting for jobs is expected - don't log as error
+                if "Timeout reading from" in str(e):
+                    logger.debug("No jobs in queue, continuing to wait...")
+                    continue
                 logger.error(f"Worker loop error: {e}", exc_info=True)
                 await asyncio.sleep(1)  # Brief pause before retry
 

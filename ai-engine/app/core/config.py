@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     DB_NAME: str = "bnf_helpdesk"
     DB_USER: str = "postgres"
     DB_PASSWORD: str = "postgres"
+    DB_SSL: bool = False
 
     # AWS Bedrock
     AWS_REGION: str = "ap-south-1"
@@ -83,7 +84,10 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        return f"postgresql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        url = f"postgresql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        if self.DB_SSL:
+            url += "?sslmode=require"
+        return url
 
     class Config:
         env_file = ".env"

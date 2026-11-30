@@ -16,9 +16,9 @@ import Button from "../../common/components/Button";
 const CATEGORIES = [
     { value: "", label: "All Categories" },
     { value: "FAQ", label: "FAQ" },
-    { value: "POLICY", label: "Policy" },
-    { value: "PRODUCT", label: "Product" },
-    { value: "PROCESS", label: "Process" },
+    { value: "Policy", label: "Policy" },
+    { value: "Product", label: "Product" },
+    { value: "Process", label: "Process" },
 ];
 
 const STATUSES = [

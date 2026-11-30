@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from typing import List, Optional, Tuple
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core import logger
 from app.core.config import settings
@@ -17,19 +17,19 @@ from app.core.redis_client import get_redis_client
 
 
 class EmbeddingJob(BaseModel):
-    """Job payload from Redis Stream"""
-    job_id: str
-    job_type: str  # 'PROCESS_DOCUMENT'
-    document_id: str
-    s3_presigned_url: str
-    file_type: str  # 'pdf' | 'docx'
+    """Job payload from Redis Stream (camelCase from backend)"""
+    job_id: str = Field(alias="jobId")
+    job_type: str = Field(alias="jobType")  # 'PROCESS_DOCUMENT'
+    document_id: str = Field(alias="documentId")
+    s3_presigned_url: str = Field(alias="s3PresignedUrl")
+    file_type: str = Field(alias="fileType")  # 'pdf' | 'docx'
     title: str
     category: Optional[str] = None
     tags: List[str] = []
-    created_at: datetime
+    created_at: datetime = Field(alias="createdAt")
 
     class Config:
-        from_attributes = True
+        populate_by_name = True
 
 
 class JobConsumer:
@@ -139,6 +139,9 @@ class JobConsumer:
             return job, message_id
 
         except Exception as e:
+            # Redis timeout while blocking is expected - re-raise without logging
+            if "Timeout reading from" in str(e):
+                raise
             logger.error(f"Error consuming job: {e}", exc_info=True)
             raise
 

@@ -108,8 +108,8 @@ class BedrockEmbeddingService(IEmbeddingService):
         region: Optional[str] = None,
         max_input_tokens: int = 8000,
         timeout_seconds: int = 30,
-        max_concurrent_requests: int = 10,
-        thread_pool_size: int = 10,
+        max_concurrent_requests: int = 5,
+        thread_pool_size: int = 5,
     ):
         self._model_id = model_id or settings.EMBEDDING_MODEL_ID
         self._region = region or settings.AWS_REGION
@@ -124,10 +124,17 @@ class BedrockEmbeddingService(IEmbeddingService):
 
         self._metrics = EmbeddingMetrics()
 
-        self._client = boto3.client(
-            "bedrock-runtime",
-            region_name=self._region,
-        )
+        # Pass credentials explicitly from settings
+        client_kwargs = {
+            "region_name": self._region,
+        }
+        if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
+            client_kwargs["aws_access_key_id"] = settings.AWS_ACCESS_KEY_ID
+            client_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
+            if settings.AWS_SESSION_TOKEN:
+                client_kwargs["aws_session_token"] = settings.AWS_SESSION_TOKEN
+
+        self._client = boto3.client("bedrock-runtime", **client_kwargs)
 
         logger.info(
             f"Initialized Bedrock Embedding service: model={self._model_id}, "
@@ -140,17 +147,27 @@ class BedrockEmbeddingService(IEmbeddingService):
             return text
         return text[:self._max_input_tokens]
 
-    def _invoke_embedding(self, text: str) -> List[float]:
-        """Synchronous embedding invocation (runs in thread pool)"""
+    def _invoke_embedding(self, text: str, max_retries: int = 5) -> List[float]:
+        """Synchronous embedding invocation with retry for throttling"""
         truncated_text = self._truncate_text(text)
 
-        response = self._client.invoke_model(
-            modelId=self._model_id,
-            body=json.dumps({"inputText": truncated_text})
-        )
+        for attempt in range(max_retries):
+            try:
+                response = self._client.invoke_model(
+                    modelId=self._model_id,
+                    body=json.dumps({"inputText": truncated_text})
+                )
+                result = json.loads(response["body"].read())
+                return result["embedding"]
 
-        result = json.loads(response["body"].read())
-        return result["embedding"]
+            except ClientError as e:
+                error_code = e.response.get("Error", {}).get("Code", "")
+                if error_code == "ThrottlingException" and attempt < max_retries - 1:
+                    wait_time = (2 ** attempt) + (time.time() % 1)  # Exponential backoff with jitter
+                    logger.warning(f"Throttled, retrying in {wait_time:.1f}s (attempt {attempt + 1}/{max_retries})")
+                    time.sleep(wait_time)
+                    continue
+                raise
 
     async def embed_text(self, text: str) -> List[float]:
         """
@@ -208,14 +225,13 @@ class BedrockEmbeddingService(IEmbeddingService):
                 logger.error(f"Unexpected embedding error: {e}", exc_info=True)
                 raise EmbeddingError(f"Unexpected error: {str(e)}")
 
-    async def embed_batch(self, texts: List[str]) -> List[List[float]]:
+    async def embed_batch(self, texts: List[str], batch_size: int = 20) -> List[List[float]]:
         """
-        Generate embeddings for multiple texts.
-
-        Processes texts concurrently for efficiency.
+        Generate embeddings for multiple texts in rate-limited batches.
 
         Args:
             texts: List of texts to embed
+            batch_size: Number of texts per sub-batch (to avoid throttling)
 
         Returns:
             List of embedding vectors in the same order as input texts
@@ -224,19 +240,32 @@ class BedrockEmbeddingService(IEmbeddingService):
             return []
 
         start_time = time.time()
+        all_embeddings = []
 
-        tasks = [self.embed_text(text) for text in texts]
-        embeddings = await asyncio.gather(*tasks, return_exceptions=True)
+        for i in range(0, len(texts), batch_size):
+            batch = texts[i:i + batch_size]
+            batch_num = (i // batch_size) + 1
+            total_batches = (len(texts) + batch_size - 1) // batch_size
 
-        for i, result in enumerate(embeddings):
-            if isinstance(result, Exception):
-                logger.error(f"Batch embedding failed for text {i}: {result}")
-                raise result
+            logger.info(f"Processing batch {batch_num}/{total_batches} ({len(batch)} texts)")
+
+            tasks = [self.embed_text(text) for text in batch]
+            embeddings = await asyncio.gather(*tasks, return_exceptions=True)
+
+            for j, result in enumerate(embeddings):
+                if isinstance(result, Exception):
+                    logger.error(f"Batch embedding failed for text {i + j}: {result}")
+                    raise result
+
+            all_embeddings.extend(embeddings)
+
+            if i + batch_size < len(texts):
+                await asyncio.sleep(1)  # Brief pause between batches
 
         latency_ms = int((time.time() - start_time) * 1000)
         logger.info(f"Batch embedded {len(texts)} texts in {latency_ms}ms")
 
-        return embeddings
+        return all_embeddings
 
     async def health_check(self) -> dict:
         """Check if embedding service is accessible"""
