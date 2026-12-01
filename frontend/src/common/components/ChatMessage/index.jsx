@@ -1,5 +1,6 @@
 import styled, { css } from "styled-components";
 import { Lock, Check, CheckCheck, FileText, Download, Paperclip, Image } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import Avatar from "../Avatar";
 import { formatDate, formatFileSize } from "../../utils/helpers";
 import { toApiUrl } from "../../utils/apiUrls";
@@ -269,6 +270,104 @@ const AttachmentSize = styled.span`
 const MessageText = styled.div`
   white-space: pre-wrap;
   word-break: break-word;
+
+  /* Markdown styling */
+  > *:first-child {
+    margin-top: 0;
+  }
+  > *:last-child {
+    margin-bottom: 0;
+  }
+
+  p {
+    margin: 0 0 0.5em 0;
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  em {
+    font-style: italic;
+  }
+
+  ul, ol {
+    margin: 0.5em 0;
+    padding-left: 1.5em;
+  }
+
+  li {
+    margin: 0.25em 0;
+  }
+
+  code {
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 0.9em;
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+    background: ${({ $isAgent }) =>
+      $isAgent
+        ? 'rgba(255, 255, 255, 0.2)'
+        : 'var(--Color-Background-Default, #f1f5f9)'};
+  }
+
+  pre {
+    margin: 0.5em 0;
+    padding: 0.75em;
+    border-radius: 6px;
+    overflow-x: auto;
+    background: ${({ $isAgent }) =>
+      $isAgent
+        ? 'rgba(0, 0, 0, 0.2)'
+        : 'var(--Color-Background-Default, #f1f5f9)'};
+
+    code {
+      padding: 0;
+      background: none;
+    }
+  }
+
+  a {
+    color: ${({ $isAgent }) =>
+      $isAgent
+        ? '#93c5fd'
+        : 'var(--Color-Action-Primary, #2563eb)'};
+    text-decoration: underline;
+    &:hover {
+      text-decoration: none;
+    }
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    margin: 0.5em 0 0.25em 0;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  h1 { font-size: 1.1em; }
+  h2 { font-size: 1.05em; }
+  h3, h4, h5, h6 { font-size: 1em; }
+
+  blockquote {
+    margin: 0.5em 0;
+    padding-left: 0.75em;
+    border-left: 3px solid ${({ $isAgent }) =>
+      $isAgent
+        ? 'rgba(255, 255, 255, 0.4)'
+        : 'var(--Color-Border-Default, #e2e8f0)'};
+    opacity: 0.9;
+  }
+
+  hr {
+    margin: 0.75em 0;
+    border: none;
+    border-top: 1px solid ${({ $isAgent }) =>
+      $isAgent
+        ? 'rgba(255, 255, 255, 0.3)'
+        : 'var(--Color-Border-Default, #e2e8f0)'};
+  }
 `;
 
 const getAttachmentIcon = (mimeType) => {
@@ -375,7 +474,9 @@ export const ChatMessage = ({
             </AttachmentIndicator>
           )}
           {contentType === CONTENT_TYPES.TEXT || contentType === CONTENT_TYPES.TEMPLATE ? (
-            <MessageText>{renderContent()}</MessageText>
+            <MessageText $isAgent={isAgent}>
+              <ReactMarkdown>{content}</ReactMarkdown>
+            </MessageText>
           ) : (
             renderContent()
           )}

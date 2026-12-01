@@ -118,7 +118,7 @@ module.exports = {
             ]);
         }
 
-        // Queue member (agent)
+        // Queue member (agent) - add to demo queue
         const existingMember = await queryInterface.sequelize.query(
             `SELECT id FROM queue_members WHERE queue_id = '${DEMO_QUEUE_ID}' AND user_id = '${DEMO_AGENT_ID}'`,
             { type: queryInterface.sequelize.QueryTypes.SELECT }
@@ -136,6 +136,61 @@ module.exports = {
                     updated_at: now,
                 },
             ]);
+        }
+
+        // Add demo agent to ALL standard queues (GENERAL, LOAN_SERVICE, COLLECTION)
+        // This ensures cases get auto-assigned regardless of category
+        const standardQueues = await queryInterface.sequelize.query(
+            `SELECT id, code FROM queues WHERE code IN ('GENERAL', 'LOAN_SERVICE', 'COLLECTION')`,
+            { type: queryInterface.sequelize.QueryTypes.SELECT }
+        );
+
+        for (const queue of standardQueues) {
+            const existingQueueMember = await queryInterface.sequelize.query(
+                `SELECT id FROM queue_members WHERE queue_id = '${queue.id}' AND user_id = '${DEMO_AGENT_ID}'`,
+                { type: queryInterface.sequelize.QueryTypes.SELECT }
+            );
+
+            if (existingQueueMember.length === 0) {
+                await queryInterface.bulkInsert('queue_members', [
+                    {
+                        id: uuidv4(),
+                        queue_id: queue.id,
+                        user_id: DEMO_AGENT_ID,
+                        added_by: DEMO_ADMIN_ID,
+                        added_at: now,
+                        created_at: now,
+                        updated_at: now,
+                    },
+                ]);
+            }
+        }
+
+        // Add demo GRO to GRO queue for escalations
+        const groQueue = await queryInterface.sequelize.query(
+            `SELECT id FROM queues WHERE code = 'GRO'`,
+            { type: queryInterface.sequelize.QueryTypes.SELECT }
+        );
+
+        if (groQueue.length > 0) {
+            const existingGroMember = await queryInterface.sequelize.query(
+                `SELECT id FROM queue_members WHERE queue_id = '${groQueue[0].id}' AND user_id = '${DEMO_GRO_ID}'`,
+                { type: queryInterface.sequelize.QueryTypes.SELECT }
+            );
+
+            if (existingGroMember.length === 0) {
+                await queryInterface.bulkInsert('queue_members', [
+                    {
+                        id: uuidv4(),
+                        queue_id: groQueue[0].id,
+                        user_id: DEMO_GRO_ID,
+                        added_by: DEMO_ADMIN_ID,
+                        added_at: now,
+                        created_at: now,
+                        updated_at: now,
+                    },
+                ]);
+            }
         }
     },
 

@@ -314,11 +314,21 @@ class ConversationChannelService {
             limit: 10,
         });
 
+        logger.info(
+            { conversationId, messageCount: messages.length },
+            'Fetched conversation history for AI'
+        );
+
         const conversationHistory = messages.reverse().map((msg) => ({
             role: this.mapSenderTypeToRole(msg.senderType),
             content: msg.content,
             timestamp: msg.createdAt,
         }));
+
+        logger.debug(
+            { conversationHistory: conversationHistory.map(m => ({ role: m.role, content: m.content.substring(0, 50) })) },
+            'Conversation history being sent to AI'
+        );
 
         try {
             const aiResult = await aiService.generateResponse({

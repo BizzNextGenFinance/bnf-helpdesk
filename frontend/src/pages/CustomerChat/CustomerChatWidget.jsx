@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageCircle, Send, X, Bot } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import { useCustomerChat } from "../../common/hooks/useCustomerChat";
 import {
   WidgetContainer,
@@ -12,6 +13,7 @@ import {
   MessagesContainer,
   MessageBubble,
   MessageContent,
+  MarkdownContent,
   MessageMeta,
   SenderName,
   TypingIndicator,
@@ -303,7 +305,13 @@ export const CustomerChatWidget = ({ onClose }) => {
                   $isTemp={message.isTemp}
                 >
                   {!isCustomer && <SenderName>{getSenderName(message)}</SenderName>}
-                  <MessageContent>{message.content}</MessageContent>
+                  {isCustomer ? (
+                    <MessageContent>{message.content}</MessageContent>
+                  ) : (
+                    <MarkdownContent $isCustomer={false}>
+                      <ReactMarkdown>{message.content}</ReactMarkdown>
+                    </MarkdownContent>
+                  )}
                   <MessageMeta>
                     {formatTime(message.timestamp || message.createdAt)}
                   </MessageMeta>

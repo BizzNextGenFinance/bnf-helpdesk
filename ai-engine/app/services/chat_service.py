@@ -94,6 +94,7 @@ class ChatService:
 
             # Step 2: Build system prompt
             system_prompt = self._build_system_prompt(context, rag_context)
+            logger.debug(f"System prompt (first 500 chars): {system_prompt[:500]}...")
 
             # Step 3: Build conversation messages
             messages = self._build_messages(context)
@@ -211,6 +212,12 @@ class ChatService:
         """Build message list for LLM"""
         messages = []
 
+        # Debug: Log conversation history
+        logger.info(f"Building messages - history count: {len(context.conversation_history)}")
+        logger.debug(f"System prompt snippet: {system_prompt[:200] if hasattr(self, '_last_system_prompt') else 'N/A'}...")
+        for i, msg in enumerate(context.conversation_history):
+            logger.debug(f"  History[{i}]: role={msg.role}, content={msg.content[:50]}...")
+
         # Add conversation history
         for msg in context.conversation_history:
             role = "user" if msg.role == MessageRole.CUSTOMER else "assistant"
@@ -218,6 +225,8 @@ class ChatService:
 
         # Add current message
         messages.append(Message(role="user", content=context.message))
+
+        logger.info(f"Total messages for LLM: {len(messages)}")
 
         return messages
 

@@ -579,6 +579,21 @@ class CaseService {
                 caseData.assignedQueueId
             );
 
+            logger.debug(
+                {
+                    caseId,
+                    queueId: caseData.assignedQueueId,
+                    totalMembers: queueMembers.length,
+                    members: queueMembers.map((m) => ({
+                        id: m.id,
+                        name: `${m.firstName} ${m.lastName}`,
+                        role: m.role,
+                        status: m.status,
+                    })),
+                },
+                'Queue members for auto-assignment'
+            );
+
             const activeAgents = queueMembers.filter(
                 (m) =>
                     m.status === UserStatus.ACTIVE &&
@@ -587,6 +602,16 @@ class CaseService {
             );
 
             if (activeAgents.length === 0) {
+                logger.warn(
+                    {
+                        caseId,
+                        queueId: caseData.assignedQueueId,
+                        reason: queueMembers.length === 0
+                            ? 'No members in queue'
+                            : 'No ACTIVE agents with AGENT/GRO role',
+                    },
+                    'Auto-assignment failed: no eligible agents'
+                );
                 throw new BusinessError('No agents available in queue', 'AE-CASE012');
             }
 

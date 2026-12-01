@@ -24,7 +24,7 @@ const envSchema = z.object({
     JWT_ACCESS_EXPIRY: z.string().default('15m'),
     JWT_REFRESH_EXPIRY: z.string().default('7d'),
 
-    AI_ENGINE_URL: z.string().default('http://localhost:8000/api/v1/chat'),
+    AI_ENGINE_URL: z.string().default('http://localhost:8000/api/v1/chat/'),
     AI_TIMEOUT: z.string().default('30000'),
     AI_RETRIES: z.string().default('2'),
     AI_CONFIDENCE_THRESHOLD: z.string().default('0.7'),
