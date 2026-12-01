@@ -155,6 +155,15 @@ class CategoryService {
         return this.toCategoryResponse(category);
     }
 
+    async getCategoryByCode(code: string): Promise<CategoryResponse> {
+        const category = await categoryRepository.findByCode(code.toUpperCase());
+        if (!category) {
+            throw new NotFound(`Category with code '${code}' not found`, 'AE-CAT001');
+        }
+
+        return this.toCategoryResponse(category);
+    }
+
     async listCategories(filters: CategoryFilterDto): Promise<CategoryResponse[]> {
         const categories = await categoryRepository.findWithFilters(filters);
 

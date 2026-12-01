@@ -4,7 +4,7 @@ LLM Request/Response Schemas
 Pydantic models for LLM interactions with proper validation.
 """
 
-from typing import List, Optional, Literal
+from typing import List, Optional, Literal, Any, Union
 from pydantic import BaseModel, Field
 
 
@@ -65,8 +65,8 @@ class LLMRequest(BaseModel):
 
 class LLMResponse(BaseModel):
     """Response from LLM service"""
-    content: str = Field(
-        description="Generated response content"
+    content: Any = Field(
+        description="Generated response content (string or list of content blocks)"
     )
     input_tokens: int = Field(
         ge=0,
@@ -80,7 +80,11 @@ class LLMResponse(BaseModel):
         description="Model ID that generated the response"
     )
     stop_reason: str = Field(
-        description="Reason why generation stopped (end_turn, max_tokens, etc.)"
+        description="Reason why generation stopped (end_turn, max_tokens, tool_use, etc.)"
+    )
+    tool_calls: Optional[List[Any]] = Field(
+        default=None,
+        description="Tool calls from the LLM (LangChain format)"
     )
 
     @property

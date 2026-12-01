@@ -74,8 +74,12 @@ describe('MockAIService', () => {
 
     describe('generateResponse', () => {
         const baseContext: AIContext = {
+            sessionId: 'test-session-123',
+            conversationId: 'test-conv-123',
+            isAuthenticated: false,
             customerName: 'John Doe',
             message: 'What is my loan status?',
+            channel: 'WEB_CHAT',
         };
 
         it('should generate response with high confidence for loan status query with details', async () => {
@@ -103,7 +107,7 @@ describe('MockAIService', () => {
 
         it('should return helpful response for unclear messages using KB fallback', async () => {
             const context: AIContext = {
-                customerName: 'John Doe',
+                ...baseContext,
                 message: 'xyz abc unclear message',
             };
 
@@ -116,7 +120,7 @@ describe('MockAIService', () => {
 
         it('should require human review for complaint intent', async () => {
             const context: AIContext = {
-                customerName: 'John Doe',
+                ...baseContext,
                 message: 'I want to register a complaint about wrong charges',
             };
 
@@ -127,7 +131,7 @@ describe('MockAIService', () => {
 
         it('should suggest handover action for human handover request', async () => {
             const context: AIContext = {
-                customerName: 'John Doe',
+                ...baseContext,
                 message: 'I want to talk to a human agent',
             };
 
@@ -139,7 +143,7 @@ describe('MockAIService', () => {
 
         it('should include sources from knowledge base', async () => {
             const context: AIContext = {
-                customerName: 'John Doe',
+                ...baseContext,
                 message: 'How can I check my loan status?',
             };
 

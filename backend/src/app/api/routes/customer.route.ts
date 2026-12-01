@@ -68,4 +68,11 @@ router.post('/end', validate(initSessionValidator), customerChatController.endSe
  */
 router.get('/status', validate(initSessionValidator), customerChatController.getStatus);
 
+/**
+ * @route   POST /api/v1/customer/chat/link-case
+ * @desc    Link a case to a conversation (called by AI Engine after case creation)
+ * @access  Internal (AI Engine)
+ */
+router.post('/link-case', customerChatController.linkCase);
+
 export default router;

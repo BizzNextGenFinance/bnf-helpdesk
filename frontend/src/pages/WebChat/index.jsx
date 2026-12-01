@@ -1,27 +1,38 @@
-import { useState, useEffect, useRef } from "react";
-import styled from "styled-components";
-import { Send, MessageSquare, CheckCircle, Loader } from "lucide-react";
-import socketService from "../../services/socket.service";
-import { formatDate } from "../../common/utils/helpers";
+import { useState, useEffect, useRef, useCallback } from "react";
+import styled, { keyframes } from "styled-components";
+import { Send, Bot } from "lucide-react";
+import customerSocketService from "../../services/customerSocket.service";
+
+// ─── Animations ───────────────────────────────────────────────────────────────
+
+const fadeIn = keyframes`
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
+
+const bounce = keyframes`
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+`;
 
 // ─── Styled Components ────────────────────────────────────────────────────────
 
 const PageWrapper = styled.div`
   min-height: 100vh;
-  background: var(--Color-Background-Root);
+  background: var(--Color-Background-Root, #f1f5f9);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--Space-4);
+  padding: var(--Space-4, 16px);
 `;
 
 const ChatCard = styled.div`
   width: 100%;
-  max-width: 480px;
-  background: var(--Color-Background-Default);
-  border-radius: var(--Radius-XL);
-  box-shadow: var(--Shadow-XL);
+  max-width: 440px;
+  background: var(--Color-Background-Default, #ffffff);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -30,18 +41,18 @@ const ChatCard = styled.div`
 `;
 
 const ChatHeader = styled.div`
-  background: var(--Color-Action-Primary);
-  color: var(--Color-Text-Inverse);
-  padding: var(--Space-4) var(--Space-5);
+  background: var(--Color-Action-Primary, #2563eb);
+  color: white;
+  padding: var(--Space-4, 16px) var(--Space-5, 20px);
   display: flex;
   align-items: center;
-  gap: var(--Space-3);
+  gap: var(--Space-3, 12px);
   flex-shrink: 0;
 `;
 
 const HeaderIcon = styled.div`
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background: rgba(255, 255, 255, 0.2);
   border-radius: 50%;
   display: flex;
@@ -54,662 +65,569 @@ const HeaderInfo = styled.div`
 `;
 
 const HeaderTitle = styled.div`
-  font-size: var(--Font-Size-Base);
-  font-weight: var(--Font-Weight-Bold);
+  font-size: var(--Font-Size-MD, 16px);
+  font-weight: 600;
 `;
 
 const HeaderSubtitle = styled.div`
-  font-size: var(--Font-Size-XS);
-  opacity: 0.8;
-`;
-
-const StepContainer = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--Space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--Space-4);
-`;
-
-const StepTitle = styled.h2`
-  font-size: var(--Font-Size-LG);
-  font-weight: var(--Font-Weight-Bold);
-  color: var(--Color-Text-Bold);
-  margin: 0;
-`;
-
-const StepDescription = styled.p`
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Text-Subtle);
-  margin: 0;
-`;
-
-const FormGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: var(--Space-1);
-`;
-
-const Label = styled.label`
-  font-size: var(--Font-Size-SM);
-  font-weight: var(--Font-Weight-Medium);
-  color: var(--Color-Text-Default);
-`;
-
-const Input = styled.input`
-  padding: var(--Space-3);
-  border: 1px solid var(--Color-Border-Default);
-  border-radius: var(--Radius-MD);
-  font-size: var(--Font-Size-Base);
-  color: var(--Color-Text-Default);
-  background: var(--Color-Background-Subtle);
-  transition: border-color 0.2s;
-
-  &:focus {
-    outline: none;
-    border-color: var(--Color-Action-Primary);
-    box-shadow: 0 0 0 2px var(--Color-Action-Primary-Light);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-`;
-
-const OtpInput = styled(Input)`
-  font-size: var(--Font-Size-2XL);
-  font-weight: var(--Font-Weight-Bold);
-  letter-spacing: 0.5em;
-  text-align: center;
-`;
-
-const SubmitButton = styled.button`
-  width: 100%;
-  padding: var(--Space-3);
-  background: var(--Color-Action-Primary);
-  color: var(--Color-Text-Inverse);
-  border: none;
-  border-radius: var(--Radius-MD);
-  font-size: var(--Font-Size-Base);
-  font-weight: var(--Font-Weight-Medium);
-  cursor: pointer;
-  transition: background 0.15s;
+  font-size: var(--Font-Size-SM, 14px);
+  opacity: 0.9;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--Space-2);
-
-  &:hover:not(:disabled) {
-    background: var(--Color-Action-Primary-Hover);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  gap: var(--Space-1, 4px);
 `;
 
-const ErrorText = styled.div`
-  color: var(--Color-Status-Error);
-  font-size: var(--Font-Size-SM);
-  padding: var(--Space-2) var(--Space-3);
-  background: var(--Color-Status-Error-Light);
-  border-radius: var(--Radius-SM);
+const StatusDot = styled.span`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${({ $online }) => ($online ? "#22c55e" : "#94a3b8")};
 `;
 
-const CaseCreatedBanner = styled.div`
-  background: var(--Color-Status-Success-Light);
-  border: 1px solid var(--Color-Status-Success-Border);
-  border-radius: var(--Radius-MD);
-  padding: var(--Space-3);
-  margin: var(--Space-3) var(--Space-4) 0;
-  display: flex;
-  align-items: center;
-  gap: var(--Space-2);
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Status-Success);
-  font-weight: var(--Font-Weight-Medium);
-  flex-shrink: 0;
-`;
-
+// Messages Area
 const MessagesArea = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: var(--Space-4);
+  padding: var(--Space-4, 16px);
   display: flex;
   flex-direction: column;
-  gap: var(--Space-3);
+  gap: var(--Space-3, 12px);
+  background: var(--Color-Background-Subtle, #f8fafc);
+`;
+
+const MessageGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--Space-1, 4px);
+  align-items: ${({ $isCustomer }) => ($isCustomer ? "flex-end" : "flex-start")};
 `;
 
 const MessageBubble = styled.div`
-  max-width: 80%;
-  padding: var(--Space-3);
-  border-radius: var(--Radius-LG);
-  font-size: var(--Font-Size-SM);
-  line-height: var(--Line-Height-Normal);
+  max-width: 85%;
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
+  border-radius: 16px;
+  font-size: var(--Font-Size-SM, 14px);
+  line-height: 1.5;
   word-break: break-word;
+  white-space: pre-wrap;
+  animation: ${fadeIn} 0.2s ease-out;
 
   ${({ $isCustomer }) =>
     $isCustomer
       ? `
-    align-self: flex-end;
-    background: var(--Color-Action-Primary);
-    color: var(--Color-Text-Inverse);
-    border-bottom-right-radius: var(--Radius-SM);
+    background: var(--Color-Action-Primary, #2563eb);
+    color: white;
+    border-bottom-right-radius: 4px;
   `
       : `
-    align-self: flex-start;
-    background: var(--Color-Background-Subtle);
-    color: var(--Color-Text-Default);
-    border: 1px solid var(--Color-Border-Default);
-    border-bottom-left-radius: var(--Radius-SM);
+    background: white;
+    color: var(--Color-Text-Default, #1e293b);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   `}
+
+  ${({ $isTemp }) => $isTemp && `opacity: 0.7;`}
 `;
 
 const MessageMeta = styled.div`
-  font-size: var(--Font-Size-XS);
-  opacity: 0.7;
-  margin-top: var(--Space-1);
-  text-align: ${({ $isCustomer }) => ($isCustomer ? "right" : "left")};
-  color: var(--Color-Text-Muted);
+  display: flex;
+  align-items: center;
+  gap: var(--Space-1, 4px);
+  font-size: var(--Font-Size-XS, 12px);
+  color: var(--Color-Text-Muted, #94a3b8);
+  padding: 0 var(--Space-2, 8px);
 `;
 
-const ResolvedBanner = styled.div`
-  margin: var(--Space-3) var(--Space-4);
-  padding: var(--Space-3);
-  background: var(--Color-Status-Success-Light);
-  border-radius: var(--Radius-MD);
-  text-align: center;
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Status-Success);
-  font-weight: var(--Font-Weight-Medium);
-  flex-shrink: 0;
+const SenderName = styled.span`
+  font-weight: 500;
 `;
 
+// Typing Indicator
+const TypingIndicator = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2, 8px);
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
+  background: white;
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+`;
+
+const TypingDots = styled.div`
+  display: flex;
+  gap: 4px;
+
+  span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--Color-Action-Primary, #2563eb);
+    animation: ${bounce} 1.4s infinite ease-in-out;
+
+    &:nth-child(1) { animation-delay: -0.32s; }
+    &:nth-child(2) { animation-delay: -0.16s; }
+    &:nth-child(3) { animation-delay: 0s; }
+  }
+`;
+
+// Input Area
 const InputRow = styled.div`
   display: flex;
-  gap: var(--Space-2);
-  padding: var(--Space-3);
-  border-top: 1px solid var(--Color-Border-Default);
-  background: var(--Color-Background-Default);
+  gap: var(--Space-2, 8px);
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
+  border-top: 1px solid var(--Color-Border-Default, #e2e8f0);
+  background: white;
   flex-shrink: 0;
 `;
 
 const MessageInput = styled.textarea`
   flex: 1;
-  padding: var(--Space-2) var(--Space-3);
-  border: 1px solid var(--Color-Border-Default);
-  border-radius: var(--Radius-MD);
-  font-size: var(--Font-Size-SM);
-  font-family: var(--Font-Family-Primary);
-  color: var(--Color-Text-Default);
-  background: var(--Color-Background-Subtle);
+  padding: var(--Space-3, 12px);
+  border: 1px solid var(--Color-Border-Default, #e2e8f0);
+  border-radius: 8px;
+  font-size: var(--Font-Size-SM, 14px);
+  font-family: inherit;
+  color: var(--Color-Text-Default, #1e293b);
+  background: var(--Color-Background-Subtle, #f8fafc);
   resize: none;
-  min-height: 40px;
+  min-height: 44px;
   max-height: 100px;
+  outline: none;
+  transition: border-color 0.2s;
 
   &:focus {
-    outline: none;
-    border-color: var(--Color-Action-Primary);
+    border-color: var(--Color-Action-Primary, #2563eb);
   }
 
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
+
+  &::placeholder {
+    color: var(--Color-Text-Muted, #94a3b8);
+  }
 `;
 
-const SendButton = styled.button`
-  width: 40px;
-  height: 40px;
-  background: var(--Color-Action-Primary);
+const SendButtonStyled = styled.button`
+  width: 44px;
+  height: 44px;
+  background: var(--Color-Action-Primary, #2563eb);
   color: white;
   border: none;
-  border-radius: var(--Radius-MD);
+  border-radius: 8px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 0.15s;
+  transition: background 0.2s, transform 0.1s;
 
   &:hover:not(:disabled) {
-    background: var(--Color-Action-Primary-Hover);
+    background: var(--Color-Action-Primary-Hover, #1d4ed8);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 `;
 
-// ─── API Helpers ──────────────────────────────────────────────────────────────
+const ErrorMessage = styled.div`
+  padding: var(--Space-2, 8px) var(--Space-3, 12px);
+  background: var(--Color-Status-Error-Light, #fef2f2);
+  color: var(--Color-Status-Error, #dc2626);
+  border-radius: 8px;
+  font-size: var(--Font-Size-SM, 14px);
+  text-align: center;
+  margin: var(--Space-2, 8px);
+`;
 
-const API_BASE = import.meta.env?.VITE_API_BASE_URL || "";
+const LoadingSpinner = styled.div`
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 
-async function apiPost(path, body, token = null) {
-  const headers = { "Content-Type": "application/json" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers,
-    credentials: "include",
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error?.message || "Request failed");
-  return data;
-}
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+`;
 
-async function apiGet(path, token = null) {
-  const headers = {};
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}${path}`, { headers, credentials: "include" });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error?.message || "Request failed");
-  return data;
-}
+const ConnectingOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: var(--Space-3, 12px);
+  z-index: 10;
+`;
+
+const ConnectingSpinner = styled.div`
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--Color-Border-Default, #e2e8f0);
+  border-top-color: var(--Color-Action-Primary, #2563eb);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+`;
+
+const ConnectingText = styled.div`
+  color: var(--Color-Text-Subtle, #64748b);
+  font-size: var(--Font-Size-SM, 14px);
+`;
+
+// ─── Helper Functions ─────────────────────────────────────────────────────────
+
+const formatTime = (timestamp) => {
+  const date = new Date(timestamp);
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
+
+const getSenderName = (message) => {
+  if (message.senderType === "CUSTOMER") return "You";
+  if (message.senderType === "AI") return "AI Assistant";
+  if (message.senderType === "AGENT") return message.senderName || "Support Agent";
+  return "System";
+};
+
+/**
+ * Sanitize message content - remove any leaked internal markers
+ * Defense-in-depth: AI Engine and Backend should strip these, but we double-check
+ */
+const sanitizeContent = (content) => {
+  if (!content) return "";
+  return content
+    .replace(/<thinking>[\s\S]*?<\/thinking>\s*/gi, "")
+    .replace(/<scratchpad>[\s\S]*?<\/scratchpad>\s*/gi, "")
+    .replace(/<internal>[\s\S]*?<\/internal>\s*/gi, "")
+    .trim();
+};
+
+const SESSION_STORAGE_KEY = "bnf_webchat_session";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-const DEMO_CATEGORY_ID = "cccccccc-0000-0000-0000-000000000001";
-
 export const WebChat = () => {
-  const [step, setStep] = useState("identify"); // identify | verify | chat
-  const [form, setForm] = useState({ name: "", mobile: "", subject: "" });
-  const [otp, setOtp] = useState("");
-  const [customerToken, setCustomerToken] = useState(() =>
-    sessionStorage.getItem("customer_token")
-  );
-  const [customer, setCustomer] = useState(() => {
-    const stored = sessionStorage.getItem("customer_info");
-    return stored ? JSON.parse(stored) : null;
-  });
-  const [caseData, setCaseData] = useState(() => {
-    const stored = sessionStorage.getItem("customer_case");
-    return stored ? JSON.parse(stored) : null;
-  });
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(true);
+  const [isSessionReady, setIsSessionReady] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [sessionInfo, setSessionInfo] = useState(null);
   const [error, setError] = useState("");
+
   const messagesEndRef = useRef(null);
-
-  // Keep stable refs so async callbacks always see latest values
-  const tokenRef = useRef(customerToken);
-  const caseRef = useRef(caseData);
-  useEffect(() => { tokenRef.current = customerToken; }, [customerToken]);
-  useEffect(() => { caseRef.current = caseData; }, [caseData]);
-
-  // Resume session if token + case already exist (page refresh)
-  useEffect(() => {
-    if (customerToken && caseData) {
-      setStep("chat");
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const inputRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
 
   // Auto-scroll on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, isTyping]);
 
-  // Load messages from server — always replaces state with canonical list
-  const loadMessages = async (caseId, token) => {
-    const id = caseId || caseRef.current?.id;
-    const t = token || tokenRef.current;
-    if (!id || !t) return;
-    try {
-      const res = await apiGet(`/api/v1/cases/${id}/messages`, t);
-      const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-      setMessages(list);
-    } catch {
-      // non-fatal
-    }
-  };
-
-  // Add a single message to state without duplicates
-  const addMessage = (msg) => {
-    setMessages((prev) => {
-      if (msg.id && prev.some((m) => m.id === msg.id)) return prev;
-      // Replace a matching temp message (same local- id means nothing matched above,
-      // but replace any temp with same content if only one temp exists)
-      return [...prev.filter((m) => !(String(m.id).startsWith("local-") && m.content === msg.content)), msg];
-    });
-  };
-
-  // Socket setup whenever we enter the chat step
+  // Connect and initialize session on mount
   useEffect(() => {
-    if (step !== "chat" || !caseData) return;
+    let mounted = true;
 
-    const caseId = caseData.id;
-    const token = customerToken;
+    const initializeChat = async () => {
+      setIsConnecting(true);
+      customerSocketService.connect();
 
-    // Connect (no-op if already connected)
-    const socket = socketService.connect(token);
+      // Wait for connection
+      let attempts = 0;
+      while (!customerSocketService.isConnected() && attempts < 50 && mounted) {
+        await new Promise((r) => setTimeout(r, 100));
+        attempts++;
+      }
 
-    // Join room on connect/reconnect to ensure real-time message delivery
-    const joinRoom = () => socketService.joinCaseRoom(caseId);
+      if (!mounted) return;
 
-    // Join immediately if already connected, otherwise wait for connect
-    if (socket.connected) {
-      joinRoom();
-    }
-    socket.on("connect", joinRoom);
+      if (!customerSocketService.isConnected()) {
+        setError("Failed to connect. Please refresh the page.");
+        setIsConnecting(false);
+        return;
+      }
 
-    // Load messages via HTTP immediately — no socket dependency
-    loadMessages(caseId, token);
+      setIsConnected(true);
 
-    const unsubMsg = socketService.onNewMessage((data) => {
-      if (data.caseId === caseId) addMessage(data);
+      // Check for existing session or create new one
+      const savedSession = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      let sessionId = null;
+
+      if (savedSession) {
+        try {
+          const parsed = JSON.parse(savedSession);
+          sessionId = parsed.sessionId;
+        } catch {
+          sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+      }
+
+      try {
+        // Initialize session (anonymous - no name/mobile required initially)
+        const response = await customerSocketService.initSession(
+          "", // No mobile initially
+          "Guest", // Default name
+          sessionId
+        );
+
+        const sessionData = {
+          sessionId: response.sessionId,
+          conversationId: response.conversationId,
+          isAuthenticated: false,
+        };
+
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
+        setSessionInfo(sessionData);
+        setIsSessionReady(true);
+
+        // Load history if resuming session
+        if (sessionId) {
+          try {
+            const history = await customerSocketService.getHistory();
+            if (history.messages?.length > 0) {
+              setMessages(history.messages);
+            }
+          } catch {
+            // No history, that's fine
+          }
+        }
+      } catch (err) {
+        console.error("Session init failed:", err);
+        // Clear saved session and try fresh
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        try {
+          const response = await customerSocketService.initSession("", "Guest", null);
+          const sessionData = {
+            sessionId: response.sessionId,
+            conversationId: response.conversationId,
+            isAuthenticated: false,
+          };
+          sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
+          setSessionInfo(sessionData);
+          setIsSessionReady(true);
+        } catch {
+          setError("Failed to initialize chat. Please refresh.");
+        }
+      }
+
+      setIsConnecting(false);
+
+      // Focus input
+      setTimeout(() => inputRef.current?.focus(), 100);
+    };
+
+    initializeChat();
+
+    // Listen for incoming messages
+    const unsubMessage = customerSocketService.onMessage((message) => {
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === message.id)) return prev;
+        return [...prev, message];
+      });
+      setIsTyping(false);
     });
 
-    const unsubCase = socketService.onCaseUpdated((data) => {
-      if (data.id === caseId) {
-        setCaseData((prev) => ({ ...prev, ...data }));
-      }
+    // Listen for typing indicators
+    const unsubTyping = customerSocketService.onTyping(({ isTyping: typing }) => {
+      setIsTyping(typing);
+    });
+
+    // Listen for session updates (e.g., after OTP verification)
+    const unsubSession = customerSocketService.onSessionUpdate((data) => {
+      setSessionInfo((prev) => ({ ...prev, ...data }));
+      const current = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || "{}");
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ ...current, ...data }));
     });
 
     return () => {
-      socket.off("connect", joinRoom);
-      socketService.leaveCaseRoom(caseId);
-      unsubMsg();
-      unsubCase();
+      mounted = false;
+      unsubMessage();
+      unsubTyping();
+      unsubSession();
+      customerSocketService.disconnect();
     };
-  }, [step, caseData?.id, customerToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
-  // ── Step 1: Request OTP ───────────────────────────────────────────────────
-  const handleRequestOtp = async (e) => {
-    e.preventDefault();
-    setError("");
-    if (!form.name.trim() || !form.mobile.trim() || !form.subject.trim()) {
-      setError("All fields are required");
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await apiPost("/api/v1/auth/customer/request-otp", {
-        mobile: form.mobile,
-        name: form.name,
-      });
-      setStep("verify");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // ── Step 2: Verify OTP → create case → enter chat ────────────────────────
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setError("");
-    if (otp.length !== 6) {
-      setError("Please enter the 6-digit OTP");
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const authRes = await apiPost("/api/v1/auth/customer/verify-otp", {
-        mobile: form.mobile,
-        otp,
-        name: form.name,
-      });
-
-      const token = authRes.data.token;
-      const customerInfo = authRes.data.customer;
-
-      const caseRes = await apiPost(
-        "/api/v1/cases",
-        {
-          customerId: customerInfo.id,
-          customerName: customerInfo.name,
-          customerMobile: customerInfo.mobile,
-          categoryId: DEMO_CATEGORY_ID,
-          channel: "WEB_CHAT",
-          subject: form.subject,
-        },
-        token
-      );
-
-      const createdCase = caseRes.data;
-
-      // Send the subject as the first message
-      await apiPost(
-        `/api/v1/cases/${createdCase.id}/messages`,
-        { content: form.subject, isInternal: false },
-        token
-      );
-
-      sessionStorage.setItem("customer_token", token);
-      sessionStorage.setItem("customer_info", JSON.stringify(customerInfo));
-      sessionStorage.setItem("customer_case", JSON.stringify(createdCase));
-
-      tokenRef.current = token;
-      caseRef.current = createdCase;
-
-      setCustomerToken(token);
-      setCustomer(customerInfo);
-      setCaseData(createdCase);
-      // Seed the initial message immediately — loadMessages will confirm with real data
-      setMessages([{
-        id: `local-${Date.now()}`,
-        content: form.subject,
-        senderType: "CUSTOMER",
-        createdAt: new Date().toISOString(),
-        sender: null,
-      }]);
-      setStep("chat");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // ── Step 3: Send message ──────────────────────────────────────────────────
+  // Send message
   const handleSendMessage = async () => {
-    if (!messageText.trim() || !caseData) return;
-    const content = messageText.trim();
-    const tempId = `local-${Date.now()}`;
+    if (!messageText.trim() || isSending || !isSessionReady) return;
 
-    // Optimistic update — show immediately
+    const content = messageText.trim();
+    const tempId = `temp_${Date.now()}`;
+
+    // Optimistic update
     setMessages((prev) => [
       ...prev,
-      { id: tempId, content, senderType: "CUSTOMER", createdAt: new Date().toISOString(), sender: null },
+      {
+        id: tempId,
+        content,
+        senderType: "CUSTOMER",
+        senderName: "You",
+        timestamp: new Date().toISOString(),
+        isTemp: true,
+      },
     ]);
     setMessageText("");
+    setIsSending(true);
+    setError("");
 
     try {
-      await apiPost(
-        `/api/v1/cases/${caseData.id}/messages`,
-        { content, isInternal: false },
-        customerToken
+      const response = await customerSocketService.sendMessage(content);
+
+      // Update temp message with real ID
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === tempId
+            ? { ...msg, id: response.messageId, isTemp: false }
+            : msg
+        )
       );
-      // Refresh from server to replace temp ID with real one
-      setTimeout(() => loadMessages(caseData.id, customerToken), 300);
-    } catch {
-      // Remove optimistic message and restore input on failure
-      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+    } catch (err) {
+      // Remove temp message on error
+      setMessages((prev) => prev.filter((msg) => msg.id !== tempId));
       setMessageText(content);
+      setError(err.message || "Failed to send message");
+    } finally {
+      setIsSending(false);
     }
   };
 
-  const handleMessageKeyDown = (e) => {
+  const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
   };
 
-  const isCaseClosed = ["RESOLVED", "CLOSED"].includes(caseData?.status);
+  const handleInputChange = useCallback((e) => {
+    setMessageText(e.target.value);
+
+    // Send typing indicator
+    customerSocketService.sendTyping(true);
+
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      customerSocketService.sendTyping(false);
+    }, 2000);
+  }, []);
 
   return (
     <PageWrapper>
-      <ChatCard>
+      <ChatCard style={{ position: "relative" }}>
+        {isConnecting && (
+          <ConnectingOverlay>
+            <ConnectingSpinner />
+            <ConnectingText>Connecting to support...</ConnectingText>
+          </ConnectingOverlay>
+        )}
+
         <ChatHeader>
           <HeaderIcon>
-            <MessageSquare size={20} />
+            <Bot size={24} />
           </HeaderIcon>
           <HeaderInfo>
             <HeaderTitle>BNF Finance Support</HeaderTitle>
             <HeaderSubtitle>
-              {step === "chat" && caseData
-                ? `Case: ${caseData.caseNumber} · ${caseData.status}`
-                : "We typically reply within minutes"}
+              <StatusDot $online={isConnected} />
+              {isConnected
+                ? sessionInfo?.isAuthenticated
+                  ? "Verified Customer"
+                  : "AI Assistant"
+                : "Connecting..."}
             </HeaderSubtitle>
           </HeaderInfo>
         </ChatHeader>
 
-        {/* Step 1: Identify */}
-        {step === "identify" && (
-          <StepContainer as="form" onSubmit={handleRequestOtp}>
-            <div>
-              <StepTitle>Start a conversation</StepTitle>
-              <StepDescription>
-                Enter your details to get started. We&apos;ll send an OTP to verify your mobile
-                number.
-              </StepDescription>
-            </div>
-            {error && <ErrorText>{error}</ErrorText>}
-            <FormGroup>
-              <Label htmlFor="name">Your Name</Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Rahul Sharma"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                disabled={isLoading}
-              />
-            </FormGroup>
-            <FormGroup>
-              <Label htmlFor="mobile">Mobile Number</Label>
-              <Input
-                id="mobile"
-                type="tel"
-                placeholder="9999999999"
-                maxLength={10}
-                value={form.mobile}
-                onChange={(e) =>
-                  setForm({ ...form, mobile: e.target.value.replace(/\D/g, "") })
-                }
-                disabled={isLoading}
-              />
-            </FormGroup>
-            <FormGroup>
-              <Label htmlFor="subject">How can we help you?</Label>
-              <Input
-                id="subject"
-                type="text"
-                placeholder="e.g. EMI payment not reflected"
-                value={form.subject}
-                onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                disabled={isLoading}
-              />
-            </FormGroup>
-            <SubmitButton type="submit" disabled={isLoading}>
-              {isLoading ? <Loader size={16} /> : "Send OTP"}
-            </SubmitButton>
-          </StepContainer>
-        )}
+        <MessagesArea>
+          {/* Welcome message shown initially */}
+          {messages.length === 0 && isSessionReady && (
+            <MessageGroup $isCustomer={false}>
+              <MessageBubble $isCustomer={false}>
+                Hello! I&apos;m your AI assistant at BNF Finance. How can I help you today?
+                {"\n\n"}I can help you with:
+                {"\n"}- General questions about loans and EMI
+                {"\n"}- Check your loan or payment status (requires verification)
+                {"\n"}- Register a complaint
+                {"\n"}- Request documents like NOC or statements
+                {"\n\n"}Just type your question below!
+              </MessageBubble>
+              <MessageMeta>
+                <SenderName>AI Assistant</SenderName>
+              </MessageMeta>
+            </MessageGroup>
+          )}
 
-        {/* Step 2: Verify OTP */}
-        {step === "verify" && (
-          <StepContainer as="form" onSubmit={handleVerifyOtp}>
-            <div>
-              <StepTitle>Verify OTP</StepTitle>
-              <StepDescription>
-                Enter the 6-digit OTP sent to <strong>{form.mobile}</strong>.<br />
-                (For prototype: check the backend terminal)
-              </StepDescription>
-            </div>
-            {error && <ErrorText>{error}</ErrorText>}
-            <FormGroup>
-              <Label htmlFor="otp">One-Time Password</Label>
-              <OtpInput
-                id="otp"
-                type="text"
-                placeholder="000000"
-                maxLength={6}
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                disabled={isLoading}
-                autoFocus
-              />
-            </FormGroup>
-            <SubmitButton type="submit" disabled={isLoading || otp.length !== 6}>
-              {isLoading ? <Loader size={16} /> : "Verify & Start Chat"}
-            </SubmitButton>
-            <SubmitButton
-              type="button"
-              style={{
-                background: "transparent",
-                color: "var(--Color-Text-Subtle)",
-                border: "1px solid var(--Color-Border-Default)",
-              }}
-              onClick={() => {
-                setStep("identify");
-                setError("");
-                setOtp("");
-              }}
-            >
-              Back
-            </SubmitButton>
-          </StepContainer>
-        )}
+          {messages.map((msg) => {
+            const isCustomer = msg.senderType === "CUSTOMER";
+            const displayContent = isCustomer ? msg.content : sanitizeContent(msg.content);
+            return (
+              <MessageGroup key={msg.id} $isCustomer={isCustomer}>
+                <MessageBubble $isCustomer={isCustomer} $isTemp={msg.isTemp}>
+                  {displayContent}
+                </MessageBubble>
+                <MessageMeta>
+                  <SenderName>{getSenderName(msg)}</SenderName>
+                  <span>·</span>
+                  <span>{formatTime(msg.timestamp || msg.createdAt)}</span>
+                </MessageMeta>
+              </MessageGroup>
+            );
+          })}
 
-        {/* Step 3: Chat */}
-        {step === "chat" && (
-          <>
-            {caseData && (
-              <CaseCreatedBanner>
-                <CheckCircle size={16} />
-                Case {caseData.caseNumber} created · An agent will respond shortly
-              </CaseCreatedBanner>
-            )}
+          {isTyping && (
+            <TypingIndicator>
+              <TypingDots>
+                <span />
+                <span />
+                <span />
+              </TypingDots>
+            </TypingIndicator>
+          )}
 
-            <MessagesArea>
-              {messages.map((msg, i) => {
-                const isCustomer = msg.senderType === "CUSTOMER";
-                return (
-                  <div key={msg.id || i}>
-                    <MessageBubble $isCustomer={isCustomer}>{msg.content}</MessageBubble>
-                    <MessageMeta $isCustomer={isCustomer}>
-                      {isCustomer ? "You" : msg.sender?.name || "Agent"} ·{" "}
-                      {formatDate(msg.createdAt, "relative")}
-                    </MessageMeta>
-                  </div>
-                );
-              })}
-              <div ref={messagesEndRef} />
-            </MessagesArea>
+          <div ref={messagesEndRef} />
+        </MessagesArea>
 
-            {isCaseClosed && (
-              <ResolvedBanner>
-                Your case has been resolved. Thank you for contacting BNF Finance.
-              </ResolvedBanner>
-            )}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
 
-            <InputRow>
-              <MessageInput
-                placeholder={isCaseClosed ? "This case is closed" : "Type your message..."}
-                value={messageText}
-                onChange={(e) => setMessageText(e.target.value)}
-                onKeyDown={handleMessageKeyDown}
-                disabled={isCaseClosed}
-                rows={1}
-              />
-              <SendButton
-                onClick={handleSendMessage}
-                disabled={!messageText.trim() || isCaseClosed}
-              >
-                <Send size={16} />
-              </SendButton>
-            </InputRow>
-          </>
-        )}
+        <InputRow>
+          <MessageInput
+            ref={inputRef}
+            placeholder="Type your message..."
+            value={messageText}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            disabled={isSending || !isSessionReady}
+            rows={1}
+          />
+          <SendButtonStyled
+            onClick={handleSendMessage}
+            disabled={!messageText.trim() || isSending || !isSessionReady}
+          >
+            {isSending ? <LoadingSpinner /> : <Send size={18} />}
+          </SendButtonStyled>
+        </InputRow>
       </ChatCard>
     </PageWrapper>
   );

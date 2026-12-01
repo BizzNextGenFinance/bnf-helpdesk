@@ -157,7 +157,9 @@ class CustomerChatController {
                 includeInternalNotes: false, // Never show internal notes to customers
             });
 
-            const formattedMessages = messages.map((msg) => ({
+            // Messages are fetched DESC (newest first) for pagination
+            // Reverse to get chronological order (oldest first) for display
+            const formattedMessages = messages.reverse().map((msg) => ({
                 id: msg.id,
                 content: msg.content,
                 messageType: msg.messageType,
@@ -204,13 +206,22 @@ class CustomerChatController {
                 throw new BusinessError('Session is already authenticated.', 'AE-CH005');
             }
 
-            // Send OTP via OTP service
-            await otpService.requestOtp(
-                customerMobile || conversation.customerMobile,
-                customerName || conversation.customerName || 'Customer'
-            );
+            // Determine mobile to use
+            const mobileToUse = customerMobile || conversation.customerMobile;
+            const nameToUse = customerName || conversation.customerName || 'Customer';
 
-            logger.info({ sessionId, customerMobile: conversation.customerMobile }, 'OTP requested for chat session');
+            // Update conversation with mobile number if provided
+            if (customerMobile && customerMobile !== conversation.customerMobile) {
+                await conversationRepository.update(conversation.id, {
+                    customerMobile: customerMobile,
+                    customerName: nameToUse,
+                } as never);
+            }
+
+            // Send OTP via OTP service
+            await otpService.requestOtp(mobileToUse, nameToUse);
+
+            logger.info({ sessionId, customerMobile: mobileToUse }, 'OTP requested for chat session');
 
             res.status(200).json({
                 success: true,
@@ -347,6 +358,41 @@ class CustomerChatController {
                     isAiHandling: conversation.isAiHandling,
                     hasCase: !!conversation.caseId,
                     caseId: conversation.caseId,
+                },
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    /**
+     * Link a case to a conversation
+     * POST /api/v1/customer/chat/link-case
+     * Used by AI Engine after creating a case via tool
+     */
+    async linkCase(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { sessionId, caseId } = req.body;
+
+            const conversation = await conversationRepository.findBySessionId(sessionId);
+
+            if (!conversation) {
+                throw new NotFound('Chat session not found.', 'AE-CH003');
+            }
+
+            await conversationRepository.linkToCase(conversation.id, caseId);
+
+            logger.info({ sessionId, conversationId: conversation.id, caseId }, 'Case linked to conversation');
+
+            res.status(200).json({
+                success: true,
+                data: {
+                    conversationId: conversation.id,
+                    caseId,
+                    message: 'Case linked successfully',
                 },
                 meta: {
                     timestamp: new Date().toISOString(),

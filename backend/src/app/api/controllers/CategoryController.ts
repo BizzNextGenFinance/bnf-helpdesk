@@ -83,6 +83,24 @@ class CategoryController {
         }
     }
 
+    async getCategoryByCode(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { code } = req.params;
+
+            const category = await categoryService.getCategoryByCode(code);
+
+            res.status(200).json({
+                success: true,
+                data: category,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async getCategoryPath(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { id } = req.params;

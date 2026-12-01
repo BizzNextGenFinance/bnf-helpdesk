@@ -31,18 +31,28 @@ class AIController {
     async generateResponse(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const {
+                sessionId,
+                conversationId,
+                isAuthenticated,
                 customerId,
                 customerName,
+                customerMobile,
                 message,
+                channel,
                 conversationHistory,
                 loanDetails,
                 caseHistory,
             } = req.body;
 
             const context: AIContext = {
+                sessionId: sessionId || `api_${Date.now()}`,
+                conversationId: conversationId || `conv_${Date.now()}`,
+                isAuthenticated: isAuthenticated ?? !!customerId,
                 customerId,
                 customerName,
+                customerMobile,
                 message,
+                channel: channel || 'API',
                 conversationHistory: conversationHistory?.map(
                     (msg: { role: string; content: string; timestamp: string | Date }) => ({
                         ...msg,

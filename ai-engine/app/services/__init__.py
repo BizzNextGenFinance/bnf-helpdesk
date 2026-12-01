@@ -25,6 +25,21 @@ from .rag_service import (
     get_rag_service,
     reset_rag_service,
 )
+from .backend_client import (
+    BackendClient,
+    get_backend_client,
+    reset_backend_client,
+)
+from .tool_executor import (
+    ToolExecutor,
+    get_tool_executor,
+    reset_tool_executor,
+)
+from .chat_service import (
+    ChatService,
+    get_chat_service,
+    reset_chat_service,
+)
 
 __all__ = [
     # LLM
@@ -48,4 +63,16 @@ __all__ = [
     "RAGResult",
     "get_rag_service",
     "reset_rag_service",
+    # Backend Client
+    "BackendClient",
+    "get_backend_client",
+    "reset_backend_client",
+    # Tool Executor
+    "ToolExecutor",
+    "get_tool_executor",
+    "reset_tool_executor",
+    # Chat Service
+    "ChatService",
+    "get_chat_service",
+    "reset_chat_service",
 ]

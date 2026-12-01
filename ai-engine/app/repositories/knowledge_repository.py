@@ -109,32 +109,34 @@ class KnowledgeRepository(BaseRepository[KnowledgeArticle], IKnowledgeRepository
         """
         embedding_str = f"[{','.join(str(x) for x in query_embedding)}]"
 
-        query = text("""
+        # Note: embedding_str is formatted directly into query because:
+        # 1. It comes from our embedding service (not user input)
+        # 2. asyncpg's parameter syntax conflicts with PostgreSQL's :: cast
+        # Category filter handled in Python to avoid asyncpg type inference issues
+        category_clause = "AND ka.category = :category" if category else ""
+
+        query = text(f"""
             SELECT
-                ae.article_id::text,
+                ae.article_id::text as article_id,
                 ka.title,
                 ae.chunk_text,
                 ae.chunk_index,
                 ka.category,
-                1 - (ae.embedding <=> :embedding::vector) as score
+                1 - (ae.embedding <=> '{embedding_str}'::vector) as score
             FROM article_embeddings ae
             JOIN knowledge_articles ka ON ka.id = ae.article_id
             WHERE ka.is_active = true
-              AND (:category IS NULL OR ka.category = :category)
-              AND 1 - (ae.embedding <=> :embedding::vector) >= :min_score
-            ORDER BY ae.embedding <=> :embedding::vector
+              {category_clause}
+              AND 1 - (ae.embedding <=> '{embedding_str}'::vector) >= :min_score
+            ORDER BY ae.embedding <=> '{embedding_str}'::vector
             LIMIT :limit
         """)
 
-        result = await self._session.execute(
-            query,
-            {
-                "embedding": embedding_str,
-                "category": category,
-                "min_score": min_score,
-                "limit": limit,
-            }
-        )
+        params = {"min_score": min_score, "limit": limit}
+        if category:
+            params["category"] = category
+
+        result = await self._session.execute(query, params)
 
         rows = result.fetchall()
 

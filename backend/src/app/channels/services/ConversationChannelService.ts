@@ -1,4 +1,4 @@
-import { MessageType, SenderType } from '../../models/enums';
+import { MessageType, SenderType, ChannelType } from '../../models/enums';
 import {
     UnifiedInboundMessage,
     OutboundMessage,
@@ -10,6 +10,7 @@ import {
     messageRepository,
 } from '../../repositories';
 import { aiService } from '../../services/AIService';
+import { webChatAdapter } from '../adapters';
 import logger from '../../common/logger';
 import { BusinessError } from '../../common/error';
 
@@ -106,8 +107,18 @@ class ConversationChannelService {
         // If AI is handling, generate AI response
         if (conversation.isAiHandling) {
             try {
+                // Send typing indicator for WebChat
+                if (conversation.channel === ChannelType.WEB_CHAT) {
+                    webChatAdapter.sendTypingIndicator(conversation.id, true, 'AI Assistant');
+                }
+
                 const aiResponse = await this.generateAIResponse(conversation.id, message);
                 result.response = aiResponse;
+
+                // Stop typing indicator
+                if (conversation.channel === ChannelType.WEB_CHAT) {
+                    webChatAdapter.sendTypingIndicator(conversation.id, false);
+                }
 
                 // Send AI response back through the channel
                 if (aiResponse) {
@@ -119,6 +130,10 @@ class ConversationChannelService {
                     });
                 }
             } catch (error) {
+                // Stop typing indicator on error
+                if (conversation.channel === ChannelType.WEB_CHAT) {
+                    webChatAdapter.sendTypingIndicator(conversation.id, false);
+                }
                 logger.error({ error, conversationId: conversation.id }, 'AI response failed');
                 // Don't fail the whole operation if AI fails
             }
@@ -307,14 +322,22 @@ class ConversationChannelService {
 
         try {
             const aiResult = await aiService.generateResponse({
+                sessionId: message.sessionId,
+                conversationId: conversation.id,
+                isAuthenticated: conversation.isAuthenticated,
                 customerId: conversation.customerId || undefined,
                 customerName: conversation.customerName || 'Customer',
+                customerMobile: conversation.customerMobile,
                 message: message.content,
+                channel: conversation.channel,
                 conversationHistory,
             });
 
+            // Sanitize AI response - remove any leaked thinking tags or internal markers
+            const sanitizedContent = this.sanitizeAIResponse(aiResult.response);
+
             return {
-                content: aiResult.response,
+                content: sanitizedContent,
                 senderType: SenderType.AI,
                 requiresHandover: aiResult.requiresHumanReview || false,
                 handoverReason: aiResult.requiresHumanReview
@@ -381,6 +404,21 @@ class ConversationChannelService {
             default:
                 return 'ai';
         }
+    }
+
+    /**
+     * Sanitize AI response to remove any leaked internal markers
+     * Defense-in-depth: AI Engine should already strip these, but we double-check
+     */
+    private sanitizeAIResponse(response: string): string {
+        // Remove thinking tags and their contents
+        let sanitized = response.replace(/<thinking>[\s\S]*?<\/thinking>\s*/gi, '');
+
+        // Remove any other common LLM internal markers
+        sanitized = sanitized.replace(/<scratchpad>[\s\S]*?<\/scratchpad>\s*/gi, '');
+        sanitized = sanitized.replace(/<internal>[\s\S]*?<\/internal>\s*/gi, '');
+
+        return sanitized.trim();
     }
 }
 

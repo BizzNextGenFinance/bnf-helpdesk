@@ -31,6 +31,7 @@ import {
     caseNoteRepository,
     userRepository,
     attachmentRepository,
+    conversationRepository,
     PaginatedResult,
     PaginationParams,
     CaseFilterDto as RepoFilterDto,
@@ -51,6 +52,7 @@ import {
 import { sequelize } from '../connections/database';
 import logger from '../common/logger';
 import { socketService } from './SocketService';
+import { channelRouter, OutboundMessage } from '../channels';
 import {
     CaseEvent,
     CaseAssignmentEvent,
@@ -381,6 +383,18 @@ class CaseService {
             throw new NotFound('Case not found', 'AE-CASE001');
         }
         await caseRepository.update(caseId, { humanHandover: true });
+
+        // Also disable AI handling on the linked conversation
+        const conversation = await conversationRepository.findByCaseId(caseId);
+        if (conversation) {
+            await conversationRepository.markHandoverToAgent(
+                conversation.id,
+                agentId,
+                'Agent took over conversation'
+            );
+            logger.info({ caseId, conversationId: conversation.id, agentId }, 'AI handling disabled on conversation');
+        }
+
         logger.info({ caseId, agentId }, 'Human handover activated');
         const response = await this.getCaseById(caseId);
         this.emitCaseUpdated(response);
@@ -393,6 +407,17 @@ class CaseService {
             throw new NotFound('Case not found', 'AE-CASE001');
         }
         await caseRepository.update(caseId, { humanHandover: false });
+
+        // Re-enable AI handling on the linked conversation
+        const conversation = await conversationRepository.findByCaseId(caseId);
+        if (conversation) {
+            await conversationRepository.update(conversation.id, {
+                isAiHandling: true,
+                handledBy: null,
+            } as never);
+            logger.info({ caseId, conversationId: conversation.id, agentId }, 'AI handling re-enabled on conversation');
+        }
+
         logger.info({ caseId, agentId }, 'Human handover deactivated');
         const response = await this.getCaseById(caseId);
         this.emitCaseUpdated(response);
@@ -1717,19 +1742,58 @@ class CaseService {
                 createdAt: message.createdAt,
             };
 
-            if (socketService.isInitialized() && !data.isInternal) {
-                socketService.notifyNewMessage(caseId, {
-                    id: message.id,
-                    caseId,
-                    conversationId: conversation.id,
-                    senderType: message.senderType,
-                    senderId: data.senderId ?? '',
-                    senderName: sender ? `${sender.firstName} ${sender.lastName}` : null,
-                    content: message.content,
-                    isInternal: message.isInternalNote,
-                    attachment: attachmentInfo,
-                    createdAt: message.createdAt,
-                });
+            if (!data.isInternal) {
+                // Notify agent dashboard via Socket.IO
+                if (socketService.isInitialized()) {
+                    socketService.notifyNewMessage(caseId, {
+                        id: message.id,
+                        caseId,
+                        conversationId: conversation.id,
+                        senderType: message.senderType,
+                        senderId: data.senderId ?? '',
+                        senderName: sender ? `${sender.firstName} ${sender.lastName}` : null,
+                        content: message.content,
+                        isInternal: message.isInternalNote,
+                        attachment: attachmentInfo,
+                        createdAt: message.createdAt,
+                    });
+                }
+
+                // Route message to customer via channel adapter (e.g., WebChat)
+                // Only for agent messages (messages with a senderId)
+                if (data.senderId) {
+                    try {
+                        const outboundMessage: OutboundMessage = {
+                            conversationId: conversation.id,
+                            messageId: message.id,
+                            channel: conversation.channel,
+                            recipientIdentifier: conversation.customerMobile || '',
+                            recipientName: conversation.customerName || undefined,
+                            content: message.content,
+                            senderType: message.senderType,
+                            senderName: sender ? `${sender.firstName} ${sender.lastName}` : 'Support Agent',
+                            messageType: message.messageType,
+                        };
+                        const routeResult = await channelRouter.routeOutbound(outboundMessage);
+                        if (routeResult.success) {
+                            logger.info(
+                                { messageId: message.id, conversationId: conversation.id },
+                                'Agent message routed to customer'
+                            );
+                        } else {
+                            logger.warn(
+                                { error: routeResult.error, messageId: message.id },
+                                'Failed to route agent message to customer'
+                            );
+                        }
+                    } catch (routeError) {
+                        logger.error(
+                            { error: routeError, messageId: message.id },
+                            'Failed to route agent message to customer'
+                        );
+                        // Don't fail the whole operation if routing fails
+                    }
+                }
             }
 
             return result;

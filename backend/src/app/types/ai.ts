@@ -78,9 +78,14 @@ export interface CaseSummary {
 }
 
 export interface AIContext {
+    sessionId: string;
+    conversationId: string;
+    isAuthenticated: boolean;
     customerId?: string;
     customerName: string;
+    customerMobile?: string;
     message: string;
+    channel: string;
     conversationHistory?: ConversationMessage[];
     loanDetails?: LoanDetails;
     caseHistory?: CaseSummary[];
@@ -172,10 +177,15 @@ export interface AIEngineClassifyIntentResponse {
 
 export interface AIEngineGenerateResponseRequest {
     context: {
+        session_id: string;
+        conversation_id: string;
+        is_authenticated: boolean;
         customer_id?: string;
         customer_name: string;
+        customer_mobile?: string;
         message: string;
-        conversation_history?: Array<{ role: string; content: string; timestamp: string }>;
+        channel: string;
+        conversation_history?: Array<{ role: string; content: string; timestamp?: string }>;
         loan_details?: Record<string, unknown>;
         case_history?: Array<Record<string, unknown>>;
     };

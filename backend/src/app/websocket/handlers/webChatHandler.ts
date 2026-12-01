@@ -241,7 +241,8 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                 const hasMore = messages.length > limit;
                 const resultMessages = hasMore ? messages.slice(0, limit) : messages;
 
-                const formattedMessages: WebChatMessageEvent[] = resultMessages.map((msg) => ({
+                // Reverse to get chronological order (oldest first) for display
+                const formattedMessages: WebChatMessageEvent[] = resultMessages.reverse().map((msg) => ({
                     id: msg.id,
                     content: msg.content,
                     messageType: msg.messageType,

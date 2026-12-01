@@ -13,5 +13,5 @@ process.env.JWT_ACCESS_SECRET = 'test-access-secret-key-for-testing-only';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-key-for-testing-only';
 process.env.JWT_ACCESS_EXPIRY = '15m';
 process.env.JWT_REFRESH_EXPIRY = '7d';
-process.env.AI_ENGINE_URL = 'http://localhost:8000';
+process.env.AI_ENGINE_URL = 'http://localhost:8000/api/v1/chat';
 process.env.LOG_LEVEL = 'error';

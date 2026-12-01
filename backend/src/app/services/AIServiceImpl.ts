@@ -218,13 +218,18 @@ class AIServiceImpl implements AIService {
     async generateResponse(context: AIContext): Promise<AIResponseResult> {
         try {
             const response = await this.makeRequest<AIEngineGenerateResponseResponse>(
-                '/generate-response',
+                'generate-response',
                 'POST',
                 {
                     context: {
+                        session_id: context.sessionId,
+                        conversation_id: context.conversationId,
+                        is_authenticated: context.isAuthenticated,
                         customer_id: context.customerId,
                         customer_name: context.customerName,
+                        customer_mobile: context.customerMobile,
                         message: context.message,
+                        channel: context.channel,
                         conversation_history: context.conversationHistory?.map((msg) => ({
                             role: msg.role,
                             content: msg.content,
@@ -262,7 +267,7 @@ class AIServiceImpl implements AIService {
 
         try {
             const response = await this.makeRequest<AIEngineSuggestCategoryResponse>(
-                '/suggest-category',
+                'suggest-category',
                 'POST',
                 { message }
             );
@@ -293,7 +298,7 @@ class AIServiceImpl implements AIService {
 
         try {
             const response = await this.makeRequest<AIEngineAnalyzeSentimentResponse>(
-                '/analyze-sentiment',
+                'analyze-sentiment',
                 'POST',
                 { message }
             );

@@ -10,12 +10,13 @@ import random
 import time
 import threading
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
+import boto3
 from langchain_aws import ChatBedrockConverse
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
@@ -43,7 +44,8 @@ class ILLMClient(ABC):
         system_prompt: Optional[str] = None,
         max_tokens: int = 4096,
         temperature: float = 0.3,
-        request_id: Optional[str] = None
+        request_id: Optional[str] = None,
+        tools: Optional[List[Dict[str, Any]]] = None
     ) -> LLMResponse:
         """Send messages to LLM and get response."""
         pass
@@ -165,6 +167,9 @@ class BedrockLLMClient(ILLMClient):
         # Metrics
         self._metrics = ClientMetrics()
 
+        # Create boto3 client with explicit credentials
+        self._boto3_client = self._create_boto3_client()
+
         # Reusable base client (connection pooling)
         self._base_client = self._create_base_client()
 
@@ -173,12 +178,26 @@ class BedrockLLMClient(ILLMClient):
             f"max_concurrent={max_concurrent_requests}, pool_size={thread_pool_size}"
         )
 
+    def _create_boto3_client(self):
+        """Create boto3 bedrock-runtime client with explicit credentials"""
+        client_kwargs = {
+            "region_name": self._region,
+            "service_name": "bedrock-runtime",
+        }
+        if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
+            client_kwargs["aws_access_key_id"] = settings.AWS_ACCESS_KEY_ID
+            client_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
+            if settings.AWS_SESSION_TOKEN:
+                client_kwargs["aws_session_token"] = settings.AWS_SESSION_TOKEN
+
+        return boto3.client(**client_kwargs)
+
     def _create_base_client(self) -> ChatBedrockConverse:
         """Create reusable base client with connection pooling"""
         return ChatBedrockConverse(
             model=self._model_id,
             region_name=self._region,
-            credentials_profile_name=None,
+            client=self._boto3_client,
         )
 
     def _check_circuit_breaker(self) -> bool:
@@ -271,7 +290,8 @@ class BedrockLLMClient(ILLMClient):
         system: Optional[str],
         max_tokens: int,
         temperature: float,
-        request_id: str
+        request_id: str,
+        tools: Optional[List[Dict[str, Any]]] = None
     ) -> dict:
         """Invoke LLM with retry logic, circuit breaker, and concurrency control"""
         last_exception = None
@@ -285,19 +305,40 @@ class BedrockLLMClient(ILLMClient):
                 )
 
             try:
-                # Build messages with system prompt
+                # Bedrock Converse API requirement: messages must start with user message
+                # after system messages are extracted. ChatBedrockConverse extracts SystemMessage
+                # and passes it to Bedrock's system param, then remaining messages must start with user.
                 invoke_messages = []
+
+                # Add system prompt as SystemMessage (will be extracted by ChatBedrockConverse)
                 if system:
                     invoke_messages.append(SystemMessage(content=system))
-                invoke_messages.extend(messages)
 
-                # Create client with specific params (reuses underlying boto3 session)
+                # Filter out leading assistant messages from conversation history
+                # Bedrock requires first non-system message to be from user
+                filtered_messages = list(messages)
+                while filtered_messages and isinstance(filtered_messages[0], AIMessage):
+                    logger.debug(f"[{request_id}] Removing leading AIMessage from conversation")
+                    filtered_messages.pop(0)
+
+                if not filtered_messages:
+                    raise LLMInvalidRequestError("No user messages in conversation")
+
+                invoke_messages.extend(filtered_messages)
+
+                # Create client with specific params
                 client = ChatBedrockConverse(
                     model=self._model_id,
                     region_name=self._region,
+                    client=self._boto3_client,
                     max_tokens=max_tokens,
                     temperature=temperature,
                 )
+
+                # Bind tools if provided
+                if tools:
+                    logger.info(f"[{request_id}] Binding {len(tools)} tools to LLM: {[t.get('name') for t in tools]}")
+                    client = client.bind_tools(tools)
 
                 # Execute in thread pool with timeout
                 loop = asyncio.get_event_loop()
@@ -311,6 +352,11 @@ class BedrockLLMClient(ILLMClient):
                 )
 
                 self._record_circuit_success()
+                # Log response details for debugging
+                logger.info(f"[{request_id}] LLM response type: {type(response)}")
+                logger.info(f"[{request_id}] LLM response content type: {type(response.content)}")
+                if hasattr(response, 'tool_calls') and response.tool_calls:
+                    logger.info(f"[{request_id}] Tool calls found: {response.tool_calls}")
                 return response
 
             except asyncio.TimeoutError:
@@ -359,7 +405,8 @@ class BedrockLLMClient(ILLMClient):
         system_prompt: Optional[str] = None,
         max_tokens: int = 4096,
         temperature: float = 0.3,
-        request_id: Optional[str] = None
+        request_id: Optional[str] = None,
+        tools: Optional[List[Dict[str, Any]]] = None
     ) -> LLMResponse:
         """
         Send messages to Bedrock Claude with production safeguards.
@@ -370,6 +417,7 @@ class BedrockLLMClient(ILLMClient):
             max_tokens: Maximum tokens in response
             temperature: Sampling temperature (0-1)
             request_id: Optional request ID for tracing
+            tools: Optional list of tool definitions for function calling
 
         Returns:
             LLMResponse with content and token usage
@@ -392,7 +440,8 @@ class BedrockLLMClient(ILLMClient):
                     system,
                     max_tokens,
                     temperature,
-                    request_id
+                    request_id,
+                    tools
                 )
 
                 input_tokens = response.usage_metadata.get("input_tokens", 0)
@@ -405,9 +454,15 @@ class BedrockLLMClient(ILLMClient):
                 # Record metrics
                 self._metrics.record_success(elapsed_ms, total_tokens)
 
+                # Extract tool calls if present (LangChain format)
+                tool_calls = None
+                if hasattr(response, 'tool_calls') and response.tool_calls:
+                    tool_calls = response.tool_calls
+                    logger.info(f"[{request_id}] Tool calls in response: {len(tool_calls)}")
+
                 logger.info(
                     f"[{request_id}] Response: {output_tokens} tokens, "
-                    f"{elapsed_ms}ms, total={total_tokens}"
+                    f"{elapsed_ms}ms, total={total_tokens}, tool_calls={len(tool_calls) if tool_calls else 0}"
                 )
 
                 return LLMResponse(
@@ -415,7 +470,8 @@ class BedrockLLMClient(ILLMClient):
                     input_tokens=input_tokens,
                     output_tokens=output_tokens,
                     model=self._model_id,
-                    stop_reason=stop_reason
+                    stop_reason=stop_reason,
+                    tool_calls=tool_calls
                 )
 
             except (
