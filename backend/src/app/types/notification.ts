@@ -185,6 +185,7 @@ export interface NotificationEventPayload {
     slaDeadline?: Date;
     resolutionSummary?: string;
     escalationReason?: string;
+    customerQuery?: string;
     metadata?: Record<string, unknown>;
 }
 

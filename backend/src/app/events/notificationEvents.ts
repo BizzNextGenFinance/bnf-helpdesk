@@ -178,6 +178,7 @@ notificationEventEmitter.on('case:assigned', async (payload: NotificationEventPa
                     categoryName: payload.categoryName || 'General',
                     priority: payload.priority || 'MEDIUM',
                     channel: payload.channel || 'Web',
+                    customerQuery: payload.customerQuery || 'No query provided',
                 },
                 caseId: payload.caseId,
             });

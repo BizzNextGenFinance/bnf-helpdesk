@@ -10,6 +10,7 @@ import {
     messageRepository,
 } from '../../repositories';
 import { aiService } from '../../services/AIService';
+import { socketService } from '../../services/SocketService';
 import { webChatAdapter } from '../adapters';
 import logger from '../../common/logger';
 import { BusinessError } from '../../common/error';
@@ -103,6 +104,26 @@ class ConversationChannelService {
             isNewConversation,
             caseId: conversation.caseId || undefined,
         };
+
+        // If NOT AI handling (human handoff), emit to agent via socket
+        if (!conversation.isAiHandling && conversation.caseId) {
+            socketService.notifyNewMessage(conversation.caseId, {
+                id: storedMessage.id,
+                caseId: conversation.caseId,
+                conversationId: conversation.id,
+                senderType: SenderType.CUSTOMER,
+                senderId: conversation.customerId || '',
+                senderName: conversation.customerName || message.customerName || 'Customer',
+                content: message.content,
+                isInternal: false,
+                createdAt: storedMessage.createdAt,
+            });
+
+            logger.info(
+                { caseId: conversation.caseId, messageId: storedMessage.id },
+                'Customer message emitted to agent via socket'
+            );
+        }
 
         // If AI is handling, generate AI response
         if (conversation.isAiHandling) {

@@ -33,6 +33,7 @@ import {
     userRepository,
     attachmentRepository,
     conversationRepository,
+    messageRepository,
     PaginatedResult,
     PaginationParams,
     CaseFilterDto as RepoFilterDto,
@@ -201,6 +202,28 @@ export interface CaseHistoryEntry {
 }
 
 class CaseService {
+    /**
+     * Get the first customer message for a case (used as customer query in notifications)
+     */
+    private async getCustomerQueryForCase(caseId: string): Promise<string | undefined> {
+        try {
+            const conversation = await conversationRepository.findByCaseId(caseId);
+            if (!conversation) return undefined;
+
+            const messages = await messageRepository.findByConversation(conversation.id, {
+                limit: 10,
+                includeInternalNotes: false,
+            });
+
+            // Find the first customer message
+            const customerMessage = messages.find((m) => m.senderType === SenderType.CUSTOMER);
+            return customerMessage?.content;
+        } catch (error) {
+            logger.warn({ error, caseId }, 'Failed to get customer query for notification');
+            return undefined;
+        }
+    }
+
     async createCase(dto: CreateCaseDto, createdBy?: string): Promise<CaseResponse> {
         const transaction = await sequelize.transaction();
 
@@ -548,6 +571,7 @@ class CaseService {
             }
 
             // Send email notification to assigned agent
+            const customerQuery = await this.getCustomerQueryForCase(caseId);
             emitNotificationEvent('case:assigned', {
                 caseId,
                 caseNumber: response.caseNumber,
@@ -558,6 +582,7 @@ class CaseService {
                 categoryName: response.category?.name || 'General',
                 priority: response.priority,
                 channel: response.channel,
+                customerQuery,
             });
 
             return response;
@@ -677,6 +702,7 @@ class CaseService {
 
             // Send email notification to assigned agent
             if (agent) {
+                const customerQuery = await this.getCustomerQueryForCase(caseId);
                 emitNotificationEvent('case:assigned', {
                     caseId,
                     caseNumber: response.caseNumber,
@@ -687,6 +713,7 @@ class CaseService {
                     categoryName: response.category?.name || 'General',
                     priority: response.priority,
                     channel: response.channel,
+                    customerQuery,
                 });
             }
 
@@ -763,6 +790,7 @@ class CaseService {
             const response = await this.getCaseById(caseId);
 
             // Send email notification to new assigned agent
+            const customerQuery = await this.getCustomerQueryForCase(caseId);
             emitNotificationEvent('case:assigned', {
                 caseId,
                 caseNumber: response.caseNumber,
@@ -773,6 +801,7 @@ class CaseService {
                 categoryName: response.category?.name || 'General',
                 priority: response.priority,
                 channel: response.channel,
+                customerQuery,
             });
 
             return response;
