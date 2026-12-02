@@ -3,6 +3,7 @@ import { Queue } from './Queue';
 import { QueueMember } from './QueueMember';
 import { QueueCategory } from './QueueCategory';
 import { Category } from './Category';
+import { CategoryMember } from './CategoryMember';
 import { SlaConfig } from './SlaConfig';
 import { Case } from './Case';
 import { Conversation } from './Conversation';
@@ -63,6 +64,24 @@ export function setupAssociations(): void {
     Category.belongsTo(Category, { foreignKey: 'parentId', as: 'parent' });
     Category.hasMany(Category, { foreignKey: 'parentId', as: 'subcategories' });
     Category.belongsTo(Queue, { foreignKey: 'defaultQueueId', as: 'defaultQueue' });
+
+    // Category <-> User (Many-to-Many through CategoryMember)
+    // Agents are assigned to parent categories
+    Category.belongsToMany(User, {
+        through: CategoryMember,
+        foreignKey: 'categoryId',
+        otherKey: 'userId',
+        as: 'assignedAgents',
+    });
+    User.belongsToMany(Category, {
+        through: CategoryMember,
+        foreignKey: 'userId',
+        otherKey: 'categoryId',
+        as: 'assignedCategories',
+    });
+    CategoryMember.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
+    CategoryMember.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+    CategoryMember.belongsTo(User, { foreignKey: 'addedBy', as: 'addedByUser' });
 
     // SlaConfig -> Category
     SlaConfig.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });

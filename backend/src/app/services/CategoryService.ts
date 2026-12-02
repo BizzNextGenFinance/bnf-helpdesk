@@ -1,9 +1,11 @@
 import { sequelize } from '../connections/database';
-import { Category, Queue, CaseStatus } from '../models';
+import { Category, Queue, CaseStatus, User, UserStatus, UserRole } from '../models';
 import {
     categoryRepository,
     queueRepository,
     caseRepository,
+    categoryMemberRepository,
+    userRepository,
     BaseRepositoryOptions,
 } from '../repositories';
 import { NotFound, Conflict, BusinessError } from '../common/error';
@@ -58,6 +60,22 @@ export interface QueueBasicResponse {
     id: string;
     code: string;
     name: string;
+}
+
+export interface UserBasicResponse {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: string;
+}
+
+export interface CategoryMemberResponse {
+    id: string;
+    userId: string;
+    user: UserBasicResponse;
+    addedAt: Date;
+    addedBy: { id: string; firstName: string; lastName: string } | null;
 }
 
 export interface CategoryTreeNode {
@@ -309,6 +327,152 @@ class CategoryService {
 
         await categoryRepository.update(categoryId, { defaultQueueId: null });
         logger.info({ categoryId, unlinkedBy }, 'Category unlinked from queue');
+    }
+
+    // ─── Category Member Management ──────────────────────────────────────────────
+
+    async getCategoryMembers(categoryId: string): Promise<CategoryMemberResponse[]> {
+        const category = await categoryRepository.findById(categoryId);
+        if (!category) {
+            throw new NotFound('Category not found', 'AE-CAT001');
+        }
+
+        const members = await categoryMemberRepository.findMembersByCategoryWithDetails(categoryId);
+
+        return members.map((m) => {
+            const user = m.get('user') as User;
+            const addedByUser = m.get('addedByUser') as User | null;
+            return {
+                id: m.id,
+                userId: user.id,
+                user: {
+                    id: user.id,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    role: user.role,
+                },
+                addedAt: m.addedAt,
+                addedBy: addedByUser
+                    ? {
+                          id: addedByUser.id,
+                          firstName: addedByUser.firstName,
+                          lastName: addedByUser.lastName,
+                      }
+                    : null,
+            };
+        });
+    }
+
+    async addCategoryMember(
+        categoryId: string,
+        userId: string,
+        addedBy: string
+    ): Promise<CategoryMemberResponse> {
+        const category = await categoryRepository.findById(categoryId);
+        if (!category) {
+            throw new NotFound('Category not found', 'AE-CAT001');
+        }
+
+        // Only allow adding members to parent categories
+        if (category.parentId !== null) {
+            throw new BusinessError(
+                'Members can only be assigned to parent categories',
+                'AE-CAT010'
+            );
+        }
+
+        const user = await userRepository.findById(userId);
+        if (!user) {
+            throw new NotFound('User not found', 'AE-USER001');
+        }
+
+        if (user.status !== UserStatus.ACTIVE) {
+            throw new BusinessError('User is not active', 'AE-USER005');
+        }
+
+        if (user.role !== UserRole.AGENT && user.role !== UserRole.GRO) {
+            throw new BusinessError('Only agents and GROs can be assigned to categories', 'AE-CAT011');
+        }
+
+        const isAlreadyMember = await categoryMemberRepository.isMember(categoryId, userId);
+        if (isAlreadyMember) {
+            throw new Conflict('User is already a member of this category', 'AE-CAT012');
+        }
+
+        const member = await categoryMemberRepository.addMember(categoryId, userId, addedBy);
+
+        logger.info({ categoryId, userId, addedBy }, 'Member added to category');
+
+        const addedByUser = await userRepository.findById(addedBy);
+
+        return {
+            id: member.id,
+            userId: user.id,
+            user: {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                email: user.email,
+                role: user.role,
+            },
+            addedAt: member.addedAt,
+            addedBy: addedByUser
+                ? {
+                      id: addedByUser.id,
+                      firstName: addedByUser.firstName,
+                      lastName: addedByUser.lastName,
+                  }
+                : null,
+        };
+    }
+
+    async removeCategoryMember(
+        categoryId: string,
+        userId: string,
+        removedBy: string
+    ): Promise<void> {
+        const category = await categoryRepository.findById(categoryId);
+        if (!category) {
+            throw new NotFound('Category not found', 'AE-CAT001');
+        }
+
+        const removed = await categoryMemberRepository.removeMember(categoryId, userId);
+        if (!removed) {
+            throw new NotFound('Member not found in category', 'AE-CAT013');
+        }
+
+        logger.info({ categoryId, userId, removedBy }, 'Member removed from category');
+    }
+
+    async getAvailableAgentsForCategory(categoryId: string): Promise<UserBasicResponse[]> {
+        const category = await categoryRepository.findById(categoryId);
+        if (!category) {
+            throw new NotFound('Category not found', 'AE-CAT001');
+        }
+
+        // Get all active agents and GROs
+        const allAgents = await userRepository.findAll({
+            where: {
+                status: UserStatus.ACTIVE,
+                role: [UserRole.AGENT, UserRole.GRO],
+            },
+        } as never);
+
+        // Get current members
+        const currentMembers = await categoryMemberRepository.findMembersByCategory(categoryId);
+        const currentMemberIds = new Set(currentMembers.map((m) => m.id));
+
+        // Filter out already assigned
+        const availableAgents = allAgents.filter((a) => !currentMemberIds.has(a.id));
+
+        return availableAgents.map((a) => ({
+            id: a.id,
+            firstName: a.firstName,
+            lastName: a.lastName,
+            email: a.email,
+            role: a.role,
+        }));
     }
 
     async getCategoryLevel(categoryId: string): Promise<number> {

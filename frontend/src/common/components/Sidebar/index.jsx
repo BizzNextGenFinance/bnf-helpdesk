@@ -4,7 +4,6 @@ import styled, { css } from "styled-components";
 import {
   LayoutDashboard,
   Users,
-  Layers,
   FolderTree,
   Clock,
   FileText,
@@ -24,7 +23,6 @@ import { setSidebarCollapsed } from "../../redux/actions/uiActions";
 const adminNavItems = [
   { path: "/admin", label: "Dashboard", icon: <LayoutDashboard size={20} />, exact: true },
   { path: "/admin/users", label: "Users", icon: <Users size={20} /> },
-  { path: "/admin/queues", label: "Queues", icon: <Layers size={20} /> },
   { path: "/admin/categories", label: "Categories", icon: <FolderTree size={20} /> },
   { path: "/admin/sla", label: "SLA Rules", icon: <Clock size={20} /> },
   { path: "/admin/templates", label: "Templates", icon: <FileText size={20} /> },

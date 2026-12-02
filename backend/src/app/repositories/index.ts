@@ -3,6 +3,7 @@ export * from './UserRepository';
 export * from './QueueRepository';
 export * from './QueueMemberRepository';
 export * from './CategoryRepository';
+export * from './CategoryMemberRepository';
 export * from './CaseRepository';
 export * from './ConversationRepository';
 export * from './MessageRepository';
@@ -30,6 +31,7 @@ import { userRepository } from './UserRepository';
 import { queueRepository } from './QueueRepository';
 import { queueMemberRepository } from './QueueMemberRepository';
 import { categoryRepository } from './CategoryRepository';
+import { categoryMemberRepository } from './CategoryMemberRepository';
 import { caseRepository } from './CaseRepository';
 import { conversationRepository } from './ConversationRepository';
 import { messageRepository } from './MessageRepository';
@@ -58,6 +60,7 @@ export const repositories = {
     queue: queueRepository,
     queueMember: queueMemberRepository,
     category: categoryRepository,
+    categoryMember: categoryMemberRepository,
     case: caseRepository,
     conversation: conversationRepository,
     message: messageRepository,

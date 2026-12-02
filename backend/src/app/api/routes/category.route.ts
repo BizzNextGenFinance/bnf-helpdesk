@@ -99,4 +99,37 @@ router.delete(
     categoryController.unlinkCategoryFromQueue.bind(categoryController)
 );
 
+// ─── Category Member Routes ──────────────────────────────────────────────────
+
+router.get(
+    '/:id/members',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    validate(categoryIdParamSchema),
+    categoryController.getCategoryMembers.bind(categoryController)
+);
+
+router.get(
+    '/:id/available-agents',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    validate(categoryIdParamSchema),
+    categoryController.getAvailableAgentsForCategory.bind(categoryController)
+);
+
+router.post(
+    '/:id/members',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    validate(categoryIdParamSchema),
+    categoryController.addCategoryMember.bind(categoryController)
+);
+
+router.delete(
+    '/:id/members/:userId',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    categoryController.removeCategoryMember.bind(categoryController)
+);
+
 export default router;

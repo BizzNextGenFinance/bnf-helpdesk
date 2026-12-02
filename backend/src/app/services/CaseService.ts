@@ -25,6 +25,7 @@ import {
     categoryRepository,
     queueRepository,
     queueMemberRepository,
+    categoryMemberRepository,
     caseStatusHistoryRepository,
     caseAssignmentHistoryRepository,
     escalationHistoryRepository,
@@ -455,16 +456,20 @@ class CaseService {
                 throw new BusinessError('Agent is not active', 'AE-USER005');
             }
 
-            if (!caseData.assignedQueueId) {
-                throw new BusinessError('Queue not assigned to case', 'AE-CASE013');
+            if (!caseData.categoryId) {
+                throw new BusinessError('Category not assigned to case', 'AE-CASE014');
             }
 
-            const isAgentInQueue = await queueMemberRepository.isMember(
-                caseData.assignedQueueId,
+            // Check if agent is assigned to the category (or its parent)
+            const category = await categoryRepository.findById(caseData.categoryId);
+            const targetCategoryId = category?.parentId || caseData.categoryId;
+
+            const isAgentInCategory = await categoryMemberRepository.isMember(
+                targetCategoryId,
                 agentId
             );
-            if (!isAgentInQueue) {
-                throw new BusinessError('Agent not in case queue', 'AE-CASE008');
+            if (!isAgentInCategory) {
+                throw new BusinessError('Agent not assigned to this category', 'AE-CASE008');
             }
 
             const previousAgentId = caseData.assignedTo;
@@ -571,30 +576,31 @@ class CaseService {
                 throw new NotFound('Case not found', 'AE-CASE001');
             }
 
-            if (!caseData.assignedQueueId) {
-                throw new BusinessError('Queue not assigned to case', 'AE-CASE013');
+            if (!caseData.categoryId) {
+                throw new BusinessError('Category not assigned to case', 'AE-CASE014');
             }
 
-            const queueMembers = await queueMemberRepository.findMembersByQueue(
-                caseData.assignedQueueId
+            // Find agents assigned to the category (or its parent category)
+            const categoryMembers = await categoryMemberRepository.findAgentsForCategoryOrParent(
+                caseData.categoryId
             );
 
             logger.debug(
                 {
                     caseId,
-                    queueId: caseData.assignedQueueId,
-                    totalMembers: queueMembers.length,
-                    members: queueMembers.map((m) => ({
+                    categoryId: caseData.categoryId,
+                    totalMembers: categoryMembers.length,
+                    members: categoryMembers.map((m) => ({
                         id: m.id,
                         name: `${m.firstName} ${m.lastName}`,
                         role: m.role,
                         status: m.status,
                     })),
                 },
-                'Queue members for auto-assignment'
+                'Category members for auto-assignment'
             );
 
-            const activeAgents = queueMembers.filter(
+            const activeAgents = categoryMembers.filter(
                 (m) =>
                     m.status === UserStatus.ACTIVE &&
                     (m.role === UserRole.AGENT ||
@@ -605,14 +611,14 @@ class CaseService {
                 logger.warn(
                     {
                         caseId,
-                        queueId: caseData.assignedQueueId,
-                        reason: queueMembers.length === 0
-                            ? 'No members in queue'
+                        categoryId: caseData.categoryId,
+                        reason: categoryMembers.length === 0
+                            ? 'No members in category'
                             : 'No ACTIVE agents with AGENT/GRO role',
                     },
                     'Auto-assignment failed: no eligible agents'
                 );
-                throw new BusinessError('No agents available in queue', 'AE-CASE012');
+                throw new BusinessError('No agents available for this category', 'AE-CASE012');
             }
 
             const agentCounts = await Promise.all(

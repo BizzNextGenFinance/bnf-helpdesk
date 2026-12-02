@@ -247,6 +247,91 @@ class CategoryController {
             next(error);
         }
     }
+
+    // ─── Category Member Management ──────────────────────────────────────────────
+
+    async getCategoryMembers(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+
+            const members = await categoryService.getCategoryMembers(id);
+
+            res.status(200).json({
+                success: true,
+                data: members,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                    count: members.length,
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async addCategoryMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { userId } = req.body;
+            const addedBy = req.user!.id;
+
+            const member = await categoryService.addCategoryMember(id, userId, addedBy);
+
+            res.status(201).json({
+                success: true,
+                data: member,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async removeCategoryMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, userId } = req.params;
+            const removedBy = req.user!.id;
+
+            await categoryService.removeCategoryMember(id, userId, removedBy);
+
+            res.status(200).json({
+                success: true,
+                data: {
+                    message: 'Member removed from category successfully',
+                },
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getAvailableAgentsForCategory(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> {
+        try {
+            const { id } = req.params;
+
+            const agents = await categoryService.getAvailableAgentsForCategory(id);
+
+            res.status(200).json({
+                success: true,
+                data: agents,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                    count: agents.length,
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const categoryController = new CategoryController();

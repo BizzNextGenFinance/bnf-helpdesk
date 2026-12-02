@@ -51,6 +51,9 @@ export const URLS = {
   categoryTree: toApiUrl("/api/v1/categories/tree"),
   categoryActivate: (id) => toApiUrl(`/api/v1/categories/${id}/activate`),
   categoryDeactivate: (id) => toApiUrl(`/api/v1/categories/${id}/deactivate`),
+  categoryMembers: (id) => toApiUrl(`/api/v1/categories/${id}/members`),
+  categoryMember: (categoryId, userId) => toApiUrl(`/api/v1/categories/${categoryId}/members/${userId}`),
+  categoryAvailableAgents: (id) => toApiUrl(`/api/v1/categories/${id}/available-agents`),
 
   // Cases
   cases: toApiUrl("/api/v1/cases"),

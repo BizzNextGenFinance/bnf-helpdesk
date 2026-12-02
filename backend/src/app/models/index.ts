@@ -4,6 +4,7 @@ export * from './Queue';
 export * from './QueueMember';
 export * from './QueueCategory';
 export * from './Category';
+export * from './CategoryMember';
 export * from './SlaConfig';
 export * from './Case';
 export * from './Conversation';
@@ -37,6 +38,7 @@ import { Queue } from './Queue';
 import { QueueMember } from './QueueMember';
 import { QueueCategory } from './QueueCategory';
 import { Category } from './Category';
+import { CategoryMember } from './CategoryMember';
 import { SlaConfig } from './SlaConfig';
 import { Case } from './Case';
 import { Conversation } from './Conversation';
@@ -69,6 +71,7 @@ export const models = {
     QueueMember,
     QueueCategory,
     Category,
+    CategoryMember,
     SlaConfig,
     Case,
     Conversation,

@@ -35,6 +35,23 @@ export const CategoryService = {
   deactivate: (id) => {
     return ApiService.post(URLS.categoryDeactivate(id));
   },
+
+  // Category Members
+  getMembers: (categoryId) => {
+    return ApiService.get(URLS.categoryMembers(categoryId));
+  },
+
+  addMember: (categoryId, userId) => {
+    return ApiService.post(URLS.categoryMembers(categoryId), { data: { userId } });
+  },
+
+  removeMember: (categoryId, userId) => {
+    return ApiService.delete(URLS.categoryMember(categoryId, userId));
+  },
+
+  getAvailableAgents: (categoryId) => {
+    return ApiService.get(URLS.categoryAvailableAgents(categoryId));
+  },
 };
 
 export default CategoryService;
