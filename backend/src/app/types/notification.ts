@@ -62,6 +62,7 @@ export interface SendEmailDto {
     caseId?: string;
     priority?: NotificationPriority;
     attachments?: EmailAttachment[];
+    replyTo?: string;
 }
 
 export interface SendInAppDto {
@@ -87,6 +88,7 @@ export interface SendNotificationDto {
     caseId?: string;
     priority?: NotificationPriority;
     metadata?: Record<string, unknown>;
+    replyTo?: string;
 }
 
 export interface BulkNotificationDto {
@@ -172,6 +174,7 @@ export interface NotificationEventPayload {
     customerName?: string;
     customerMobile?: string;
     customerEmail?: string;
+    customerQuery?: string;
     agentId?: string;
     agentName?: string;
     agentEmail?: string;
@@ -185,7 +188,6 @@ export interface NotificationEventPayload {
     slaDeadline?: Date;
     resolutionSummary?: string;
     escalationReason?: string;
-    customerQuery?: string;
     metadata?: Record<string, unknown>;
 }
 

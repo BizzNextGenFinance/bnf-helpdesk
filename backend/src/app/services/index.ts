@@ -61,3 +61,5 @@ export type {
 
 export { notificationService } from './NotificationService';
 export { templateService } from './TemplateService';
+export { emailIngestionService } from './EmailIngestionService';
+export type { EmailIngestionResult } from './EmailIngestionService';

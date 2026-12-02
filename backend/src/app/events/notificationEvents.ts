@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import logger from '../common/logger';
+import { env } from '../common/config';
 import { notificationService } from '../services/NotificationService';
 import {
     NotificationEventPayload,
@@ -166,6 +167,9 @@ notificationEventEmitter.on('case:assigned', async (payload: NotificationEventPa
 
         // Send email to assigned agent
         if (payload.agentEmail) {
+            // Use alias email for Reply-To (agent replies go to this inbox)
+            const replyTo = env.notification.email.ses.replyEmail;
+
             await notificationService.send({
                 channel: NotificationChannel.EMAIL,
                 recipientId: payload.agentId!,
@@ -181,6 +185,7 @@ notificationEventEmitter.on('case:assigned', async (payload: NotificationEventPa
                     customerQuery: payload.customerQuery || 'No query provided',
                 },
                 caseId: payload.caseId,
+                replyTo,
             });
         }
 

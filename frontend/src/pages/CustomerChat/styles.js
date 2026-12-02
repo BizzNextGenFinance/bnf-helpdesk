@@ -128,12 +128,19 @@ export const MessageContent = styled.p`
   font-size: var(--Font-Size-SM, 14px);
   line-height: 1.5;
   white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  word-break: break-word;
 `;
 
 export const MarkdownContent = styled.div`
   margin: 0;
   font-size: var(--Font-Size-SM, 14px);
   line-height: 1.5;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
 
   /* Reset margins for first/last elements */
   > *:first-child {

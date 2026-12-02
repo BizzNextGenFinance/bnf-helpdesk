@@ -22,7 +22,7 @@ const htmlTemplate = `<!DOCTYPE html>
                     <tr>
                         <td style="background: linear-gradient(135deg, #1a365d 0%, #2563eb 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
                             <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 600;">
-                                🎫 New Case Assigned
+                                New Case Assigned
                             </h1>
                         </td>
                     </tr>
@@ -31,7 +31,7 @@ const htmlTemplate = `<!DOCTYPE html>
                     <tr>
                         <td style="padding: 40px;">
                             <p style="margin: 0 0 20px; color: #374151; font-size: 16px; line-height: 1.6;">
-                                A new case has been assigned to you. Please review and take action within the SLA timeline.
+                                A new case has been assigned to you. Please review the customer query below and respond.
                             </p>
 
                             <!-- Case Details Card -->
@@ -76,19 +76,29 @@ const htmlTemplate = `<!DOCTYPE html>
                                 </tr>
                             </table>
 
-                            <!-- CTA Button -->
-                            <table cellpadding="0" cellspacing="0" width="100%">
+                            <!-- Customer Query Section -->
+                            <table cellpadding="0" cellspacing="0" width="100%" style="background-color: #fffbeb; border-radius: 8px; border: 1px solid #fcd34d; margin-bottom: 24px;">
                                 <tr>
-                                    <td align="center" style="padding: 10px 0 20px;">
-                                        <a href="#" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 6px rgba(37, 99, 235, 0.3);">
-                                            View Case Details
-                                        </a>
+                                    <td style="padding: 20px 24px;">
+                                        <span style="color: #92400e; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Customer Query</span>
+                                        <p style="margin: 12px 0 0; color: #1f2937; font-size: 15px; line-height: 1.6; white-space: pre-wrap;">{{customerQuery}}</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Reply Instructions -->
+                            <table cellpadding="0" cellspacing="0" width="100%" style="background-color: #ecfdf5; border-radius: 8px; border: 1px solid #6ee7b7; margin-bottom: 24px;">
+                                <tr>
+                                    <td style="padding: 16px 24px;">
+                                        <p style="margin: 0; color: #065f46; font-size: 14px; line-height: 1.5;">
+                                            <strong>To respond:</strong> Simply reply to this email. Your response will be automatically sent to the customer via their original channel ({{channel}}).
+                                        </p>
                                     </td>
                                 </tr>
                             </table>
 
                             <p style="margin: 0; color: #6b7280; font-size: 14px; text-align: center;">
-                                Please acknowledge and respond within the SLA timeline.
+                                Please respond within the SLA timeline.
                             </p>
                         </td>
                     </tr>
@@ -111,11 +121,15 @@ const htmlTemplate = `<!DOCTYPE html>
 
 async function updateTemplate() {
     try {
+        // Update both subject (with case number for IMAP identification) and body
         const [result] = await sequelize.query(`
             UPDATE notification_templates
-            SET body_template = $1, updated_at = NOW()
+            SET
+                subject = '[{{caseNumber}}] New Case Assigned - {{customerName}}',
+                body_template = $1,
+                updated_at = NOW()
             WHERE code = 'CASE_ASSIGNED_INTERNAL'
-            RETURNING code, name
+            RETURNING code, name, subject
         `, {
             bind: [htmlTemplate],
         });

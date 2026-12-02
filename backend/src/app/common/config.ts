@@ -47,6 +47,14 @@ const envSchema = z.object({
     AWS_SES_REGION: z.string().default('ap-south-1'),
     AWS_SES_FROM_EMAIL: z.string().default('noreply@bnf.com'),
     AWS_SES_FROM_NAME: z.string().default('BNF Helpdesk'),
+    AWS_SES_REPLY_EMAIL: z.string().default('helpdesk-replies@bnfl.in'),
+
+    // Microsoft Graph API Configuration for reading email replies
+    GRAPH_CLIENT_ID: z.string().optional(),
+    GRAPH_CLIENT_SECRET: z.string().optional(),
+    GRAPH_TENANT_ID: z.string().optional(),
+    GRAPH_USER_EMAIL: z.string().optional(),
+    GRAPH_POLL_INTERVAL_MS: z.string().default('120000'),
 
     // Notification Queue Settings
     NOTIFICATION_QUEUE_CONCURRENCY: z.string().default('5'),
@@ -162,6 +170,14 @@ export const env = {
                 region: parsed.data.AWS_SES_REGION,
                 fromEmail: parsed.data.AWS_SES_FROM_EMAIL,
                 fromName: parsed.data.AWS_SES_FROM_NAME,
+                replyEmail: parsed.data.AWS_SES_REPLY_EMAIL,
+            },
+            graph: {
+                clientId: parsed.data.GRAPH_CLIENT_ID,
+                clientSecret: parsed.data.GRAPH_CLIENT_SECRET,
+                tenantId: parsed.data.GRAPH_TENANT_ID,
+                userEmail: parsed.data.GRAPH_USER_EMAIL,
+                pollIntervalMs: parseInt(parsed.data.GRAPH_POLL_INTERVAL_MS, 10),
             },
         },
         queue: {

@@ -61,6 +61,7 @@ class NotificationService {
                     variables: dto.variables || {},
                     caseId: dto.caseId,
                     priority: dto.priority,
+                    replyTo: dto.replyTo,
                 });
 
             case NotificationChannel.IN_APP:
@@ -174,6 +175,7 @@ class NotificationService {
             body: rendered.body,
             htmlBody: rendered.body,
             attachments: dto.attachments,
+            replyTo: dto.replyTo,
         };
 
         await addEmailJob(

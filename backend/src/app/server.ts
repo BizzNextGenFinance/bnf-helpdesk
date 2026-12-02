@@ -16,6 +16,7 @@ import { redisSubscriberService } from './services/RedisSubscriberService';
 import { documentStatusHandler } from './services/DocumentStatusHandler';
 import { initializeChannels } from './channels';
 import { startNotificationWorker, stopNotificationWorker } from './queues';
+import { emailIngestionService } from './services/EmailIngestionService';
 import './events/notificationEvents'; // Initialize notification event listeners
 
 const createApp = (): Express => {
@@ -88,6 +89,14 @@ const startServer = async (): Promise<void> => {
             logger.warn('Redis subscriber not available - document status updates disabled');
         }
 
+        // Start email ingestion polling (for agent email replies)
+        if (emailIngestionService.isConfigured()) {
+            emailIngestionService.startPolling();
+            logger.info('Email ingestion polling started');
+        } else {
+            logger.info('Email ingestion not configured - polling disabled');
+        }
+
         httpServer.listen(env.port, () => {
             logger.info(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
             logger.info(`Health check: http://localhost:${env.port}/health`);
@@ -107,6 +116,9 @@ const startServer = async (): Promise<void> => {
 
                     await stopNotificationWorker();
                     logger.info('Notification worker stopped');
+
+                    emailIngestionService.stopPolling();
+                    logger.info('Email ingestion polling stopped');
 
                     await redisSubscriberService.close();
                     logger.info('Redis subscriber closed');
