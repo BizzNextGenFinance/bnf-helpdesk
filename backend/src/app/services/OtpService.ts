@@ -1,6 +1,8 @@
 import { randomInt } from 'crypto';
 import logger from '../common/logger';
 import { redis } from '../connections/redis';
+import { env } from '../common/config';
+import { getSmsProvider } from '../providers/sms';
 
 interface OtpEntry {
     otp: string;
@@ -54,7 +56,7 @@ class OtpService {
         return { allowed: true };
     }
 
-    async requestOtp(mobile: string, name: string): Promise<void> {
+    async requestOtp(mobile: string, name: string): Promise<{ success: boolean; error?: string }> {
         const otp = this.generateOtp();
         const entry: OtpEntry = {
             otp,
@@ -65,11 +67,47 @@ class OtpService {
 
         await redis.setex(this.otpKey(mobile), this.OTP_TTL_SECONDS, JSON.stringify(entry));
 
-        // PROTOTYPE: print to terminal instead of SMS
-        logger.info(`\n========================================`);
-        logger.info(`  OTP for ${name} (${mobile}): ${otp}`);
-        logger.info(`========================================\n`);
-        console.log(`\n[PROTOTYPE OTP] Mobile: ${mobile} | OTP: ${otp}\n`);
+        // Send OTP via SMS
+        if (env.notification.sms.enabled && !env.notification.useMock) {
+            try {
+                const smsProvider = getSmsProvider();
+                const message = `Dear ${name}, your OTP for BNF Helpdesk is ${otp}. Valid for 5 minutes. Do not share with anyone.`;
+
+                const result = await smsProvider.send({
+                    to: mobile,
+                    message,
+                });
+
+                if (!result.success) {
+                    logger.error(
+                        { mobile: this.maskMobile(mobile), error: result.error },
+                        'Failed to send OTP SMS'
+                    );
+                    return { success: false, error: 'Failed to send OTP. Please try again.' };
+                }
+
+                logger.info(
+                    { mobile: this.maskMobile(mobile), messageId: result.messageId },
+                    'OTP SMS sent successfully'
+                );
+                return { success: true };
+            } catch (error) {
+                logger.error({ error, mobile: this.maskMobile(mobile) }, 'Error sending OTP SMS');
+                return { success: false, error: 'Failed to send OTP. Please try again.' };
+            }
+        } else {
+            // Development mode: log to console
+            logger.info(`\n========================================`);
+            logger.info(`  OTP for ${name} (${mobile}): ${otp}`);
+            logger.info(`========================================\n`);
+            console.log(`\n[DEV MODE OTP] Mobile: ${mobile} | OTP: ${otp}\n`);
+            return { success: true };
+        }
+    }
+
+    private maskMobile(mobile: string): string {
+        if (mobile.length < 4) return '****';
+        return mobile.substring(0, 2) + '****' + mobile.substring(mobile.length - 2);
     }
 
     async verifyOtp(mobile: string, otp: string): Promise<{ valid: boolean; name?: string; reason?: string }> {

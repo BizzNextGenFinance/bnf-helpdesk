@@ -3,11 +3,13 @@ import logger from '../../common/logger';
 import { ISmsProvider } from '../../types/notification';
 import { Msg91Provider } from './Msg91Provider';
 import { TwilioProvider } from './TwilioProvider';
+import { SnsProvider } from './SnsProvider';
 import { MockSmsProvider } from './MockSmsProvider';
 
 export { ISmsProvider } from '../../types/notification';
 export { Msg91Provider } from './Msg91Provider';
 export { TwilioProvider } from './TwilioProvider';
+export { SnsProvider } from './SnsProvider';
 export { MockSmsProvider } from './MockSmsProvider';
 
 const providerLogger = logger.child({ context: 'sms-provider-factory' });
@@ -26,7 +28,11 @@ export function getSmsProvider(): ISmsProvider {
         return primaryProvider;
     }
 
-    if (env.notification.sms.msg91.authKey) {
+    // Priority: AWS SNS > MSG91 > Twilio > Mock
+    if (env.aws.accessKeyId && env.aws.secretAccessKey) {
+        providerLogger.info('Using AWS SNS as primary SMS provider');
+        primaryProvider = new SnsProvider();
+    } else if (env.notification.sms.msg91.authKey) {
         providerLogger.info('Using MSG91 as primary SMS provider');
         primaryProvider = new Msg91Provider();
     } else if (env.notification.sms.twilio.accountSid) {

@@ -43,6 +43,9 @@ const envSchema = z.object({
     TWILIO_AUTH_TOKEN: z.string().optional(),
     TWILIO_PHONE_NUMBER: z.string().optional(),
 
+    // SMS - AWS SNS
+    AWS_SNS_SENDER_ID: z.string().default('BNFHLP'),
+
     // Email - AWS SES
     AWS_SES_REGION: z.string().default('ap-south-1'),
     AWS_SES_FROM_EMAIL: z.string().default('noreply@bnf.com'),
@@ -162,6 +165,9 @@ export const env = {
                 accountSid: parsed.data.TWILIO_ACCOUNT_SID,
                 authToken: parsed.data.TWILIO_AUTH_TOKEN,
                 phoneNumber: parsed.data.TWILIO_PHONE_NUMBER,
+            },
+            sns: {
+                senderId: parsed.data.AWS_SNS_SENDER_ID,
             },
         },
         email: {

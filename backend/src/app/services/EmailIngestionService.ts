@@ -12,6 +12,7 @@ import {
     CaseStatus,
 } from '../models';
 import { channelRouter } from '../channels';
+import { caseService, EscalateCaseDto } from './CaseService';
 
 const serviceLogger = logger.child({ context: 'email-ingestion-service' });
 
@@ -19,7 +20,23 @@ export interface EmailIngestionResult {
     success: boolean;
     caseNumber?: string;
     messageId?: string;
+    action?: EmailAction;
     error?: string;
+}
+
+export enum EmailAction {
+    REPLY_TO_CUSTOMER = 'reply_to_customer',
+    ESCALATE_TO_GRO = 'escalate_to_gro',
+    ADD_INTERNAL_NOTE = 'add_internal_note',
+    CLOSE_CASE = 'close_case',
+}
+
+interface AIEmailProcessingResponse {
+    action: EmailAction;
+    content: string;
+    escalation_reason: string | null;
+    confidence: number;
+    timestamp: string;
 }
 
 interface GraphMessage {
@@ -189,8 +206,23 @@ class EmailIngestionService {
                 };
             }
 
-            // Extract clean reply content (remove HTML tags and quoted text)
-            const replyContent = this.extractReplyContent(body);
+            // Use AI to extract reply content and detect intent
+            const aiResult = await this.processEmailWithAI(body, caseNumber);
+
+            if (!aiResult.content || aiResult.content.trim() === '') {
+                serviceLogger.warn({ caseNumber }, 'No content extracted from email');
+                await this.markAsRead(client, userEmail, email.id);
+                return {
+                    success: false,
+                    caseNumber,
+                    error: 'No content extracted from email reply',
+                };
+            }
+
+            serviceLogger.info(
+                { caseNumber, action: aiResult.action, confidence: aiResult.confidence },
+                'AI processed email'
+            );
 
             // Find conversation
             const conversation = await Conversation.findOne({
@@ -207,31 +239,49 @@ class EmailIngestionService {
                 };
             }
 
-            // Store the agent's reply as a message
-            const message = await Message.create({
-                conversationId: conversation.id,
-                senderType: SenderType.AGENT,
-                senderId: caseData.assignedTo,
-                messageType: MessageType.TEXT,
-                content: replyContent,
-                isInternalNote: false,
-            });
+            // Handle based on detected action
+            let messageId: string | undefined;
 
-            // Route reply to customer via their original channel
-            await this.routeToCustomer(caseData, conversation, replyContent);
+            switch (aiResult.action) {
+                case EmailAction.ESCALATE_TO_GRO:
+                    await this.handleEscalation(
+                        caseData,
+                        conversation,
+                        aiResult.content,
+                        aiResult.escalation_reason
+                    );
+                    serviceLogger.info({ caseNumber }, 'Case escalated to GRO via email');
+                    break;
+
+                case EmailAction.ADD_INTERNAL_NOTE:
+                    await this.handleInternalNote(caseData, conversation, aiResult.content);
+                    serviceLogger.info({ caseNumber }, 'Internal note added via email');
+                    break;
+
+                case EmailAction.CLOSE_CASE:
+                    await this.handleCloseCase(caseData, conversation, aiResult.content);
+                    serviceLogger.info({ caseNumber }, 'Case closed via email');
+                    break;
+
+                case EmailAction.REPLY_TO_CUSTOMER:
+                default:
+                    messageId = await this.handleReplyToCustomer(
+                        caseData,
+                        conversation,
+                        aiResult.content
+                    );
+                    serviceLogger.info({ caseNumber, messageId }, 'Reply sent to customer via email');
+                    break;
+            }
 
             // Mark email as read
             await this.markAsRead(client, userEmail, email.id);
 
-            serviceLogger.info(
-                { caseNumber, messageId: message.id },
-                'Email processed and routed to customer'
-            );
-
             return {
                 success: true,
                 caseNumber,
-                messageId: message.id,
+                messageId,
+                action: aiResult.action,
             };
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -240,6 +290,167 @@ class EmailIngestionService {
                 success: false,
                 error: errorMessage,
             };
+        }
+    }
+
+    private async processEmailWithAI(
+        rawBody: string,
+        caseNumber: string
+    ): Promise<AIEmailProcessingResponse> {
+        // AI_ENGINE_URL is typically http://localhost:8000/api/v1/chat/
+        // We need http://localhost:8000/api/v1/email/process-reply
+        const aiEngineUrl = env.ai.engineUrl.replace(/\/chat\/?$/, '/');
+
+        try {
+            const response = await fetch(`${aiEngineUrl}email/process-reply`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    raw_email_body: rawBody,
+                    case_number: caseNumber,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                serviceLogger.error(
+                    { status: response.status, error: errorText },
+                    'AI Engine email processing failed'
+                );
+                // Fall back to basic extraction
+                return this.fallbackExtraction(rawBody);
+            }
+
+            const result = await response.json() as AIEmailProcessingResponse;
+            return result;
+        } catch (error) {
+            serviceLogger.error({ error }, 'Failed to call AI Engine for email processing');
+            // Fall back to basic extraction
+            return this.fallbackExtraction(rawBody);
+        }
+    }
+
+    private fallbackExtraction(body: string): AIEmailProcessingResponse {
+        // Basic fallback extraction if AI is unavailable
+        let text = body.replace(/<[^>]*>/g, ' ');
+        text = text
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        // Cut at common separators
+        const separatorMatch = text.match(/On .+wrote:|From:.*@|---.*Original/i);
+        if (separatorMatch && separatorMatch.index) {
+            text = text.substring(0, separatorMatch.index).trim();
+        }
+
+        // Remove warning patterns
+        text = text.replace(/⚠.*?organization\s*/gi, '').trim();
+
+        return {
+            action: EmailAction.REPLY_TO_CUSTOMER,
+            content: text,
+            escalation_reason: null,
+            confidence: 0.5,
+            timestamp: new Date().toISOString(),
+        };
+    }
+
+    private async handleReplyToCustomer(
+        caseData: Case,
+        conversation: Conversation,
+        content: string
+    ): Promise<string> {
+        // Store the agent's reply as a message
+        const message = await Message.create({
+            conversationId: conversation.id,
+            senderType: SenderType.AGENT,
+            senderId: caseData.assignedTo,
+            messageType: MessageType.TEXT,
+            content,
+            isInternalNote: false,
+        });
+
+        // Route reply to customer via their original channel
+        await this.routeToCustomer(caseData, conversation, content);
+
+        return message.id;
+    }
+
+    private async handleEscalation(
+        caseData: Case,
+        conversation: Conversation,
+        content: string,
+        escalationReason: string | null
+    ): Promise<void> {
+        const reason = escalationReason || content;
+
+        // Add a note about the escalation
+        await Message.create({
+            conversationId: conversation.id,
+            senderType: SenderType.AGENT,
+            senderId: caseData.assignedTo,
+            messageType: MessageType.TEXT,
+            content: `[Escalation requested via email] ${reason}`,
+            isInternalNote: true,
+        });
+
+        // Escalate the case to GRO
+        if (caseData.assignedTo) {
+            const escalateDto: EscalateCaseDto = {
+                reason,
+                escalateTo: 'GRO',
+            };
+            await caseService.escalateCase(caseData.id, escalateDto, caseData.assignedTo);
+        }
+    }
+
+    private async handleInternalNote(
+        caseData: Case,
+        conversation: Conversation,
+        content: string
+    ): Promise<void> {
+        // Add as internal note (not visible to customer)
+        await Message.create({
+            conversationId: conversation.id,
+            senderType: SenderType.AGENT,
+            senderId: caseData.assignedTo,
+            messageType: MessageType.TEXT,
+            content,
+            isInternalNote: true,
+        });
+    }
+
+    private async handleCloseCase(
+        caseData: Case,
+        conversation: Conversation,
+        content: string
+    ): Promise<void> {
+        // Add a closing note
+        await Message.create({
+            conversationId: conversation.id,
+            senderType: SenderType.AGENT,
+            senderId: caseData.assignedTo,
+            messageType: MessageType.TEXT,
+            content: `[Case closed via email] ${content}`,
+            isInternalNote: true,
+        });
+
+        // Close the case
+        if (caseData.assignedTo) {
+            await caseService.resolveCase(
+                caseData.id,
+                {
+                    resolutionSummary: content,
+                    resolutionAction: 'Resolved via email',
+                },
+                caseData.assignedTo
+            );
         }
     }
 
@@ -258,93 +469,6 @@ class EmailIngestionService {
         // or Re: [BNF-2026-00001] ...
         const match = subject.match(/\[([A-Z]+-\d{4}-\d+)\]/i);
         return match ? match[1].toUpperCase() : null;
-    }
-
-    private extractReplyContent(body: string): string {
-        serviceLogger.info('=== EMAIL CONTENT EXTRACTION START ===');
-        serviceLogger.info({ rawBodyLength: body.length }, 'Step 0: Raw HTML body received');
-        serviceLogger.debug({ rawBody: body.substring(0, 500) }, 'Raw body preview (first 500 chars)');
-
-        // Remove HTML tags
-        let text = body.replace(/<[^>]*>/g, ' ');
-        serviceLogger.info({ afterHtmlStrip: text.substring(0, 300) }, 'Step 1: After HTML tag removal');
-
-        // Decode HTML entities
-        text = text
-            .replace(/&nbsp;/g, ' ')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'");
-        serviceLogger.info({ afterEntityDecode: text.substring(0, 300) }, 'Step 2: After HTML entity decode');
-
-        // Normalize whitespace
-        text = text.replace(/\s+/g, ' ').trim();
-        serviceLogger.info({ afterNormalize: text.substring(0, 300) }, 'Step 3: After whitespace normalization');
-
-        // Cut off at common reply separator patterns (look within text, not just line start)
-        // IMPORTANT: Use \b word boundary to avoid matching inside words like "organization"
-        const separatorPatterns = [
-            /\bOn \w{3}, \d{1,2} \w{3}.*?wrote:/i,      // "On Wed, 2 Dec... wrote:" (specific date format)
-            /\bOn .+<[^>]+@[^>]+>\s*wrote/i,            // "On ... <email> wrote" (with email in angle brackets)
-            /-+\s*Original Message\s*-+/i,              // "--- Original Message ---"
-            /\bFrom:\s*.*BNF Helpdesk/i,                // "From: BNF Helpdesk"
-            /\bFrom:\s*.*@bnfl\.in/i,                   // "From: ...@bnfl.in"
-            /_{3,}/,                                     // "___" separator
-            /-{3,}/,                                     // "---" separator
-            /\[cid:/i,                                   // Embedded image references
-            /This is an automated message/i,            // Footer text
-            /© \d{4} Business NextGen/i,                // Copyright footer
-        ];
-
-        for (const pattern of separatorPatterns) {
-            const match = text.match(pattern);
-            if (match && match.index !== undefined) {
-                serviceLogger.info({ pattern: pattern.toString(), matchedAt: match.index }, 'Step 4: Found separator pattern');
-                text = text.substring(0, match.index).trim();
-            }
-        }
-        serviceLogger.info({ afterSeparatorCut: text }, 'Step 4: After separator patterns cut');
-
-        // Remove common email warnings by filtering out warning sentences
-        // Split into sentences, filter out those with warning keywords, rejoin
-        const warningKeywords = [
-            /⚠️?\s*warning/i,
-            /\[external\]/i,
-            /external.*sender/i,
-            /outside.*organization/i,
-            /exercise.*caution/i,
-            /be\s+careful/i,
-            /verify.*sender/i,
-            /this\s+(email|message)\s+is\s+from\s+external/i,
-        ];
-
-        // Split by sentence boundaries (period, exclamation, question mark followed by space or end)
-        const sentences = text.split(/(?<=[.!?])\s+/);
-        serviceLogger.info({ sentenceCount: sentences.length, sentences }, 'Step 5: Split into sentences');
-
-        const filteredSentences = sentences.filter(sentence => {
-            const trimmed = sentence.trim();
-            if (!trimmed) return false;
-            // Keep sentence if it doesn't match any warning pattern
-            const isWarning = warningKeywords.some(pattern => pattern.test(trimmed));
-            if (isWarning) {
-                serviceLogger.info({ removedSentence: trimmed }, 'Step 5: Removing warning sentence');
-            }
-            return !isWarning;
-        });
-        text = filteredSentences.join(' ').trim();
-        serviceLogger.info({ afterWarningFilter: text }, 'Step 5: After warning sentence filter');
-
-        // Remove quoted lines (lines starting with >)
-        const lines = text.split(/\n/);
-        const cleanLines = lines.filter(line => !line.trim().startsWith('>'));
-
-        const finalText = cleanLines.join('\n').trim();
-        serviceLogger.info({ finalContent: finalText, finalLength: finalText.length }, '=== FINAL EXTRACTED CONTENT ===');
-
-        return finalText;
     }
 
     private async routeToCustomer(
