@@ -34,7 +34,6 @@ export interface CaseAttributes {
     closureReason: string | null;
     reopenCount: number;
     lastReopenedAt: Date | null;
-    humanHandover: boolean;
     csatScore: number | null;
     csatFeedback: string | null;
     csatSubmittedAt: Date | null;

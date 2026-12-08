@@ -431,8 +431,10 @@ class ToolExecutor:
             return {"error": case_response.error or "Failed to create complaint"}
 
         case_data = case_response.data
+        logger.info(f"[create_complaint] Case created successfully: data={case_data}")
         case_number = case_data.get("caseNumber")
         case_id = case_data.get("id")
+        logger.info(f"[create_complaint] Extracted case_number={case_number}, case_id={case_id}")
 
         # Link case to conversation
         if context.session_id and case_id:

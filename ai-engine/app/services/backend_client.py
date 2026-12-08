@@ -230,7 +230,9 @@ class BackendClient:
             payload["loanAccountNumber"] = loan_account_number
 
         logger.info(f"Creating case with payload: {payload}")
-        return await self.post("/api/v1/cases", json=payload)
+        response = await self.post("/api/v1/cases", json=payload)
+        logger.info(f"Create case response: success={response.success}, data={response.data}, error={response.error}")
+        return response
 
     async def link_case_to_conversation(
         self,

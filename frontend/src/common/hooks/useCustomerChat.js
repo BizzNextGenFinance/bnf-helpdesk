@@ -118,10 +118,10 @@ export const useCustomerChat = () => {
   }, []);
 
   /**
-   * Send a message
+   * Send a message (with optional file attachment)
    */
-  const sendMessage = useCallback(async (content) => {
-    if (!content.trim() || isSending) return;
+  const sendMessage = useCallback(async (content, file = null) => {
+    if ((!content.trim() && !file) || isSending) return;
 
     setIsSending(true);
     setError(null);
@@ -129,23 +129,41 @@ export const useCustomerChat = () => {
     // Optimistically add message to UI
     const tempMessage = {
       id: `temp_${Date.now()}`,
-      content,
+      content: content || (file ? `Attachment: ${file.name}` : ""),
       senderType: "CUSTOMER",
       senderName: "You",
       timestamp: new Date().toISOString(),
       isTemp: true,
+      attachment: file ? { fileName: file.name, sizeBytes: file.size } : null,
     };
 
     setMessages((prev) => [...prev, tempMessage]);
 
     try {
-      const response = await customerSocketService.sendMessage(content);
+      let response;
+      if (file) {
+        response = await customerSocketService.sendAttachment(file, content);
+      } else {
+        response = await customerSocketService.sendMessage(content);
+      }
 
-      // Update temp message with real ID
+      // Update temp message with real ID and attachment info
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === tempMessage.id
-            ? { ...msg, id: response.messageId, isTemp: false }
+            ? {
+                ...msg,
+                id: response.messageId,
+                isTemp: false,
+                // Update attachment with downloadUrl from response
+                attachment: msg.attachment
+                  ? {
+                      ...msg.attachment,
+                      id: response.attachmentId,
+                      downloadUrl: response.downloadUrl || "",
+                    }
+                  : null,
+              }
             : msg
         )
       );

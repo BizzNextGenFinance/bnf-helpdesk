@@ -19,6 +19,8 @@ import {
     SenderType,
     MessageType,
     Attachment,
+    UploaderType,
+    AttachmentSourceChannel,
 } from '../models';
 import {
     caseRepository,
@@ -699,6 +701,27 @@ class CaseService {
 
             // Get agent details for notification
             const agent = activeAgents.find((a) => a.id === selectedAgent.agentId);
+
+            // Emit socket notification to the assigned agent
+            if (socketService.isInitialized()) {
+                const assignmentEvent: CaseAssignmentEvent = {
+                    caseId,
+                    caseNumber: response.caseNumber,
+                    agentId: selectedAgent.agentId,
+                    agentName: agent
+                        ? `${agent.firstName} ${agent.lastName}`
+                        : 'Unknown',
+                    previousAgentId: null,
+                    previousAgentName: null,
+                    assignedBy: 'system',
+                    assignedByName: 'System (Auto-Assignment)',
+                    timestamp: new Date(),
+                };
+                socketService.notifyCaseAssigned(assignmentEvent);
+            }
+
+            // Emit case updated event so agent's dashboard updates
+            this.emitCaseUpdated(response);
 
             // Send email notification to assigned agent
             if (agent) {
@@ -1764,6 +1787,8 @@ class CaseService {
                         sizeBytes: data.file.size,
                         storageUrl: filePath,
                         uploadedBy: data.senderId,
+                        sourceChannel: AttachmentSourceChannel.EMPLOYEE_PORTAL,
+                        uploadedByType: UploaderType.AGENT,
                     },
                     { transaction }
                 );

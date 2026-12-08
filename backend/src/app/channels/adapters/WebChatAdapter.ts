@@ -85,6 +85,14 @@ export interface WebChatMessageEvent {
     senderName?: string;
     timestamp: Date;
     isRead?: boolean;
+    attachments?: AttachmentPreview[];
+}
+
+export interface AttachmentPreview {
+    id: string;
+    fileName: string;
+    sizeBytes: number;
+    downloadUrl: string;
 }
 
 export interface WebChatHistoryResponse {
@@ -333,6 +341,31 @@ export class WebChatAdapter extends BaseAdapter {
      */
     getActiveSessions(): WebChatSession[] {
         return Array.from(this.sessions.values());
+    }
+
+    /**
+     * Send a message to a conversation (with optional attachments)
+     */
+    sendMessage(conversationId: string, message: WebChatMessageEvent): void {
+        if (!this.io) {
+            logger.warn('WebChat not initialized, cannot send message');
+            return;
+        }
+
+        const room = `${WEBCHAT_ROOM_PREFIX}${conversationId}`;
+
+        logger.info(
+            {
+                conversationId,
+                room,
+                messageId: message.id,
+                hasAttachments: !!message.attachments?.length,
+                attachments: message.attachments,
+            },
+            'WebChat sendMessage - emitting widget:message'
+        );
+
+        this.io.to(room).emit('widget:message', message);
     }
 
     /**

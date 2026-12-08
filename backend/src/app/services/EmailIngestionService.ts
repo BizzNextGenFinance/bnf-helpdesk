@@ -11,8 +11,10 @@ import {
     MessageType,
     CaseStatus,
 } from '../models';
+import { UploaderType, AttachmentSourceChannel } from '../models/enums';
 import { channelRouter } from '../channels';
 import { caseService, EscalateCaseDto } from './CaseService';
+import { attachmentIngestionService, AttachmentIngestionResult } from './AttachmentIngestionService';
 
 const serviceLogger = logger.child({ context: 'email-ingestion-service' });
 
@@ -51,6 +53,23 @@ interface GraphMessage {
         content?: string;
     };
     isRead: boolean;
+    hasAttachments?: boolean;
+}
+
+interface GraphAttachment {
+    '@odata.type': string;
+    id: string;
+    name: string;
+    contentType: string;
+    size: number;
+    contentBytes?: string;
+}
+
+interface ProcessedAttachment {
+    id: string;
+    fileName: string;
+    sizeBytes: number;
+    downloadUrl: string;
 }
 
 class EmailIngestionService {
@@ -239,6 +258,24 @@ class EmailIngestionService {
                 };
             }
 
+            // Extract attachments from email (only for reply to customer)
+            let attachments: ProcessedAttachment[] = [];
+            if (aiResult.action === EmailAction.REPLY_TO_CUSTOMER || !aiResult.action) {
+                attachments = await this.extractAttachments(
+                    client,
+                    userEmail!,
+                    email.id,
+                    caseData.id,
+                    caseData.assignedTo
+                );
+                if (attachments.length > 0) {
+                    serviceLogger.info(
+                        { caseNumber, count: attachments.length },
+                        'Extracted attachments from email'
+                    );
+                }
+            }
+
             // Handle based on detected action
             let messageId: string | undefined;
 
@@ -268,9 +305,13 @@ class EmailIngestionService {
                     messageId = await this.handleReplyToCustomer(
                         caseData,
                         conversation,
-                        aiResult.content
+                        aiResult.content,
+                        attachments
                     );
-                    serviceLogger.info({ caseNumber, messageId }, 'Reply sent to customer via email');
+                    serviceLogger.info(
+                        { caseNumber, messageId, attachmentCount: attachments.length },
+                        'Reply sent to customer via email'
+                    );
                     break;
             }
 
@@ -364,22 +405,103 @@ class EmailIngestionService {
     private async handleReplyToCustomer(
         caseData: Case,
         conversation: Conversation,
-        content: string
+        content: string,
+        attachments: ProcessedAttachment[] = []
     ): Promise<string> {
+        const hasAttachments = attachments.length > 0;
+        const messageType = hasAttachments ? MessageType.DOCUMENT : MessageType.TEXT;
+
         // Store the agent's reply as a message
         const message = await Message.create({
             conversationId: conversation.id,
             senderType: SenderType.AGENT,
             senderId: caseData.assignedTo,
-            messageType: MessageType.TEXT,
+            messageType,
             content,
             isInternalNote: false,
         });
 
+        // Link attachments to the message
+        for (const attachment of attachments) {
+            try {
+                await attachmentIngestionService.linkToMessage(attachment.id, message.id);
+            } catch (error) {
+                serviceLogger.error(
+                    { error, attachmentId: attachment.id, messageId: message.id },
+                    'Failed to link attachment to message'
+                );
+            }
+        }
+
         // Route reply to customer via their original channel
-        await this.routeToCustomer(caseData, conversation, content);
+        await this.routeToCustomer(caseData, conversation, content, attachments);
 
         return message.id;
+    }
+
+    private async extractAttachments(
+        client: Client,
+        userEmail: string,
+        emailId: string,
+        caseId: string,
+        assignedTo: string | null
+    ): Promise<ProcessedAttachment[]> {
+        const processedAttachments: ProcessedAttachment[] = [];
+
+        try {
+            const response = await client
+                .api(`/users/${userEmail}/messages/${emailId}/attachments`)
+                .get();
+
+            const attachments: GraphAttachment[] = response.value || [];
+            serviceLogger.info({ emailId, count: attachments.length }, 'Found email attachments');
+
+            for (const att of attachments) {
+                if (att['@odata.type'] !== '#microsoft.graph.fileAttachment') {
+                    continue;
+                }
+
+                if (!att.contentBytes) {
+                    serviceLogger.warn({ attachmentId: att.id, name: att.name }, 'Attachment has no content');
+                    continue;
+                }
+
+                const fileBuffer = Buffer.from(att.contentBytes, 'base64');
+
+                const result = await attachmentIngestionService.ingest({
+                    file: fileBuffer,
+                    fileName: att.name,
+                    mimeType: att.contentType,
+                    sizeBytes: att.size,
+                    channel: AttachmentSourceChannel.EMAIL,
+                    caseId,
+                    uploadedByType: UploaderType.AGENT,
+                    uploadedById: assignedTo || undefined,
+                });
+
+                if (result.success && result.attachmentId) {
+                    processedAttachments.push({
+                        id: result.attachmentId,
+                        fileName: att.name,
+                        sizeBytes: att.size,
+                        downloadUrl: result.downloadUrl || '',
+                    });
+                    serviceLogger.info(
+                        { attachmentId: result.attachmentId, fileName: att.name },
+                        'Email attachment ingested'
+                    );
+                } else {
+                    serviceLogger.warn(
+                        { fileName: att.name, error: result.error },
+                        'Failed to ingest email attachment'
+                    );
+                }
+            }
+        } catch (error) {
+            serviceLogger.error({ error, emailId }, 'Failed to extract email attachments');
+        }
+
+        return processedAttachments;
     }
 
     private async handleEscalation(
@@ -474,23 +596,34 @@ class EmailIngestionService {
     private async routeToCustomer(
         caseData: Case,
         conversation: Conversation,
-        content: string
+        content: string,
+        attachments: ProcessedAttachment[] = []
     ): Promise<void> {
         try {
+            const hasAttachments = attachments.length > 0;
             await channelRouter.routeOutbound({
                 channel: caseData.channel,
                 conversationId: conversation.id,
                 recipientIdentifier: caseData.customerMobile,
                 content,
                 senderType: SenderType.AGENT,
-                messageType: MessageType.TEXT,
+                messageType: hasAttachments ? MessageType.DOCUMENT : MessageType.TEXT,
                 metadata: {
                     caseId: caseData.id,
+                    attachments: attachments.map(a => ({
+                        type: 'document' as const,
+                        url: a.downloadUrl,
+                        fileName: a.fileName,
+                    })),
                 },
             });
 
             serviceLogger.info(
-                { caseNumber: caseData.caseNumber, channel: caseData.channel },
+                {
+                    caseNumber: caseData.caseNumber,
+                    channel: caseData.channel,
+                    attachmentCount: attachments.length,
+                },
                 'Reply routed to customer'
             );
         } catch (error) {

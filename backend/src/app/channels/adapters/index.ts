@@ -9,6 +9,7 @@ export type {
     WebChatMessageEvent,
     WebChatHistoryResponse,
     WebChatSocketData,
+    AttachmentPreview,
 } from './WebChatAdapter';
 
 export { InternalAdapter, internalAdapter } from './InternalAdapter';

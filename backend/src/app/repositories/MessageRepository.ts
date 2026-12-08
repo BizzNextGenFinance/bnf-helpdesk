@@ -7,6 +7,7 @@ import {
     SenderType,
     MessageType,
     User,
+    Attachment,
 } from '../models';
 
 export class MessageRepository extends BaseRepository<
@@ -22,6 +23,7 @@ export class MessageRepository extends BaseRepository<
         conversationId: string,
         options?: {
             includeInternalNotes?: boolean;
+            includeAttachments?: boolean;
             limit?: number;
             before?: string;
         }
@@ -39,11 +41,25 @@ export class MessageRepository extends BaseRepository<
             }
         }
 
+        const include: Array<{ model: typeof User | typeof Attachment; as: string; attributes?: string[]; where?: Record<string, unknown>; required?: boolean }> = [
+            { model: User, as: 'sender', attributes: ['id', 'firstName', 'lastName'], required: false },
+        ];
+
+        if (options?.includeAttachments !== false) {
+            include.push({
+                model: Attachment,
+                as: 'attachments',
+                attributes: ['id', 'fileName', 'originalName', 'mimeType', 'sizeBytes'],
+                where: { deletedAt: null },
+                required: false,
+            });
+        }
+
         return Message.findAll({
             where,
             order: [['createdAt', 'DESC']],
             limit: options?.limit || 50,
-            include: [{ model: User, as: 'sender', attributes: ['id', 'firstName', 'lastName'] }],
+            include,
         });
     }
 

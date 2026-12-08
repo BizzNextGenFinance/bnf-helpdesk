@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import { Attachment, User } from '../models';
+import { UploaderType, AttachmentSourceChannel } from '../models/enums';
 import { attachmentRepository, caseRepository } from '../repositories';
 import { NotFound } from '../common/error';
 import {
@@ -54,6 +55,8 @@ class AttachmentService {
             sizeBytes: file.size,
             storageUrl: filePath,
             uploadedBy,
+            sourceChannel: AttachmentSourceChannel.EMPLOYEE_PORTAL,
+            uploadedByType: UploaderType.AGENT,
         });
 
         // Write file to disk only after DB record succeeds
@@ -113,7 +116,8 @@ class AttachmentService {
             throw new NotFound('Attachment not found', 'AE-ATT004');
         }
 
-        const filePath = attachment.storageUrl;
+        // Convert relative path to absolute path for res.sendFile()
+        const filePath = path.resolve(attachment.storageUrl);
         if (!fs.existsSync(filePath)) {
             throw new NotFound('File not found on disk', 'AE-ATT005');
         }

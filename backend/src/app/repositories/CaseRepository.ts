@@ -118,6 +118,13 @@ export class CaseRepository extends BaseRepository<Case, CaseAttributes, CaseCre
             ];
         }
 
+        // Default sort to newest first if no sort specified
+        const paginationWithDefaults = {
+            ...pagination,
+            sortBy: pagination.sortBy || 'createdAt',
+            sortOrder: pagination.sortOrder || 'desc',
+        };
+
         return this.paginate(
             {
                 where,
@@ -127,7 +134,7 @@ export class CaseRepository extends BaseRepository<Case, CaseAttributes, CaseCre
                     { model: User, as: 'assignee', attributes: ['id', 'firstName', 'lastName'] },
                 ],
             },
-            pagination
+            paginationWithDefaults
         );
     }
 

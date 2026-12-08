@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import styled, { keyframes } from "styled-components";
-import { Send, Bot } from "lucide-react";
+import { Send, Bot, Paperclip, FileText, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import customerSocketService from "../../services/customerSocket.service";
+import { toApiUrl } from "../../common/utils/apiUrls";
 
 // ─── Animations ───────────────────────────────────────────────────────────────
 
@@ -411,9 +412,11 @@ export const WebChat = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [sessionInfo, setSessionInfo] = useState(null);
   const [error, setError] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const typingTimeoutRef = useRef(null);
 
   // Auto-scroll on new messages
@@ -611,6 +614,100 @@ export const WebChat = () => {
     }, 2000);
   }, []);
 
+  // File handling
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+      if (file.size > MAX_SIZE) {
+        setError("File size exceeds 5MB limit.");
+        return;
+      }
+      if (file.type !== "application/pdf") {
+        setError("Only PDF files are allowed.");
+        return;
+      }
+      setSelectedFile(file);
+      setError("");
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleAttachClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+  };
+
+  // Send message with optional attachment
+  const handleSendWithAttachment = async () => {
+    if ((!messageText.trim() && !selectedFile) || isSending || !isSessionReady) return;
+
+    const content = messageText.trim();
+    const file = selectedFile;
+    const tempId = `temp_${Date.now()}`;
+
+    // Optimistic update
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: tempId,
+        content: content || (file ? `Attachment: ${file.name}` : ""),
+        senderType: "CUSTOMER",
+        senderName: "You",
+        timestamp: new Date().toISOString(),
+        isTemp: true,
+        attachment: file ? { fileName: file.name, sizeBytes: file.size } : null,
+      },
+    ]);
+    setMessageText("");
+    setSelectedFile(null);
+    setIsSending(true);
+    setError("");
+
+    try {
+      let response;
+      if (file) {
+        response = await customerSocketService.sendAttachment(file, content);
+      } else {
+        response = await customerSocketService.sendMessage(content);
+      }
+
+      // Update temp message with real ID and attachment info
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === tempId
+            ? {
+                ...msg,
+                id: response.messageId,
+                isTemp: false,
+                // Update attachment with downloadUrl from response
+                attachment: msg.attachment
+                  ? {
+                      ...msg.attachment,
+                      id: response.attachmentId,
+                      downloadUrl: response.downloadUrl || "",
+                    }
+                  : null,
+              }
+            : msg
+        )
+      );
+    } catch (err) {
+      // Remove temp message on error
+      setMessages((prev) => prev.filter((msg) => msg.id !== tempId));
+      setMessageText(content);
+      setSelectedFile(file);
+      setError(err.message || "Failed to send message");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   return (
     <PageWrapper>
       <ChatCard style={{ position: "relative" }}>
@@ -660,9 +757,42 @@ export const WebChat = () => {
           {messages.map((msg) => {
             const isCustomer = msg.senderType === "CUSTOMER";
             const displayContent = isCustomer ? msg.content : sanitizeContent(msg.content);
+            // Handle both 'attachment' (from optimistic update) and 'attachments' array (from server)
+            const attachment = msg.attachment || (msg.attachments && msg.attachments[0]) || null;
             return (
               <MessageGroup key={msg.id} $isCustomer={isCustomer}>
                 <MessageBubble $isCustomer={isCustomer} $isTemp={msg.isTemp}>
+                  {attachment && (
+                    <a
+                      href={attachment.downloadUrl ? toApiUrl(attachment.downloadUrl) : "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        padding: "8px",
+                        marginBottom: displayContent ? "8px" : 0,
+                        background: isCustomer ? "rgba(255,255,255,0.15)" : "#f1f5f9",
+                        borderRadius: "6px",
+                        fontSize: "13px",
+                        textDecoration: "none",
+                        color: "inherit",
+                        cursor: attachment.downloadUrl ? "pointer" : "default",
+                      }}
+                      onClick={(e) => !attachment.downloadUrl && e.preventDefault()}
+                    >
+                      <FileText size={16} />
+                      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {attachment.originalName || attachment.fileName}
+                      </span>
+                      {attachment.sizeBytes && (
+                        <span style={{ fontSize: "11px", opacity: 0.7 }}>
+                          {(attachment.sizeBytes / 1024).toFixed(1)} KB
+                        </span>
+                      )}
+                    </a>
+                  )}
                   {isCustomer ? (
                     displayContent
                   ) : (
@@ -693,7 +823,69 @@ export const WebChat = () => {
 
         {error && <ErrorMessage>{error}</ErrorMessage>}
 
+        {selectedFile && (
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "8px 16px",
+            background: "#f1f5f9",
+            borderTop: "1px solid #e2e8f0",
+            fontSize: "14px",
+          }}>
+            <FileText size={18} style={{ color: "#2563eb" }} />
+            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {selectedFile.name}
+            </span>
+            <span style={{ fontSize: "12px", color: "#64748b" }}>
+              {(selectedFile.size / 1024).toFixed(1)} KB
+            </span>
+            <button
+              onClick={handleRemoveFile}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                padding: "4px",
+                color: "#64748b",
+                display: "flex",
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,application/pdf"
+          style={{ display: "none" }}
+          onChange={handleFileSelect}
+        />
+
         <InputRow>
+          <button
+            onClick={handleAttachClick}
+            disabled={isSending || !isSessionReady || !messageText.trim()}
+            style={{
+              width: "44px",
+              height: "44px",
+              background: "#f1f5f9",
+              border: "1px solid #e2e8f0",
+              borderRadius: "8px",
+              cursor: isSending || !isSessionReady || !messageText.trim() ? "not-allowed" : "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#64748b",
+              opacity: isSending || !isSessionReady || !messageText.trim() ? 0.5 : 1,
+              flexShrink: 0,
+            }}
+            title={messageText.trim() ? "Attach PDF (max 5MB)" : "Type a message first to attach a file"}
+          >
+            <Paperclip size={18} />
+          </button>
           <MessageInput
             ref={inputRef}
             placeholder="Type your message..."
@@ -704,8 +896,8 @@ export const WebChat = () => {
             rows={1}
           />
           <SendButtonStyled
-            onClick={handleSendMessage}
-            disabled={!messageText.trim() || isSending || !isSessionReady}
+            onClick={handleSendWithAttachment}
+            disabled={(!messageText.trim() && !selectedFile) || isSending || !isSessionReady}
           >
             {isSending ? <LoadingSpinner /> : <Send size={18} />}
           </SendButtonStyled>

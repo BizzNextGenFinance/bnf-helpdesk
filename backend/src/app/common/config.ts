@@ -87,6 +87,15 @@ const envSchema = z.object({
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
     FRONTEND_URL: z.string().default('http://localhost:5173'),
+
+    // Attachment Configuration
+    ATTACHMENT_MAX_SIZE_BYTES: z.string().default('5242880'), // 5 MB
+    ATTACHMENT_ALLOWED_MIME_TYPES: z.string().default('application/pdf'),
+    ATTACHMENT_ALLOWED_EXTENSIONS: z.string().default('.pdf'),
+    ATTACHMENT_STORAGE_TYPE: z.enum(['local', 's3']).default('local'),
+    ATTACHMENT_LOCAL_PATH: z.string().default('./uploads'),
+    ATTACHMENT_S3_BUCKET: z.string().optional(),
+    ATTACHMENT_PRESIGNED_URL_EXPIRY: z.string().default('900'), // 15 minutes
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -216,6 +225,22 @@ export const env = {
 
     app: {
         frontendUrl: parsed.data.FRONTEND_URL,
+    },
+
+    attachments: {
+        maxSizeBytes: parseInt(parsed.data.ATTACHMENT_MAX_SIZE_BYTES, 10),
+        allowedMimeTypes: parsed.data.ATTACHMENT_ALLOWED_MIME_TYPES.split(',').map(s => s.trim()),
+        allowedExtensions: parsed.data.ATTACHMENT_ALLOWED_EXTENSIONS.split(',').map(s => s.trim()),
+        storage: {
+            type: parsed.data.ATTACHMENT_STORAGE_TYPE as 'local' | 's3',
+            local: {
+                path: parsed.data.ATTACHMENT_LOCAL_PATH,
+            },
+            s3: {
+                bucket: parsed.data.ATTACHMENT_S3_BUCKET,
+            },
+        },
+        presignedUrlExpirySeconds: parseInt(parsed.data.ATTACHMENT_PRESIGNED_URL_EXPIRY, 10),
     },
 
     logLevel: parsed.data.LOG_LEVEL,

@@ -40,6 +40,16 @@ class CustomerSocketService {
       queued.forEach(({ event, data, callback }) => {
         this.socket?.emit(event, data, callback);
       });
+
+      // Re-initialize session on reconnect to rejoin the conversation room
+      if (this.sessionId) {
+        console.log("[CustomerSocket] Re-initializing session after reconnect:", this.sessionId);
+        this.socket?.emit("widget:init", {
+          customerMobile: "",
+          customerName: "Guest",
+          sessionId: this.sessionId,
+        });
+      }
     });
 
     this.socket.on("disconnect", (reason) => {
@@ -137,6 +147,63 @@ class CustomerSocketService {
   }
 
   /**
+   * Send attachment with optional message
+   */
+  sendAttachment(file, content = "") {
+    return new Promise((resolve, reject) => {
+      if (!this.sessionId) {
+        reject(new Error("Session not initialized"));
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = reader.result;
+        const payload = {
+          file: base64,
+          fileName: file.name,
+          mimeType: file.type,
+          message: content,
+        };
+
+        let timeoutId = null;
+        let resolved = false;
+
+        const handleResponse = (response) => {
+          if (resolved) return;
+          resolved = true;
+          if (timeoutId) clearTimeout(timeoutId);
+
+          console.log("[CustomerSocket] Attachment response:", response);
+          if (response.error) {
+            reject(new Error(response.error));
+          } else {
+            resolve(response);
+          }
+        };
+
+        if (this.socket?.connected) {
+          console.log("[CustomerSocket] Sending attachment:", file.name, "with message:", content);
+          this.socket.emit("widget:attachment", payload, handleResponse);
+
+          // Set a timeout in case the server never responds
+          timeoutId = setTimeout(() => {
+            if (!resolved) {
+              resolved = true;
+              console.error("[CustomerSocket] Attachment upload timed out after 30s");
+              reject(new Error("Upload timed out. Please try again."));
+            }
+          }, 30000);
+        } else {
+          reject(new Error("Not connected"));
+        }
+      };
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /**
    * Send typing indicator
    */
   sendTyping(isTyping = true) {
@@ -196,7 +263,10 @@ class CustomerSocketService {
    * Listen for new messages from AI/agent
    */
   onMessage(callback) {
-    return this.on("widget:message", callback);
+    return this.on("widget:message", (message) => {
+      console.log("[CustomerSocket] Received widget:message", message?.id, "hasAttachment:", !!(message?.attachment || message?.attachments?.length));
+      callback(message);
+    });
   }
 
   /**

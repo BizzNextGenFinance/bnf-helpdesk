@@ -6,8 +6,12 @@ import {
     categoryRepository,
     queueRepository,
     userRepository,
+    conversationRepository,
 } from '../../repositories';
-import { UserRole } from '../../models';
+import { UserRole, Message, SenderType, MessageType } from '../../models';
+import { UploaderType, AttachmentSourceChannel } from '../../models/enums';
+import { attachmentIngestionService } from '../../services';
+import { webChatAdapter } from '../../channels';
 import logger from '../../common/logger';
 
 type AuthenticatedSocket = Socket<
@@ -188,6 +192,169 @@ export const registerCaseHandlers = (socket: AuthenticatedSocket): void => {
                 );
                 if (callback) {
                     callback({ error: 'Failed to retrieve case details' });
+                }
+            }
+        }
+    );
+
+    /**
+     * Handle attachment upload from agent
+     */
+    socket.on(
+        'case:attachment:upload',
+        async (
+            data: {
+                caseId: string;
+                conversationId: string;
+                file: string;
+                fileName: string;
+                mimeType: string;
+                message?: string;
+            },
+            callback?: (response: {
+                success: boolean;
+                attachmentId?: string;
+                messageId?: string;
+                downloadUrl?: string;
+                error?: string;
+                errorCode?: string;
+            }) => void
+        ) => {
+            try {
+                const user = socket.data.user;
+                const { caseId, conversationId, file, fileName, mimeType, message } = data;
+
+                if (!caseId || !conversationId || !file || !fileName || !mimeType) {
+                    if (callback) {
+                        callback({ success: false, error: 'Missing required fields' });
+                    }
+                    return;
+                }
+
+                const hasAccess = await canAccessCase(socket, caseId);
+                if (!hasAccess) {
+                    if (callback) {
+                        callback({ success: false, error: 'Not authorized to upload to this case' });
+                    }
+                    return;
+                }
+
+                const base64Data = file.replace(/^data:[^;]+;base64,/, '');
+                const fileBuffer = Buffer.from(base64Data, 'base64');
+
+                const result = await attachmentIngestionService.ingest({
+                    file: fileBuffer,
+                    fileName,
+                    mimeType,
+                    sizeBytes: fileBuffer.length,
+                    channel: AttachmentSourceChannel.EMPLOYEE_PORTAL,
+                    conversationId,
+                    caseId,
+                    uploadedByType: UploaderType.AGENT,
+                    uploadedById: user.id,
+                });
+
+                if (!result.success) {
+                    logger.warn(
+                        { userId: user.id, caseId, error: result.error, code: result.errorCode },
+                        'Agent attachment upload failed validation'
+                    );
+                    if (callback) {
+                        callback({
+                            success: false,
+                            error: result.error,
+                            errorCode: result.errorCode,
+                        });
+                    }
+                    return;
+                }
+
+                const messageContent = message || `Attachment: ${fileName}`;
+                const newMessage = await Message.create({
+                    conversationId,
+                    senderType: SenderType.AGENT,
+                    senderId: user.id,
+                    messageType: MessageType.DOCUMENT,
+                    content: messageContent,
+                    isInternalNote: false,
+                });
+
+                if (result.attachmentId) {
+                    await attachmentIngestionService.linkToMessage(result.attachmentId, newMessage.id);
+                }
+
+                logger.info(
+                    {
+                        userId: user.id,
+                        caseId,
+                        attachmentId: result.attachmentId,
+                        messageId: newMessage.id,
+                    },
+                    'Agent attachment uploaded'
+                );
+
+                if (callback) {
+                    callback({
+                        success: true,
+                        attachmentId: result.attachmentId,
+                        messageId: newMessage.id,
+                        downloadUrl: result.downloadUrl,
+                    });
+                }
+
+                const caseData = await caseRepository.findById(caseId);
+                const conversation = await conversationRepository.findById(conversationId);
+
+                if (conversation && caseData) {
+                    webChatAdapter.sendMessage(conversationId, {
+                        id: newMessage.id,
+                        content: messageContent,
+                        messageType: MessageType.DOCUMENT,
+                        senderType: SenderType.AGENT,
+                        senderName: user.name,
+                        timestamp: newMessage.createdAt,
+                        attachments: result.attachmentId
+                            ? [
+                                  {
+                                      id: result.attachmentId,
+                                      fileName,
+                                      sizeBytes: fileBuffer.length,
+                                      downloadUrl: result.downloadUrl || '',
+                                  },
+                              ]
+                            : [],
+                    });
+                }
+
+                // Notify other agents subscribed to this case
+                socketService.notifyNewMessage(caseId, {
+                    id: newMessage.id,
+                    caseId,
+                    conversationId,
+                    senderType: SenderType.AGENT,
+                    senderId: user.id,
+                    senderName: user.name,
+                    content: messageContent,
+                    isInternal: false,
+                    attachment: result.attachmentId
+                        ? {
+                              id: result.attachmentId,
+                              fileName,
+                              originalName: fileName,
+                              mimeType,
+                              sizeBytes: fileBuffer.length,
+                              downloadUrl: result.downloadUrl || '',
+                          }
+                        : null,
+                    createdAt: newMessage.createdAt,
+                });
+            } catch (error) {
+                logger.error(
+                    { error, userId: socket.data.user.id },
+                    'Error uploading attachment'
+                );
+                if (callback) {
+                    callback({ success: false, error: 'Failed to upload attachment' });
                 }
             }
         }

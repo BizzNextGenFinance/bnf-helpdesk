@@ -7,6 +7,7 @@ class SocketService {
   currentToken = null;
   listeners = new Map();
   pendingEmits = [];
+  joinedCaseRooms = new Set(); // Track joined case rooms to re-join on reconnect
 
   connect(token = null) {
     // If socket exists but we're connecting with a different token (e.g., customer token),
@@ -47,6 +48,14 @@ class SocketService {
         console.log("[Socket] Flushing", queued.length, "pending events");
       }
       queued.forEach(({ event, data }) => this.socket?.emit(event, data));
+
+      // Re-join case rooms on reconnect
+      if (this.joinedCaseRooms.size > 0) {
+        console.log("[Socket] Re-joining", this.joinedCaseRooms.size, "case rooms after reconnect");
+        this.joinedCaseRooms.forEach((caseId) => {
+          this.socket?.emit("chat:join", { caseId });
+        });
+      }
     });
 
     this.socket.on("disconnect", (reason) => {
@@ -138,11 +147,13 @@ class SocketService {
   // Chat room management
   joinCaseRoom(caseId) {
     console.log("[Socket] Joining case room:", caseId, "connected:", this.socket?.connected);
+    this.joinedCaseRooms.add(caseId); // Track for reconnection
     this.safeEmit("chat:join", { caseId });
   }
 
   leaveCaseRoom(caseId) {
     console.log("[Socket] Leaving case room:", caseId);
+    this.joinedCaseRooms.delete(caseId); // Stop tracking
     this.emit("chat:leave", { caseId });
   }
 
@@ -153,7 +164,7 @@ class SocketService {
 
   onNewMessage(callback) {
     return this.on("chat:message", (data) => {
-      console.log("[Socket] Received chat:message", data?.id, "caseId:", data?.caseId);
+      console.log("[Socket] Received chat:message", data?.id, "caseId:", data?.caseId, "hasAttachment:", !!data?.attachment);
       callback(data);
     });
   }

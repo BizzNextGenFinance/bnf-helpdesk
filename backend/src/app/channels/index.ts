@@ -60,6 +60,7 @@ export type {
     WebChatMessageEvent,
     WebChatHistoryResponse,
     WebChatSocketData,
+    AttachmentPreview,
     InternalInboundPayload,
     WhatsAppWebhookPayload,
     WhatsAppAdapterConfig,

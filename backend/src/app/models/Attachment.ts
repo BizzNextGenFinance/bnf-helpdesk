@@ -1,5 +1,6 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../connections/database';
+import { UploaderType, AttachmentSourceChannel } from './enums';
 
 export interface AttachmentAttributes {
     id: string;
@@ -10,13 +11,18 @@ export interface AttachmentAttributes {
     mimeType: string;
     sizeBytes: number;
     storageUrl: string;
+    s3Bucket: string | null;
+    s3Key: string | null;
+    sourceChannel: AttachmentSourceChannel;
+    uploadedByType: UploaderType;
     uploadedBy: string | null;
     createdAt: Date;
+    deletedAt: Date | null;
 }
 
 export interface AttachmentCreationAttributes extends Optional<
     AttachmentAttributes,
-    'id' | 'caseId' | 'messageId' | 'uploadedBy' | 'createdAt'
+    'id' | 'caseId' | 'messageId' | 's3Bucket' | 's3Key' | 'uploadedBy' | 'createdAt' | 'deletedAt'
 > {}
 
 export class Attachment
@@ -31,8 +37,13 @@ export class Attachment
     declare mimeType: string;
     declare sizeBytes: number;
     declare storageUrl: string;
+    declare s3Bucket: string | null;
+    declare s3Key: string | null;
+    declare sourceChannel: AttachmentSourceChannel;
+    declare uploadedByType: UploaderType;
     declare uploadedBy: string | null;
     declare createdAt: Date;
+    declare deletedAt: Date | null;
 }
 
 Attachment.init(
@@ -85,6 +96,28 @@ Attachment.init(
             allowNull: false,
             field: 'storage_url',
         },
+        s3Bucket: {
+            type: DataTypes.STRING(100),
+            allowNull: true,
+            field: 's3_bucket',
+        },
+        s3Key: {
+            type: DataTypes.STRING(500),
+            allowNull: true,
+            field: 's3_key',
+        },
+        sourceChannel: {
+            type: DataTypes.STRING(50),
+            allowNull: false,
+            defaultValue: AttachmentSourceChannel.EMPLOYEE_PORTAL,
+            field: 'source_channel',
+        },
+        uploadedByType: {
+            type: DataTypes.STRING(20),
+            allowNull: false,
+            defaultValue: UploaderType.AGENT,
+            field: 'uploaded_by_type',
+        },
         uploadedBy: {
             type: DataTypes.UUID,
             allowNull: true,
@@ -100,13 +133,28 @@ Attachment.init(
             defaultValue: DataTypes.NOW,
             field: 'created_at',
         },
+        deletedAt: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            field: 'deleted_at',
+        },
     },
     {
         sequelize,
         tableName: 'attachments',
         timestamps: false,
         underscored: true,
-        indexes: [{ fields: ['case_id'] }, { fields: ['message_id'] }],
+        paranoid: false,
+        indexes: [
+            { fields: ['case_id'] },
+            { fields: ['message_id'] },
+            { fields: ['source_channel'] },
+            {
+                fields: ['case_id'],
+                where: { deleted_at: null },
+                name: 'idx_attachments_not_deleted',
+            },
+        ],
     }
 );
 

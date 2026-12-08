@@ -36,7 +36,7 @@ def _get_connect_args() -> dict:
 
 engine = create_async_engine(
     _get_async_database_url(),
-    echo=settings.DEBUG,
+    echo=False,  # Disabled - embedding vectors are too verbose
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,

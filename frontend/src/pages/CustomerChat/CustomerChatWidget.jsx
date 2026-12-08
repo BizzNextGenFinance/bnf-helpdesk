@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { MessageCircle, Send, X, Bot } from "lucide-react";
+import { MessageCircle, Send, X, Bot, Paperclip, FileText } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useCustomerChat } from "../../common/hooks/useCustomerChat";
+import { formatFileSize } from "../../common/utils/helpers";
+import { toApiUrl } from "../../common/utils/apiUrls";
 import {
   WidgetContainer,
   Header,
@@ -102,8 +104,10 @@ export const CustomerChatWidget = ({ onClose }) => {
   const [inputValue, setInputValue] = useState("");
   const [formData, setFormData] = useState({ name: "", mobile: "" });
   const [isStarting, setIsStarting] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const typingTimeoutRef = useRef(null);
 
   // Auto-scroll to bottom on new messages
@@ -133,17 +137,47 @@ export const CustomerChatWidget = ({ onClose }) => {
   };
 
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || isSending) return;
+    if ((!inputValue.trim() && !selectedFile) || isSending) return;
 
     const content = inputValue.trim();
+    const file = selectedFile;
     setInputValue("");
+    setSelectedFile(null);
 
     try {
-      await sendMessage(content);
+      await sendMessage(content, file);
     } catch {
       // Error is handled by the hook
       setInputValue(content); // Restore input on error
+      setSelectedFile(file); // Restore file on error
     }
+  };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+      if (file.size > MAX_SIZE) {
+        alert("File size exceeds 5MB limit.");
+        return;
+      }
+      if (file.type !== "application/pdf") {
+        alert("Only PDF files are allowed.");
+        return;
+      }
+      setSelectedFile(file);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleAttachClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
   };
 
   const handleKeyDown = (e) => {
@@ -298,6 +332,8 @@ export const CustomerChatWidget = ({ onClose }) => {
             </DateDivider>
             {group.messages.map((message) => {
               const isCustomer = message.senderType === "CUSTOMER";
+              // Handle both 'attachment' (from optimistic update) and 'attachments' array (from server)
+              const attachment = message.attachment || (message.attachments && message.attachments[0]) || null;
               return (
                 <MessageBubble
                   key={message.id}
@@ -305,6 +341,35 @@ export const CustomerChatWidget = ({ onClose }) => {
                   $isTemp={message.isTemp}
                 >
                   {!isCustomer && <SenderName>{getSenderName(message)}</SenderName>}
+                  {attachment && (
+                    <a
+                      href={attachment.downloadUrl ? toApiUrl(attachment.downloadUrl) : "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        padding: "8px",
+                        marginBottom: "4px",
+                        background: isCustomer ? "rgba(255,255,255,0.15)" : "var(--Color-Background-Default, #fff)",
+                        borderRadius: "6px",
+                        textDecoration: "none",
+                        color: "inherit",
+                        fontSize: "13px",
+                      }}
+                    >
+                      <FileText size={16} />
+                      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {attachment.originalName || attachment.fileName}
+                      </span>
+                      {attachment.sizeBytes && (
+                        <span style={{ fontSize: "11px", opacity: 0.7 }}>
+                          {formatFileSize(attachment.sizeBytes)}
+                        </span>
+                      )}
+                    </a>
+                  )}
                   {isCustomer ? (
                     <MessageContent>{message.content}</MessageContent>
                   ) : (
@@ -337,7 +402,63 @@ export const CustomerChatWidget = ({ onClose }) => {
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
       <InputContainer>
+        {selectedFile && (
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "8px 12px",
+            background: "var(--Color-Background-Subtle, #f5f5f5)",
+            borderBottom: "1px solid var(--Color-Border-Default, #e0e0e0)",
+            fontSize: "14px",
+          }}>
+            <FileText size={16} style={{ color: "var(--Color-Action-Primary, #2563eb)" }} />
+            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {selectedFile.name}
+            </span>
+            <button
+              onClick={handleRemoveFile}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                padding: "4px",
+                color: "var(--Color-Text-Muted, #666)",
+              }}
+              aria-label="Remove file"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,application/pdf"
+          style={{ display: "none" }}
+          onChange={handleFileSelect}
+        />
         <InputWrapper>
+          <button
+            onClick={handleAttachClick}
+            disabled={isSending || !inputValue.trim()}
+            style={{
+              background: "#e0e0e0",
+              border: "1px solid #999",
+              borderRadius: "8px",
+              cursor: isSending || !inputValue.trim() ? "not-allowed" : "pointer",
+              padding: "10px",
+              color: "#333",
+              opacity: isSending || !inputValue.trim() ? 0.5 : 1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+            aria-label="Attach file"
+            title={inputValue.trim() ? "Attach PDF (max 5MB)" : "Type a message first to attach a file"}
+          >
+            <Paperclip size={20} />
+          </button>
           <MessageInput
             ref={inputRef}
             value={inputValue}
@@ -349,7 +470,7 @@ export const CustomerChatWidget = ({ onClose }) => {
           />
           <SendButton
             onClick={handleSendMessage}
-            disabled={!inputValue.trim() || isSending}
+            disabled={(!inputValue.trim() && !selectedFile) || isSending}
             aria-label="Send message"
           >
             <Send size={20} />

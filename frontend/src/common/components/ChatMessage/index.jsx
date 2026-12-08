@@ -1,9 +1,76 @@
 import styled, { css } from "styled-components";
-import { Lock, Check, CheckCheck, FileText, Download, Paperclip, Image } from "lucide-react";
+import { Lock, Check, CheckCheck, FileText, Download, Image as ImageIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import Avatar from "../Avatar";
 import { formatDate, formatFileSize } from "../../utils/helpers";
 import { toApiUrl } from "../../utils/apiUrls";
+
+// PDF Icon SVG Component
+const PdfIcon = ({ size = 16, className }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M14 2V8H20"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <text
+      x="12"
+      y="17"
+      textAnchor="middle"
+      fontSize="6"
+      fontWeight="bold"
+      fill="currentColor"
+      fontFamily="system-ui, sans-serif"
+    >
+      PDF
+    </text>
+  </svg>
+);
+
+// Generic Document Icon SVG Component
+const DocIcon = ({ size = 16, className }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M14 2V8H20"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path d="M8 13H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <path d="M8 17H13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
 
 const MESSAGE_TYPES = {
   CUSTOMER: "customer",
@@ -225,31 +292,35 @@ const DownloadIcon = styled.div`
   opacity: 0.7;
 `;
 
-const AttachmentIndicator = styled.a`
-  display: flex;
+const AttachmentChip = styled.a`
+  display: inline-flex;
   align-items: center;
-  gap: var(--Space-2);
-  padding: var(--Space-2);
-  margin-bottom: var(--Space-1);
+  gap: 6px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
   background: ${({ $isAgent }) =>
-    $isAgent ? "rgba(255,255,255,0.15)" : "var(--Color-Background-Default)"};
-  border-radius: var(--Radius-SM);
+    $isAgent ? "rgba(255,255,255,0.18)" : "#f0f4f8"};
+  border-radius: 8px;
   text-decoration: none;
   color: inherit;
-  font-size: var(--Font-Size-SM);
-  transition: background 0.15s ease;
+  font-size: 13px;
+  transition: all 0.15s ease;
   cursor: pointer;
+  max-width: 100%;
 
   &:hover {
     background: ${({ $isAgent }) =>
-      $isAgent ? "rgba(255,255,255,0.25)" : "var(--Color-Background-Subtle)"};
+      $isAgent ? "rgba(255,255,255,0.28)" : "#e2e8f0"};
   }
 `;
 
-const AttachmentIcon = styled.span`
+const AttachmentIconWrapper = styled.span`
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  color: ${({ $isAgent }) =>
+    $isAgent ? "rgba(255,255,255,0.9)" : "#dc2626"};
 `;
 
 const AttachmentFileName = styled.span`
@@ -258,18 +329,22 @@ const AttachmentFileName = styled.span`
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: var(--Font-Weight-Medium);
+  font-weight: 500;
 `;
 
-const AttachmentSize = styled.span`
-  font-size: var(--Font-Size-XS);
-  opacity: 0.7;
+const AttachmentMeta = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex-shrink: 0;
+  opacity: 0.7;
+  font-size: 12px;
 `;
 
 const MessageText = styled.div`
   white-space: pre-wrap;
   word-break: break-word;
+  line-height: 1.5;
 
   /* Markdown styling */
   > *:first-child {
@@ -280,7 +355,7 @@ const MessageText = styled.div`
   }
 
   p {
-    margin: 0 0 0.5em 0;
+    margin: 0 0 0.3em 0;
     &:last-child {
       margin-bottom: 0;
     }
@@ -295,12 +370,13 @@ const MessageText = styled.div`
   }
 
   ul, ol {
-    margin: 0.5em 0;
+    margin: 0.25em 0;
     padding-left: 1.5em;
   }
 
   li {
-    margin: 0.25em 0;
+    margin: 0.1em 0;
+    padding-left: 0.25em;
   }
 
   code {
@@ -372,9 +448,12 @@ const MessageText = styled.div`
 
 const getAttachmentIcon = (mimeType) => {
   if (mimeType?.startsWith("image/")) {
-    return <Image size={14} />;
+    return <ImageIcon size={16} />;
   }
-  return <Paperclip size={14} />;
+  if (mimeType === "application/pdf") {
+    return <PdfIcon size={16} />;
+  }
+  return <DocIcon size={16} />;
 };
 
 export const ChatMessage = ({
@@ -458,22 +537,31 @@ export const ChatMessage = ({
         )}
         <Bubble $type={messageType}>
           {attachment?.downloadUrl && (
-            <AttachmentIndicator
+            <AttachmentChip
               href={toApiUrl(attachment.downloadUrl)}
               target="_blank"
               rel="noopener noreferrer"
               $isAgent={isAgent}
               title={`Download ${attachment.originalName}`}
             >
-              <AttachmentIcon>{getAttachmentIcon(attachment.mimeType)}</AttachmentIcon>
+              <AttachmentIconWrapper $isAgent={isAgent}>
+                {getAttachmentIcon(attachment.mimeType, isAgent)}
+              </AttachmentIconWrapper>
               <AttachmentFileName>{attachment.originalName}</AttachmentFileName>
-              {attachment.sizeBytes && (
-                <AttachmentSize>{formatFileSize(attachment.sizeBytes)}</AttachmentSize>
-              )}
-              <Download size={12} />
-            </AttachmentIndicator>
+              <AttachmentMeta>
+                {attachment.sizeBytes && formatFileSize(attachment.sizeBytes)}
+                <Download size={12} />
+              </AttachmentMeta>
+            </AttachmentChip>
           )}
-          {contentType === CONTENT_TYPES.TEXT || contentType === CONTENT_TYPES.TEMPLATE ? (
+          {attachment?.downloadUrl ? (
+            // When attachment is shown above, always render content as text
+            content && (
+              <MessageText $isAgent={isAgent}>
+                <ReactMarkdown>{content}</ReactMarkdown>
+              </MessageText>
+            )
+          ) : contentType === CONTENT_TYPES.TEXT || contentType === CONTENT_TYPES.TEMPLATE ? (
             <MessageText $isAgent={isAgent}>
               <ReactMarkdown>{content}</ReactMarkdown>
             </MessageText>

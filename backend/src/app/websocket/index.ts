@@ -53,6 +53,7 @@ export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer =
         pingTimeout: 60000,
         pingInterval: 25000,
         transports: ['websocket', 'polling'],
+        maxHttpBufferSize: 10e6, // 10MB to handle base64-encoded attachments (5MB file = ~6.6MB base64)
     });
 
     socketService.initialize(io);

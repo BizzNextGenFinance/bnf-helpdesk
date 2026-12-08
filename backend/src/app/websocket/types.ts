@@ -44,6 +44,23 @@ export interface ChatMessageEvent {
     createdAt: Date;
 }
 
+export interface MessageNewEvent {
+    id: string;
+    caseId: string;
+    conversationId: string;
+    content: string;
+    messageType: MessageType;
+    senderType: SenderType;
+    senderName: string;
+    timestamp: Date;
+    attachments?: {
+        id: string;
+        fileName: string;
+        sizeBytes: number;
+        downloadUrl: string;
+    }[];
+}
+
 export interface TypingEvent {
     caseId: string;
     conversationId: string;
@@ -288,6 +305,8 @@ export interface ServerToClientEvents {
     'chat:read': (data: ReadReceiptEvent) => void;
     'chat:ai-response': (data: AIResponseEvent) => void;
     'chat:history': (data: ChatHistoryResponse) => void;
+
+    'message:new': (data: MessageNewEvent) => void;
 
     'case:created': (data: CaseEvent) => void;
     'case:updated': (data: CaseEvent) => void;

@@ -145,3 +145,16 @@ export enum SettingDataType {
     BOOLEAN = 'BOOLEAN',
     JSON = 'JSON',
 }
+
+export enum UploaderType {
+    CUSTOMER = 'CUSTOMER',
+    AGENT = 'AGENT',
+    SYSTEM = 'SYSTEM',
+}
+
+export enum AttachmentSourceChannel {
+    WEB_CHAT = 'WEB_CHAT',
+    WHATSAPP = 'WHATSAPP',
+    EMAIL = 'EMAIL',
+    EMPLOYEE_PORTAL = 'EMPLOYEE_PORTAL',
+}

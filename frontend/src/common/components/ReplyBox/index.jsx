@@ -361,6 +361,21 @@ export const ReplyBox = ({
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+      if (file.size > MAX_SIZE) {
+        alert("File size exceeds 5MB limit. Please select a smaller file.");
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+        return;
+      }
+      if (file.type !== "application/pdf") {
+        alert("Only PDF files are allowed.");
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+        return;
+      }
       onFileSelect?.(file);
     }
     if (fileInputRef.current) {
@@ -437,7 +452,7 @@ export const ReplyBox = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+          accept=".pdf,application/pdf"
           style={{ display: "none" }}
           onChange={handleFileChange}
         />
