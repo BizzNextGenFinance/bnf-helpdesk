@@ -7,6 +7,10 @@ export const CaseService = {
     return ApiService.get(URLS.caseAgentDashboard);
   },
 
+  getGRODashboard: () => {
+    return ApiService.get(URLS.caseGRODashboard);
+  },
+
   getAll: (params = {}) => {
     const queryString = buildQueryString(params);
     return ApiService.get(`${URLS.cases}${queryString}`);

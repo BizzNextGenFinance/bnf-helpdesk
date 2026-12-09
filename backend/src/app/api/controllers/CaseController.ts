@@ -662,6 +662,24 @@ class CaseController {
             next(error);
         }
     }
+
+    async getGRODashboard(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const groId = req.user!.id;
+
+            const stats = await caseService.getGRODashboardStats(groId);
+
+            res.status(200).json({
+                success: true,
+                data: stats,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const caseController = new CaseController();

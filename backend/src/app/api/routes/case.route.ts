@@ -46,6 +46,13 @@ router.get(
 );
 
 router.get(
+    '/dashboard/gro',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    caseController.getGRODashboard.bind(caseController)
+);
+
+router.get(
     '/number/:caseNumber',
     requireAuth,
     validate(caseNumberParamSchema),

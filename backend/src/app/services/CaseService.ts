@@ -25,6 +25,8 @@ import {
     SlaStatus,
     SlaState,
     SlaType,
+    AgentPresence,
+    AgentPresenceStatus,
 } from '../models';
 import {
     caseRepository,
@@ -253,6 +255,49 @@ export interface AgentDashboardStats {
         count: number;
         cases: CaseSummary[];
     };
+}
+
+export interface TeamMemberStats {
+    id: string;
+    name: string;
+    role: UserRole;
+    isOnline: boolean;
+    openCases: number;
+    slaBreached: number;
+    slaAtRisk: number;
+    slaCompliance: number;
+}
+
+export interface GRODashboardStats {
+    alerts: {
+        escalationsWaiting: number;
+        slaBreachedTeam: number;
+        unassignedEscalated: number;
+    };
+    myEscalations: {
+        total: number;
+        cases: CaseSummary[];
+    };
+    teamSlaAtRisk: {
+        count: number;
+        cases: CaseSummary[];
+    };
+    teamOverview: {
+        totalAgents: number;
+        onlineAgents: number;
+        totalOpenCases: number;
+        slaCompliance: number;
+        members: TeamMemberStats[];
+    };
+    todayStats: {
+        escalationsHandled: number;
+        casesResolved: number;
+        casesClosed: number;
+    };
+    escalationTrend: {
+        date: string;
+        count: number;
+    }[];
 }
 
 class CaseService {
@@ -2255,6 +2300,262 @@ class CaseService {
                 count: unassignedCases.length,
                 cases: unassignedCases,
             },
+        };
+    }
+
+    /**
+     * Get dashboard statistics for a GRO (Grievance Redressal Officer).
+     * Returns team overview, escalations, SLA monitoring, and today's activity.
+     */
+    async getGRODashboardStats(groId: string): Promise<GRODashboardStats> {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const twoHoursInMs = 2 * 60 * 60 * 1000;
+
+        // Get escalated cases assigned to this GRO
+        const myEscalatedCases = await Case.findAll({
+            where: {
+                assignedTo: groId,
+                isEscalated: true,
+                status: { [Op.in]: ACTIVE_STATUSES },
+            },
+            include: [
+                { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
+            ],
+            order: [['createdAt', 'DESC']],
+        });
+
+        // Get unassigned escalated cases (waiting for GRO to pick up)
+        const unassignedEscalated = await Case.count({
+            where: {
+                isEscalated: true,
+                assignedTo: null,
+                status: { [Op.in]: ACTIVE_STATUSES },
+            },
+        });
+
+        // Get all agents (AGENT role only, not GRO) with their presence
+        const allAgents = await User.findAll({
+            where: {
+                role: UserRole.AGENT,
+                status: UserStatus.ACTIVE,
+            },
+            attributes: ['id', 'firstName', 'lastName', 'role'],
+            include: [
+                {
+                    model: AgentPresence,
+                    as: 'presence',
+                    attributes: ['status', 'socketId'],
+                    required: false,
+                },
+            ],
+        });
+
+        // Get case counts and SLA status per agent
+        const teamMembers: TeamMemberStats[] = [];
+        let totalTeamOpenCases = 0;
+        let totalTeamSlaBreached = 0;
+        let totalTeamSlaPending = 0;
+
+        for (const agent of allAgents) {
+            const agentCases = await Case.findAll({
+                where: {
+                    assignedTo: agent.id,
+                    status: { [Op.in]: ACTIVE_STATUSES },
+                },
+            });
+
+            const agentCaseIds = agentCases.map(c => c.id);
+            let breached = 0;
+            let atRisk = 0;
+            let pending = 0;
+
+            if (agentCaseIds.length > 0) {
+                const slaRecords = await CaseSlaRecord.findAll({
+                    where: {
+                        caseId: { [Op.in]: agentCaseIds },
+                        slaType: SlaType.RESOLUTION,
+                        status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
+                    },
+                });
+
+                for (const sla of slaRecords) {
+                    if (sla.status === SlaStatus.BREACHED) {
+                        breached++;
+                    } else {
+                        pending++;
+                        const msRemaining = sla.adjustedDueTime.getTime() - now.getTime();
+                        if (msRemaining <= twoHoursInMs && msRemaining > 0) {
+                            atRisk++;
+                        }
+                    }
+                }
+            }
+
+            const compliance = agentCases.length > 0
+                ? Math.round(((agentCases.length - breached) / agentCases.length) * 100)
+                : 100;
+
+            const presence = (agent as User & { presence?: AgentPresence }).presence;
+            const isOnline = presence?.socketId !== null && presence?.status !== AgentPresenceStatus.OFFLINE;
+
+            teamMembers.push({
+                id: agent.id,
+                name: `${agent.firstName} ${agent.lastName}`,
+                role: agent.role,
+                isOnline,
+                openCases: agentCases.length,
+                slaBreached: breached,
+                slaAtRisk: atRisk,
+                slaCompliance: compliance,
+            });
+
+            totalTeamOpenCases += agentCases.length;
+            totalTeamSlaBreached += breached;
+            totalTeamSlaPending += pending;
+        }
+
+        // Sort by open cases descending
+        teamMembers.sort((a, b) => b.openCases - a.openCases);
+
+        // Calculate team-wide SLA compliance
+        const teamSlaCompliance = totalTeamOpenCases > 0
+            ? Math.round(((totalTeamOpenCases - totalTeamSlaBreached) / totalTeamOpenCases) * 100)
+            : 100;
+
+        // Get all team SLA at-risk cases
+        const allActiveCases = await Case.findAll({
+            where: {
+                status: { [Op.in]: ACTIVE_STATUSES },
+                assignedTo: { [Op.ne]: null },
+            },
+            include: [
+                { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
+                { model: User, as: 'assignee', attributes: ['id', 'firstName', 'lastName'] },
+            ],
+        });
+
+        const activeCaseIds = allActiveCases.map(c => c.id);
+        const allSlaRecords = activeCaseIds.length > 0 ? await CaseSlaRecord.findAll({
+            where: {
+                caseId: { [Op.in]: activeCaseIds },
+                slaType: SlaType.RESOLUTION,
+                status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
+            },
+        }) : [];
+
+        const slaMapAll = new Map<string, CaseSlaRecord>();
+        for (const sla of allSlaRecords) {
+            slaMapAll.set(sla.caseId, sla);
+        }
+
+        const teamSlaAtRiskCases: CaseSummary[] = [];
+        for (const caseData of allActiveCases) {
+            const sla = slaMapAll.get(caseData.id);
+            if (!sla) continue;
+
+            const msRemaining = sla.adjustedDueTime.getTime() - now.getTime();
+            if (msRemaining <= twoHoursInMs && msRemaining > 0) {
+                const assignee = (caseData as Case & { assignee?: User }).assignee;
+                teamSlaAtRiskCases.push({
+                    id: caseData.id,
+                    caseNumber: caseData.caseNumber,
+                    customerName: caseData.customerName,
+                    priority: caseData.priority,
+                    status: caseData.status,
+                    categoryName: (caseData as Case & { category?: Category }).category?.name || null,
+                    slaMinutesRemaining: Math.floor(msRemaining / 60000),
+                });
+            }
+        }
+
+        teamSlaAtRiskCases.sort((a, b) => (a.slaMinutesRemaining || 0) - (b.slaMinutesRemaining || 0));
+
+        // Today's stats
+        const escalationsHandledToday = await Case.count({
+            where: {
+                isEscalated: true,
+                assignedTo: groId,
+                assignedAt: { [Op.gte]: todayStart },
+            },
+        });
+
+        const casesResolvedToday = await Case.count({
+            where: {
+                resolvedBy: groId,
+                resolvedAt: { [Op.gte]: todayStart },
+            },
+        });
+
+        const casesClosedToday = await Case.count({
+            where: {
+                closedBy: groId,
+                closedAt: { [Op.gte]: todayStart },
+            },
+        });
+
+        // Escalation trend (last 7 days)
+        const escalationTrend: { date: string; count: number }[] = [];
+        for (let i = 6; i >= 0; i--) {
+            const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+
+            const count = await Case.count({
+                where: {
+                    isEscalated: true,
+                    escalatedAt: {
+                        [Op.gte]: dayStart,
+                        [Op.lt]: dayEnd,
+                    },
+                },
+            });
+
+            escalationTrend.push({
+                date: dayStart.toISOString().split('T')[0],
+                count,
+            });
+        }
+
+        // Map my escalated cases to CaseSummary
+        const myEscalationSummaries: CaseSummary[] = myEscalatedCases.map(c => ({
+            id: c.id,
+            caseNumber: c.caseNumber,
+            customerName: c.customerName,
+            priority: c.priority,
+            status: c.status,
+            categoryName: (c as Case & { category?: Category }).category?.name || null,
+        }));
+
+        return {
+            alerts: {
+                escalationsWaiting: myEscalatedCases.length,
+                slaBreachedTeam: totalTeamSlaBreached,
+                unassignedEscalated,
+            },
+            myEscalations: {
+                total: myEscalatedCases.length,
+                cases: myEscalationSummaries.slice(0, 10),
+            },
+            teamSlaAtRisk: {
+                count: teamSlaAtRiskCases.length,
+                cases: teamSlaAtRiskCases.slice(0, 10),
+            },
+            teamOverview: {
+                totalAgents: allAgents.length,
+                onlineAgents: allAgents.filter(a => {
+                    const p = (a as User & { presence?: AgentPresence }).presence;
+                    return p?.socketId !== null && p?.status !== AgentPresenceStatus.OFFLINE;
+                }).length,
+                totalOpenCases: totalTeamOpenCases,
+                slaCompliance: teamSlaCompliance,
+                members: teamMembers.slice(0, 10),
+            },
+            todayStats: {
+                escalationsHandled: escalationsHandledToday,
+                casesResolved: casesResolvedToday,
+                casesClosed: casesClosedToday,
+            },
+            escalationTrend,
         };
     }
 }
