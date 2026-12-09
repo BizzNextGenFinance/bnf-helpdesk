@@ -11,6 +11,8 @@ import {
     Sentiment,
     SentimentResult,
     UrgencyLevel,
+    ConversationSummaryInput,
+    ConversationSummaryResult,
     AIEngineClassifyIntentResponse,
     AIEngineGenerateResponseResponse,
     AIEngineSuggestCategoryResponse,
@@ -396,6 +398,32 @@ class AIServiceImpl implements AIService {
                     intentClassifier: false,
                 },
             };
+        }
+    }
+
+    async summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult> {
+        try {
+            const response = await this.makeRequest<{
+                summary: string;
+                key_issues: string[];
+                customer_sentiment: string;
+                recommended_actions: string[];
+            }>('summarize', 'POST', {
+                messages: input.messages,
+                customer_name: input.customerName,
+                case_number: input.caseNumber,
+                category: input.category,
+            });
+
+            return {
+                summary: response.summary,
+                keyIssues: response.key_issues || [],
+                customerSentiment: response.customer_sentiment || 'NEUTRAL',
+                recommendedActions: response.recommended_actions || [],
+            };
+        } catch (error) {
+            logger.error({ error }, 'Conversation summarization failed');
+            throw error;
         }
     }
 }

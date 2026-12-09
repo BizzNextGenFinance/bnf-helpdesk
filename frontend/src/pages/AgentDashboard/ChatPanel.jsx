@@ -92,8 +92,14 @@ export const ChatPanel = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Filter out internal notes for Chat tab (they appear in Notes tab only)
+  const chatMessages = useMemo(
+    () => messages.filter((m) => !m.isInternal && !m.isInternalNote),
+    [messages]
+  );
+
   // Group messages by date
-  const groupedMessages = useMemo(() => groupMessagesByDate(messages), [messages]);
+  const groupedMessages = useMemo(() => groupMessagesByDate(chatMessages), [chatMessages]);
 
   const handleSend = useCallback(async ({ content, isInternal, file }) => {
     try {

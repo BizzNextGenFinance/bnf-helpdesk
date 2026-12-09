@@ -68,6 +68,8 @@ const envSchema = z.object({
     NOTIFICATION_SMS_ENABLED: z.string().default('true'),
     NOTIFICATION_EMAIL_ENABLED: z.string().default('true'),
     NOTIFICATION_USE_MOCK: z.string().default('true'),
+    NOTIFICATION_SMS_USE_MOCK: z.string().optional(), // Override for SMS only
+    NOTIFICATION_EMAIL_USE_MOCK: z.string().optional(), // Override for email only
 
     AWS_REGION: z.string().default('ap-south-1'),
     AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -201,6 +203,12 @@ export const env = {
             retryDelayMs: parseInt(parsed.data.NOTIFICATION_RETRY_DELAY_MS, 10),
         },
         useMock: parsed.data.NOTIFICATION_USE_MOCK === 'true',
+        smsUseMock: parsed.data.NOTIFICATION_SMS_USE_MOCK !== undefined
+            ? parsed.data.NOTIFICATION_SMS_USE_MOCK === 'true'
+            : parsed.data.NOTIFICATION_USE_MOCK === 'true',
+        emailUseMock: parsed.data.NOTIFICATION_EMAIL_USE_MOCK !== undefined
+            ? parsed.data.NOTIFICATION_EMAIL_USE_MOCK === 'true'
+            : parsed.data.NOTIFICATION_USE_MOCK === 'true',
     },
 
     aws: {

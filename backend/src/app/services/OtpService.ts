@@ -68,7 +68,7 @@ class OtpService {
         await redis.setex(this.otpKey(mobile), this.OTP_TTL_SECONDS, JSON.stringify(entry));
 
         // Send OTP via SMS
-        if (env.notification.sms.enabled && !env.notification.useMock) {
+        if (env.notification.sms.enabled && !env.notification.smsUseMock) {
             try {
                 const smsProvider = getSmsProvider();
                 const message = `Dear ${name}, your OTP for BNF Helpdesk is ${otp}. Valid for 5 minutes. Do not share with anyone.`;

@@ -212,7 +212,8 @@ class BackendClient:
         category_id: str,
         channel: str = "WEB_CHAT",
         loan_account_number: Optional[str] = None,
-        priority: str = "MEDIUM"
+        priority: str = "MEDIUM",
+        session_id: Optional[str] = None
     ) -> BackendResponse:
         """Create a new case"""
         payload = {
@@ -228,6 +229,9 @@ class BackendClient:
             payload["customerId"] = customer_id
         if loan_account_number:
             payload["loanAccountNumber"] = loan_account_number
+        # Pass sessionId so Backend can link conversation BEFORE auto-assign
+        if session_id:
+            payload["sessionId"] = session_id
 
         logger.info(f"Creating case with payload: {payload}")
         response = await self.post("/api/v1/cases", json=payload)

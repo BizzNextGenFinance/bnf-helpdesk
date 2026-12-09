@@ -392,3 +392,184 @@ async def analyze_sentiment(request: AnalyzeSentimentRequest):
         keywords=[],
         timestamp=datetime.utcnow().isoformat()
     )
+
+
+# ─── Conversation Summarization ──────────────────────────────────────────────
+
+class SummarizeConversationRequest(BaseModel):
+    """Request for conversation summarization"""
+    messages: List[ChatMessage] = Field(..., description="Conversation messages to summarize")
+    customer_name: Optional[str] = Field(None, description="Customer name for context")
+    case_number: Optional[str] = Field(None, description="Case number if available")
+    category: Optional[str] = Field(None, description="Complaint category if available")
+
+
+class SummarizeConversationResponse(BaseModel):
+    """Response with conversation summary"""
+    summary: str = Field(..., description="AI-generated summary of the conversation")
+    key_issues: List[str] = Field(default_factory=list, description="Key issues identified")
+    customer_sentiment: str = Field(default="NEUTRAL", description="Overall customer sentiment")
+    recommended_actions: List[str] = Field(default_factory=list, description="Suggested actions for agent")
+    timestamp: str
+
+
+@router.post("/summarize", response_model=SummarizeConversationResponse)
+async def summarize_conversation(request: SummarizeConversationRequest):
+    """
+    Generate a summary of customer-AI conversation for agent handover.
+
+    This endpoint creates a concise summary that helps human agents
+    quickly understand the customer's issue and conversation context.
+    """
+    logger.info(f"Summarizing conversation with {len(request.messages)} messages")
+
+    if not request.messages:
+        return SummarizeConversationResponse(
+            summary="No conversation history available.",
+            key_issues=[],
+            customer_sentiment="NEUTRAL",
+            recommended_actions=["Review customer details and reach out proactively"],
+            timestamp=datetime.utcnow().isoformat()
+        )
+
+    try:
+        from app.services.llm_client import get_llm_client
+        from app.schemas.llm import Message as LLMMessage
+
+        llm_client = get_llm_client()
+
+        # Format conversation for the prompt
+        conversation_text = "\n".join([
+            f"{'Customer' if msg.role == 'user' else 'AI Assistant'}: {msg.content}"
+            for msg in request.messages
+        ])
+
+        # Build context info
+        context_parts = []
+        if request.customer_name:
+            context_parts.append(f"Customer Name: {request.customer_name}")
+        if request.case_number:
+            context_parts.append(f"Case Number: {request.case_number}")
+        if request.category:
+            context_parts.append(f"Category: {request.category}")
+        context_info = "\n".join(context_parts) if context_parts else "No additional context"
+
+        system_prompt = """You are a customer service summarization assistant for BNF Finance, an NBFC focused on MSME lending in India.
+
+Your task is to create a concise summary of a customer-AI conversation that will help a human support agent quickly understand the situation.
+
+Guidelines:
+- Be concise and factual
+- Focus on the customer's main issue/request
+- Note any authentication status or account details mentioned
+- Highlight any frustration or urgency expressed
+- Identify what actions have been taken and what's pending
+- Write from a neutral, professional perspective
+
+Output format:
+1. First, write a 2-3 sentence summary paragraph
+2. Then list key issues (bullet points)
+3. Assess overall sentiment (POSITIVE, NEUTRAL, NEGATIVE, or ANGRY)
+4. Suggest 1-2 recommended actions for the agent"""
+
+        user_prompt = f"""Please summarize this customer-AI conversation for agent handover:
+
+Context:
+{context_info}
+
+Conversation:
+{conversation_text}
+
+Provide a summary that helps the agent understand the customer's needs quickly."""
+
+        messages = [LLMMessage(role="user", content=user_prompt)]
+
+        response = await llm_client.chat(
+            messages=messages,
+            system_prompt=system_prompt,
+            max_tokens=1024,
+            temperature=0.3
+        )
+
+        # Parse the response to extract structured data
+        response_text = response.content
+
+        # Extract key issues (look for bullet points or numbered items)
+        key_issues = []
+        recommended_actions = []
+        sentiment = "NEUTRAL"
+        summary = response_text
+
+        lines = response_text.split('\n')
+        in_issues = False
+        in_actions = False
+        summary_lines = []
+
+        for line in lines:
+            line_lower = line.lower().strip()
+
+            # Detect sentiment
+            if 'angry' in line_lower or 'sentiment: angry' in line_lower:
+                sentiment = "ANGRY"
+            elif 'negative' in line_lower or 'sentiment: negative' in line_lower:
+                sentiment = "NEGATIVE"
+            elif 'positive' in line_lower or 'sentiment: positive' in line_lower:
+                sentiment = "POSITIVE"
+
+            # Detect section headers
+            if 'key issue' in line_lower or 'main issue' in line_lower:
+                in_issues = True
+                in_actions = False
+                continue
+            elif 'recommend' in line_lower or 'action' in line_lower or 'next step' in line_lower:
+                in_actions = True
+                in_issues = False
+                continue
+            elif 'sentiment' in line_lower:
+                in_issues = False
+                in_actions = False
+                continue
+
+            # Extract bullet points
+            if line.strip().startswith(('-', '•', '*')) or (line.strip() and line.strip()[0].isdigit() and '.' in line[:3]):
+                clean_line = line.strip().lstrip('-•*0123456789. ').strip()
+                if clean_line:
+                    if in_issues:
+                        key_issues.append(clean_line)
+                    elif in_actions:
+                        recommended_actions.append(clean_line)
+            elif not in_issues and not in_actions and line.strip():
+                summary_lines.append(line.strip())
+
+        # Use first few lines as summary if we parsed sections
+        if summary_lines:
+            summary = ' '.join(summary_lines[:3])
+
+        # Fallback defaults
+        if not key_issues:
+            key_issues = ["Customer inquiry requires agent attention"]
+        if not recommended_actions:
+            recommended_actions = ["Review conversation and respond to customer"]
+
+        return SummarizeConversationResponse(
+            summary=summary,
+            key_issues=key_issues[:5],  # Limit to 5 issues
+            customer_sentiment=sentiment,
+            recommended_actions=recommended_actions[:3],  # Limit to 3 actions
+            timestamp=datetime.utcnow().isoformat()
+        )
+
+    except Exception as e:
+        logger.error(f"Summarization failed: {e}", exc_info=True)
+
+        # Fallback: create a simple summary from messages
+        customer_messages = [m.content for m in request.messages if m.role == "user"]
+        fallback_summary = customer_messages[0][:200] + "..." if customer_messages else "Customer initiated conversation"
+
+        return SummarizeConversationResponse(
+            summary=f"Customer Query: {fallback_summary}",
+            key_issues=["AI summarization unavailable - manual review required"],
+            customer_sentiment="NEUTRAL",
+            recommended_actions=["Review full conversation history", "Contact customer for clarification if needed"],
+            timestamp=datetime.utcnow().isoformat()
+        )

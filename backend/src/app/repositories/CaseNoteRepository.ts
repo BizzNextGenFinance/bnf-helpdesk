@@ -13,7 +13,7 @@ export class CaseNoteRepository extends BaseRepository<
     async createNote(
         caseId: string,
         content: string,
-        createdBy: string,
+        createdBy: string | null,
         options?: {
             isInternal?: boolean;
             transaction?: BaseRepositoryOptions['transaction'];

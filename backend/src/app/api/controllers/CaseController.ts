@@ -580,7 +580,8 @@ class CaseController {
                 }
             }
 
-            const includeInternal = viewerRole !== undefined;
+            // Include internal notes if user is authenticated (req.user exists)
+            const includeInternal = !!req.user;
             const messages = await caseService.getMessages(id, { includeInternal });
 
             res.status(200).json({

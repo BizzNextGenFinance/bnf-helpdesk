@@ -12,6 +12,8 @@ import {
     Sentiment,
     SentimentResult,
     UrgencyLevel,
+    ConversationSummaryInput,
+    ConversationSummaryResult,
 } from '../types/ai';
 import logger from '../common/logger';
 
@@ -432,6 +434,29 @@ class MockAIService implements AIService {
                 knowledgeBase: true,
                 intentClassifier: true,
             },
+        };
+    }
+
+    async summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult> {
+        await this.simulateLatency();
+        logger.debug({ messageCount: input.messages.length }, 'MockAIService: summarizing conversation');
+
+        const customerMessages = input.messages.filter((m) => m.role === 'user');
+        const firstMessage = customerMessages[0]?.content || 'No customer message found';
+
+        const sentiment = await this.analyzeSentiment(firstMessage);
+        let customerSentiment = 'NEUTRAL';
+        if (sentiment.sentiment === Sentiment.ANGRY) customerSentiment = 'ANGRY';
+        else if (sentiment.sentiment === Sentiment.NEGATIVE) customerSentiment = 'NEGATIVE';
+        else if (sentiment.sentiment === Sentiment.POSITIVE) customerSentiment = 'POSITIVE';
+
+        const summary = `Customer ${input.customerName || 'initiated conversation'} ${input.caseNumber ? `for case ${input.caseNumber}` : ''}. Initial query: "${firstMessage.substring(0, 150)}${firstMessage.length > 150 ? '...' : ''}"`;
+
+        return {
+            summary,
+            keyIssues: ['Customer inquiry requires agent attention'],
+            customerSentiment,
+            recommendedActions: ['Review conversation history', 'Respond to customer query'],
         };
     }
 

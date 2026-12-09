@@ -415,15 +415,16 @@ class ToolExecutor:
         category_name = cat_response.data.get("name", category_code)
         logger.info(f"[create_complaint] Category found: id={category_id}, name={category_name}")
 
-        # Create case
-        logger.info(f"[create_complaint] Creating case: customer_id={context.customer_id}, category_id={category_id}")
+        # Create case (passing session_id so Backend links conversation BEFORE auto-assign)
+        logger.info(f"[create_complaint] Creating case: customer_id={context.customer_id}, category_id={category_id}, session_id={context.session_id}")
         case_response = await self._backend.create_case(
             customer_id=context.customer_id,
             customer_name=context.customer_name or "Customer",
             customer_mobile=context.customer_mobile or "",
             category_id=category_id,
             channel=context.channel,
-            loan_account_number=loan_id
+            loan_account_number=loan_id,
+            session_id=context.session_id  # Backend links conversation BEFORE auto-assign
         )
 
         if not case_response.success:
@@ -435,13 +436,6 @@ class ToolExecutor:
         case_number = case_data.get("caseNumber")
         case_id = case_data.get("id")
         logger.info(f"[create_complaint] Extracted case_number={case_number}, case_id={case_id}")
-
-        # Link case to conversation
-        if context.session_id and case_id:
-            await self._backend.link_case_to_conversation(
-                context.session_id,
-                case_id
-            )
 
         return {
             "success": True,

@@ -6,13 +6,13 @@ export interface CaseNoteAttributes {
     caseId: string;
     content: string;
     isInternal: boolean;
-    createdBy: string;
+    createdBy: string | null;
     createdAt: Date;
 }
 
 export interface CaseNoteCreationAttributes extends Optional<
     CaseNoteAttributes,
-    'id' | 'isInternal' | 'createdAt'
+    'id' | 'isInternal' | 'createdAt' | 'createdBy'
 > {}
 
 export class CaseNote
@@ -23,7 +23,7 @@ export class CaseNote
     declare caseId: string;
     declare content: string;
     declare isInternal: boolean;
-    declare createdBy: string;
+    declare createdBy: string | null;
     declare createdAt: Date;
 }
 
@@ -55,7 +55,7 @@ CaseNote.init(
         },
         createdBy: {
             type: DataTypes.UUID,
-            allowNull: false,
+            allowNull: true, // Allow null for system-generated notes
             field: 'created_by',
             references: {
                 model: 'users',

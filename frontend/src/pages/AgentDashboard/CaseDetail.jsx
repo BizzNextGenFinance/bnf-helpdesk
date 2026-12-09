@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle, Download, AlertTriangle } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle, Download, AlertTriangle, Lock } from "lucide-react";
 import { useCases } from "../../common/hooks/useCases";
 import CaseService from "../../services/case.service";
 import { IconButton } from "../../common/components/global-styled-components";
@@ -23,9 +24,10 @@ import {
   RetryButton,
   LoadingContainer,
   Spinner,
-  Section,
   TabContentWrapper,
   TabContentContainer,
+  NoteCard,
+  NoteLabel,
   NoteHeader,
   NoteAuthor,
   NoteTimestamp,
@@ -67,14 +69,20 @@ const NotesTab = ({ messages = [] }) => {
   return (
     <TabContentWrapper>
       {internalNotes.map((note, index) => (
-        <Section key={note.id || index}>
+        <NoteCard key={note.id || index}>
+          <NoteLabel>
+            <Lock size={12} />
+            Private Note
+          </NoteLabel>
           <NoteHeader>
-            <Avatar name={note.sender?.name} size="xs" />
-            <NoteAuthor>{note.sender?.name || "Agent"}</NoteAuthor>
+            <Avatar name={note.sender?.name || "System"} size="xs" />
+            <NoteAuthor>{note.sender?.name || "System"}</NoteAuthor>
             <NoteTimestamp>{formatDate(note.createdAt, "relative")}</NoteTimestamp>
           </NoteHeader>
-          <NoteContent>{note.content}</NoteContent>
-        </Section>
+          <NoteContent>
+            <ReactMarkdown>{note.content}</ReactMarkdown>
+          </NoteContent>
+        </NoteCard>
       ))}
     </TabContentWrapper>
   );

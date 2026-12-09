@@ -35,6 +35,7 @@ export const createCaseSchema = z.object({
         priority: z.nativeEnum(CasePriority).optional().default(CasePriority.MEDIUM),
         channel: z.nativeEnum(ChannelType, { required_error: 'Channel is required' }),
         isSensitive: z.boolean().optional().default(false),
+        sessionId: z.string().optional(), // For linking conversation before auto-assign
     }),
 });
 

@@ -148,6 +148,21 @@ export interface AIHealthStatus {
     services: AIServiceStatus;
 }
 
+// Conversation Summarization
+export interface ConversationSummaryInput {
+    messages: Array<{ role: string; content: string }>;
+    customerName?: string;
+    caseNumber?: string;
+    category?: string;
+}
+
+export interface ConversationSummaryResult {
+    summary: string;
+    keyIssues: string[];
+    customerSentiment: string;
+    recommendedActions: string[];
+}
+
 // AI Service Interface
 export interface AIService {
     classifyIntent(
@@ -159,6 +174,7 @@ export interface AIService {
     analyzeSentiment(message: string): Promise<SentimentResult>;
     suggestAgentResponse(caseId: string, context: string): Promise<AgentSuggestionResult>;
     searchKnowledgeBase(query: string, limit?: number): Promise<KnowledgeBaseResult[]>;
+    summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult>;
     checkHealth(): Promise<AIHealthStatus>;
 }
 

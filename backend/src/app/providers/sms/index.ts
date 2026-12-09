@@ -22,7 +22,7 @@ export function getSmsProvider(): ISmsProvider {
         return primaryProvider;
     }
 
-    if (env.notification.useMock) {
+    if (env.notification.smsUseMock) {
         providerLogger.info('Using mock SMS provider');
         primaryProvider = new MockSmsProvider();
         return primaryProvider;
@@ -51,7 +51,7 @@ export function getFallbackSmsProvider(): ISmsProvider | null {
         return fallbackProvider;
     }
 
-    if (env.notification.useMock) {
+    if (env.notification.smsUseMock) {
         return null;
     }
 

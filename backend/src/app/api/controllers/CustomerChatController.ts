@@ -219,7 +219,11 @@ class CustomerChatController {
             }
 
             // Send OTP via OTP service
-            await otpService.requestOtp(mobileToUse, nameToUse);
+            const otpResult = await otpService.requestOtp(mobileToUse, nameToUse);
+
+            if (!otpResult.success) {
+                throw new BusinessError(otpResult.error || 'Failed to send OTP', 'AE-CH008');
+            }
 
             logger.info({ sessionId, customerMobile: mobileToUse }, 'OTP requested for chat session');
 

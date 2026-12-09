@@ -17,7 +17,7 @@ export function getEmailProvider(): IEmailProvider {
         return emailProvider;
     }
 
-    if (env.notification.useMock) {
+    if (env.notification.emailUseMock) {
         providerLogger.info('Using mock email provider');
         emailProvider = new MockEmailProvider();
         return emailProvider;

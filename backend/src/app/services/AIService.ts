@@ -101,6 +101,16 @@ class AIServiceFacade implements AIService {
         );
     }
 
+    async summarizeConversation(
+        input: import('../types/ai').ConversationSummaryInput
+    ): Promise<import('../types/ai').ConversationSummaryResult> {
+        return this.withFallback(
+            () => this.primaryService.summarizeConversation(input),
+            () => this.fallbackService.summarizeConversation(input),
+            'summarizeConversation'
+        );
+    }
+
     async checkHealth(): Promise<AIHealthStatus> {
         return this.primaryService.checkHealth();
     }
@@ -122,3 +132,5 @@ export {
     Sentiment,
     UrgencyLevel,
 };
+
+export type { ConversationSummaryInput, ConversationSummaryResult } from '../types/ai';

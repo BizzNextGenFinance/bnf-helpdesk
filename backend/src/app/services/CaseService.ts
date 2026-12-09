@@ -64,6 +64,7 @@ import {
     CaseNoteEvent,
 } from '../websocket/types';
 import { emitNotificationEvent } from '../events/notificationEvents';
+import { aiService } from './AIService';
 
 export interface CreateCaseDto {
     customerId?: string;
@@ -75,6 +76,7 @@ export interface CreateCaseDto {
     priority?: CasePriority;
     channel: ChannelType;
     isSensitive?: boolean;
+    sessionId?: string; // For linking conversation BEFORE auto-assign
 }
 
 export interface UpdateCaseDto {
@@ -205,24 +207,103 @@ export interface CaseHistoryEntry {
 
 class CaseService {
     /**
-     * Get the first customer message for a case (used as customer query in notifications)
+     * Generate AI-powered summary of customer conversation for agent handover.
+     * Returns a formatted summary that helps agents quickly understand the customer's issue.
      */
-    private async getCustomerQueryForCase(caseId: string): Promise<string | undefined> {
+    private async getCustomerQueryForCase(
+        caseId: string,
+        caseNumber?: string,
+        customerName?: string,
+        categoryName?: string
+    ): Promise<string | undefined> {
         try {
             const conversation = await conversationRepository.findByCaseId(caseId);
             if (!conversation) return undefined;
 
             const messages = await messageRepository.findByConversation(conversation.id, {
-                limit: 10,
+                limit: 50,
                 includeInternalNotes: false,
             });
 
-            // Find the first customer message
-            const customerMessage = messages.find((m) => m.senderType === SenderType.CUSTOMER);
-            return customerMessage?.content;
+            if (messages.length === 0) return undefined;
+
+            // Prepare messages for summarization (reverse to chronological order)
+            const chronologicalMessages = [...messages].reverse();
+            const formattedMessages = chronologicalMessages.map((m) => ({
+                role: m.senderType === SenderType.CUSTOMER ? 'user' : 'assistant',
+                content: m.content,
+            }));
+
+            try {
+                const summaryResult = await aiService.summarizeConversation({
+                    messages: formattedMessages,
+                    customerName,
+                    caseNumber,
+                    category: categoryName,
+                });
+
+                // Format the summary with key issues and sentiment
+                let formattedSummary = summaryResult.summary;
+
+                if (summaryResult.keyIssues.length > 0) {
+                    formattedSummary += '\n\nKey Issues:\n• ' + summaryResult.keyIssues.join('\n• ');
+                }
+
+                if (summaryResult.customerSentiment && summaryResult.customerSentiment !== 'NEUTRAL') {
+                    formattedSummary += `\n\nCustomer Sentiment: ${summaryResult.customerSentiment}`;
+                }
+
+                if (summaryResult.recommendedActions.length > 0) {
+                    formattedSummary += '\n\nRecommended Actions:\n• ' + summaryResult.recommendedActions.join('\n• ');
+                }
+
+                return formattedSummary;
+            } catch (aiError) {
+                logger.warn({ aiError, caseId }, 'AI summarization failed, falling back to first message');
+                // Fallback to first customer message
+                const customerMessage = chronologicalMessages.find((m) => m.senderType === SenderType.CUSTOMER);
+                return customerMessage?.content;
+            }
         } catch (error) {
             logger.warn({ error, caseId }, 'Failed to get customer query for notification');
             return undefined;
+        }
+    }
+
+    /**
+     * Add an internal note to a case with the conversation summary.
+     * This is called when a case is assigned to an agent.
+     */
+    private async addAssignmentSummaryNote(
+        caseId: string,
+        conversationSummary: string,
+        createdBy?: string
+    ): Promise<void> {
+        try {
+            const noteContent = `**Case Assignment Summary**\n\n${conversationSummary}`;
+
+            logger.info({ caseId, createdBy, contentLength: noteContent.length }, 'Creating assignment summary note');
+
+            // Find the conversation for this case to add the note as an internal message
+            const conversation = await conversationRepository.findByCaseId(caseId);
+            if (!conversation) {
+                logger.warn({ caseId }, 'No conversation found for case, cannot add internal note');
+                return;
+            }
+
+            // Create as internal message so it shows in the Notes tab
+            await messageRepository.create({
+                conversationId: conversation.id,
+                senderType: SenderType.SYSTEM,
+                senderId: createdBy || null,
+                messageType: MessageType.TEXT,
+                content: noteContent,
+                isInternalNote: true,
+            });
+
+            logger.info({ caseId, conversationId: conversation.id }, 'Added assignment summary note to case');
+        } catch (error) {
+            logger.error({ error, caseId, stack: (error as Error).stack }, 'Failed to add assignment summary note');
         }
     }
 
@@ -292,6 +373,19 @@ class CaseService {
             await transaction.commit();
 
             logger.info({ caseId: newCase.id, caseNumber, createdBy }, 'Case created successfully');
+
+            // Link conversation to case BEFORE auto-assign so email notification has access to messages
+            if (dto.sessionId) {
+                try {
+                    const conversation = await conversationRepository.findBySessionId(dto.sessionId);
+                    if (conversation) {
+                        await conversationRepository.linkToCase(conversation.id, newCase.id);
+                        logger.info({ sessionId: dto.sessionId, caseId: newCase.id }, 'Conversation linked to case before auto-assign');
+                    }
+                } catch (linkError) {
+                    logger.warn({ error: linkError, sessionId: dto.sessionId }, 'Failed to link conversation during case creation');
+                }
+            }
 
             const response = await this.getCaseById(newCase.id);
             this.emitCaseCreated(response);
@@ -572,8 +666,20 @@ class CaseService {
                 socketService.notifyCaseAssigned(assignmentEvent);
             }
 
+            // Generate conversation summary for agent
+            const customerQuery = await this.getCustomerQueryForCase(
+                caseId,
+                response.caseNumber,
+                response.customerName,
+                response.category?.name
+            );
+
+            // Add internal note with summary for the agent
+            if (customerQuery) {
+                await this.addAssignmentSummaryNote(caseId, customerQuery, assignedBy);
+            }
+
             // Send email notification to assigned agent
-            const customerQuery = await this.getCustomerQueryForCase(caseId);
             emitNotificationEvent('case:assigned', {
                 caseId,
                 caseNumber: response.caseNumber,
@@ -725,7 +831,21 @@ class CaseService {
 
             // Send email notification to assigned agent
             if (agent) {
-                const customerQuery = await this.getCustomerQueryForCase(caseId);
+                const customerQuery = await this.getCustomerQueryForCase(
+                    caseId,
+                    response.caseNumber,
+                    response.customerName,
+                    response.category?.name
+                );
+
+                // Add internal note with summary for the agent
+                logger.info({ caseId, hasCustomerQuery: !!customerQuery, queryLength: customerQuery?.length }, 'About to add assignment note');
+                if (customerQuery) {
+                    await this.addAssignmentSummaryNote(caseId, customerQuery);
+                } else {
+                    logger.warn({ caseId }, 'No customerQuery available for note');
+                }
+
                 emitNotificationEvent('case:assigned', {
                     caseId,
                     caseNumber: response.caseNumber,
@@ -812,8 +932,20 @@ class CaseService {
 
             const response = await this.getCaseById(caseId);
 
+            // Generate conversation summary for agent
+            const customerQuery = await this.getCustomerQueryForCase(
+                caseId,
+                response.caseNumber,
+                response.customerName,
+                response.category?.name
+            );
+
+            // Add internal note with summary for the new agent
+            if (customerQuery) {
+                await this.addAssignmentSummaryNote(caseId, customerQuery, reassignedBy);
+            }
+
             // Send email notification to new assigned agent
-            const customerQuery = await this.getCustomerQueryForCase(caseId);
             emitNotificationEvent('case:assigned', {
                 caseId,
                 caseNumber: response.caseNumber,
