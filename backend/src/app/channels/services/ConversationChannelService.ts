@@ -8,12 +8,15 @@ import { channelRouter } from '../router';
 import {
     conversationRepository,
     messageRepository,
+    caseRepository,
+    userRepository,
 } from '../../repositories';
 import { aiService } from '../../services/AIService';
 import { socketService } from '../../services/SocketService';
 import { webChatAdapter } from '../adapters';
 import logger from '../../common/logger';
 import { BusinessError } from '../../common/error';
+import { emitNotificationEvent } from '../../events/notificationEvents';
 
 /**
  * Result of processing an inbound message
@@ -105,7 +108,7 @@ class ConversationChannelService {
             caseId: conversation.caseId || undefined,
         };
 
-        // If NOT AI handling (human handoff), emit to agent via socket
+        // If NOT AI handling (human handoff), emit to agent via socket and email
         if (!conversation.isAiHandling && conversation.caseId) {
             socketService.notifyNewMessage(conversation.caseId, {
                 id: storedMessage.id,
@@ -123,6 +126,37 @@ class ConversationChannelService {
                 { caseId: conversation.caseId, messageId: storedMessage.id },
                 'Customer message emitted to agent via socket'
             );
+
+            // Send email notification to agent if they're using email (has emailThreadId)
+            try {
+                const caseData = await caseRepository.findById(conversation.caseId);
+                if (caseData?.emailThreadId && caseData.assignedTo && caseData.humanHandover) {
+                    const agent = await userRepository.findById(caseData.assignedTo);
+                    if (agent?.email) {
+                        emitNotificationEvent('case:customer_message', {
+                            caseId: caseData.id,
+                            caseNumber: caseData.caseNumber,
+                            customerId: conversation.customerId || undefined,
+                            customerName: conversation.customerName || message.customerName || 'Customer',
+                            customerMessage: message.content,
+                            agentId: caseData.assignedTo,
+                            agentEmail: agent.email,
+                            emailThreadId: caseData.emailThreadId,
+                            categoryName: undefined,
+                        });
+
+                        logger.info(
+                            { caseId: caseData.id, agentEmail: agent.email },
+                            'Customer message notification sent to agent via email'
+                        );
+                    }
+                }
+            } catch (emailError) {
+                logger.error(
+                    { error: emailError, caseId: conversation.caseId },
+                    'Failed to send customer message email notification'
+                );
+            }
         }
 
         // If AI is handling, generate AI response

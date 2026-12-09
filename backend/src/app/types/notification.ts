@@ -24,6 +24,9 @@ export interface EmailPayload {
     htmlBody?: string;
     replyTo?: string;
     attachments?: EmailAttachment[];
+    inReplyTo?: string;
+    references?: string;
+    messageId?: string;
 }
 
 export interface EmailAttachment {
@@ -63,6 +66,9 @@ export interface SendEmailDto {
     priority?: NotificationPriority;
     attachments?: EmailAttachment[];
     replyTo?: string;
+    inReplyTo?: string;
+    references?: string;
+    messageId?: string;
 }
 
 export interface SendInAppDto {
@@ -89,6 +95,9 @@ export interface SendNotificationDto {
     priority?: NotificationPriority;
     metadata?: Record<string, unknown>;
     replyTo?: string;
+    inReplyTo?: string;
+    references?: string;
+    messageId?: string;
 }
 
 export interface BulkNotificationDto {
@@ -163,6 +172,7 @@ export type NotificationEventType =
     | 'case:escalated'
     | 'case:assigned'
     | 'case:status_changed'
+    | 'case:customer_message'
     | 'sla:warning'
     | 'sla:breach';
 
@@ -175,6 +185,7 @@ export interface NotificationEventPayload {
     customerMobile?: string;
     customerEmail?: string;
     customerQuery?: string;
+    customerMessage?: string;
     agentId?: string;
     agentName?: string;
     agentEmail?: string;
@@ -188,6 +199,7 @@ export interface NotificationEventPayload {
     slaDeadline?: Date;
     resolutionSummary?: string;
     escalationReason?: string;
+    emailThreadId?: string;
     metadata?: Record<string, unknown>;
 }
 

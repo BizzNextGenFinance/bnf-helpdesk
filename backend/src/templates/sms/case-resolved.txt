@@ -1,0 +1,1 @@
+Dear {{customerName}}, your complaint {{caseNumber}} has been resolved. Resolution: {{resolutionSummary}}. If not satisfied, please contact us within 7 days.

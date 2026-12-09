@@ -37,6 +37,8 @@ export interface CaseAttributes {
     csatScore: number | null;
     csatFeedback: string | null;
     csatSubmittedAt: Date | null;
+    emailThreadId: string | null;
+    lastAgentEmailReplyAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
     deletedAt: Date | null;
@@ -71,6 +73,8 @@ export interface CaseCreationAttributes extends Optional<
     | 'csatScore'
     | 'csatFeedback'
     | 'csatSubmittedAt'
+    | 'emailThreadId'
+    | 'lastAgentEmailReplyAt'
     | 'createdAt'
     | 'updatedAt'
     | 'deletedAt'
@@ -111,6 +115,8 @@ export class Case extends Model<CaseAttributes, CaseCreationAttributes> implemen
     declare csatScore: number | null;
     declare csatFeedback: string | null;
     declare csatSubmittedAt: Date | null;
+    declare emailThreadId: string | null;
+    declare lastAgentEmailReplyAt: Date | null;
     declare createdAt: Date;
     declare updatedAt: Date;
     declare deletedAt: Date | null;
@@ -320,6 +326,16 @@ Case.init(
             type: DataTypes.DATE,
             allowNull: true,
             field: 'csat_submitted_at',
+        },
+        emailThreadId: {
+            type: DataTypes.STRING(255),
+            allowNull: true,
+            field: 'email_thread_id',
+        },
+        lastAgentEmailReplyAt: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            field: 'last_agent_email_reply_at',
         },
         createdAt: {
             type: DataTypes.DATE,

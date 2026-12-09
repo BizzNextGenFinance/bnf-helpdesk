@@ -1,0 +1,1 @@
+Dear {{customerName}}, your complaint {{caseNumber}} has been registered with BNF Helpdesk. We will address it within the specified timeline. For any queries, contact our support team.

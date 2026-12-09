@@ -1,7 +1,9 @@
 import { EventEmitter } from 'events';
+import { v4 as uuidv4 } from 'uuid';
 import logger from '../common/logger';
 import { env } from '../common/config';
 import { notificationService } from '../services/NotificationService';
+import { caseRepository } from '../repositories';
 import {
     NotificationEventPayload,
     NotificationChannel,
@@ -166,9 +168,12 @@ notificationEventEmitter.on('case:assigned', async (payload: NotificationEventPa
         );
 
         // Send email to assigned agent
-        if (payload.agentEmail) {
+        if (payload.agentEmail && payload.caseId) {
             // Use alias email for Reply-To (agent replies go to this inbox)
             const replyTo = env.notification.email.ses.replyEmail;
+
+            // Generate a unique Message-ID for email threading
+            const emailThreadId = `<${uuidv4()}@bnf-helpdesk.local>`;
 
             await notificationService.send({
                 channel: NotificationChannel.EMAIL,
@@ -186,7 +191,24 @@ notificationEventEmitter.on('case:assigned', async (payload: NotificationEventPa
                 },
                 caseId: payload.caseId,
                 replyTo,
+                messageId: emailThreadId,
             });
+
+            // Store the email thread ID for future replies in the same thread
+            try {
+                await caseRepository.update(payload.caseId, {
+                    emailThreadId,
+                });
+                eventLogger.info(
+                    { caseId: payload.caseId, emailThreadId },
+                    'Stored email thread ID for case'
+                );
+            } catch (threadError) {
+                eventLogger.error(
+                    { error: threadError, caseId: payload.caseId },
+                    'Failed to store email thread ID'
+                );
+            }
         }
 
         // Send in-app notification
@@ -311,6 +333,60 @@ notificationEventEmitter.on('sla:breach', async (payload: NotificationEventPaylo
         eventLogger.error(
             { error, caseNumber: payload.caseNumber },
             'Failed to send sla:breach notification'
+        );
+    }
+});
+
+notificationEventEmitter.on('case:customer_message', async (payload: NotificationEventPayload) => {
+    try {
+        eventLogger.info(
+            { caseNumber: payload.caseNumber, agentId: payload.agentId },
+            'Processing case:customer_message notification'
+        );
+
+        // Send email to agent with customer's message (maintaining email thread)
+        if (payload.agentEmail && payload.caseId && payload.emailThreadId) {
+            const replyTo = env.notification.email.ses.replyEmail;
+
+            await notificationService.send({
+                channel: NotificationChannel.EMAIL,
+                recipientId: payload.agentId!,
+                recipientType: 'STAFF',
+                recipientEmail: payload.agentEmail,
+                templateCode: 'CUSTOMER_MESSAGE_TO_AGENT',
+                variables: {
+                    caseNumber: payload.caseNumber || '',
+                    customerName: payload.customerName || 'Customer',
+                    customerMessage: payload.customerMessage || '',
+                    categoryName: payload.categoryName || 'General',
+                },
+                caseId: payload.caseId,
+                replyTo,
+                inReplyTo: payload.emailThreadId,
+                references: payload.emailThreadId,
+            });
+
+            eventLogger.info(
+                { caseNumber: payload.caseNumber, agentEmail: payload.agentEmail },
+                'Customer message notification sent to agent via email'
+            );
+        }
+
+        // Also send in-app notification
+        if (payload.agentId) {
+            await notificationService.sendInApp({
+                userId: payload.agentId,
+                type: 'CUSTOMER_MESSAGE',
+                title: 'New Customer Message',
+                message: `${payload.customerName || 'Customer'} sent a message on case ${payload.caseNumber}`,
+                caseId: payload.caseId,
+                priority: NotificationPriority.MEDIUM,
+            });
+        }
+    } catch (error) {
+        eventLogger.error(
+            { error, caseNumber: payload.caseNumber },
+            'Failed to send case:customer_message notification'
         );
     }
 });

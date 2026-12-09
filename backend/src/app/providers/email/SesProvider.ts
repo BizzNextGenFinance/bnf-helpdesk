@@ -35,7 +35,8 @@ export class SesProvider implements IEmailProvider {
         try {
             const fromAddress = `${this.fromName} <${this.fromEmail}>`;
 
-            if (payload.attachments && payload.attachments.length > 0) {
+            // Use raw email for attachments, email threading, or custom Message-ID
+            if (payload.attachments?.length || payload.inReplyTo || payload.references || payload.messageId) {
                 return this.sendRawEmail(payload, fromAddress);
             }
 
@@ -157,6 +158,18 @@ export class SesProvider implements IEmailProvider {
         message += `From: ${fromAddress}\n`;
         message += `To: ${payload.to}\n`;
         message += `Subject: ${payload.subject}\n`;
+        if (payload.messageId) {
+            message += `Message-ID: ${payload.messageId}\n`;
+        }
+        if (payload.replyTo) {
+            message += `Reply-To: ${payload.replyTo}\n`;
+        }
+        if (payload.inReplyTo) {
+            message += `In-Reply-To: ${payload.inReplyTo}\n`;
+        }
+        if (payload.references) {
+            message += `References: ${payload.references}\n`;
+        }
         message += `MIME-Version: 1.0\n`;
         message += `Content-Type: multipart/mixed; boundary="${boundary}"\n\n`;
 

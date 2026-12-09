@@ -17,6 +17,7 @@ import { documentStatusHandler } from './services/DocumentStatusHandler';
 import { initializeChannels } from './channels';
 import { startNotificationWorker, stopNotificationWorker } from './queues';
 import { emailIngestionService } from './services/EmailIngestionService';
+import { startEmailHandoverWorker, stopEmailHandoverWorker } from './queues/emailHandoverWorker';
 import './events/notificationEvents'; // Initialize notification event listeners
 
 const createApp = (): Express => {
@@ -97,6 +98,10 @@ const startServer = async (): Promise<void> => {
             logger.info('Email ingestion not configured - polling disabled');
         }
 
+        // Start email handover inactivity worker (8-hour timer for LLM reactivation)
+        startEmailHandoverWorker();
+        logger.info('Email handover inactivity worker started');
+
         httpServer.listen(env.port, () => {
             logger.info(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
             logger.info(`Health check: http://localhost:${env.port}/health`);
@@ -119,6 +124,9 @@ const startServer = async (): Promise<void> => {
 
                     emailIngestionService.stopPolling();
                     logger.info('Email ingestion polling stopped');
+
+                    stopEmailHandoverWorker();
+                    logger.info('Email handover worker stopped');
 
                     await redisSubscriberService.close();
                     logger.info('Redis subscriber closed');

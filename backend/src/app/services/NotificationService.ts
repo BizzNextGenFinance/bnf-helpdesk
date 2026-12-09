@@ -62,6 +62,9 @@ class NotificationService {
                     caseId: dto.caseId,
                     priority: dto.priority,
                     replyTo: dto.replyTo,
+                    inReplyTo: dto.inReplyTo,
+                    references: dto.references,
+                    messageId: dto.messageId,
                 });
 
             case NotificationChannel.IN_APP:
@@ -176,6 +179,9 @@ class NotificationService {
             htmlBody: rendered.body,
             attachments: dto.attachments,
             replyTo: dto.replyTo,
+            inReplyTo: dto.inReplyTo,
+            references: dto.references,
+            messageId: dto.messageId,
         };
 
         await addEmailJob(

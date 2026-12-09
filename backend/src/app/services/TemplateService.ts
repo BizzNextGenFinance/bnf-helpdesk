@@ -1,38 +1,44 @@
+import fs from 'fs';
+import path from 'path';
 import logger from '../common/logger';
 import { NotFound, BusinessError } from '../common/error';
-import { notificationTemplateRepository } from '../repositories';
-import { NotificationTemplate, NotificationChannel } from '../models';
 import { RenderedTemplate } from '../types/notification';
+import { emailTemplates, smsTemplates, TemplateConfig } from '../../templates/config';
 
 const serviceLogger = logger.child({ context: 'template-service' });
 
+const TEMPLATES_DIR = path.join(__dirname, '../../templates');
+
 class TemplateService {
-    async getTemplate(code: string): Promise<NotificationTemplate> {
-        const template = await notificationTemplateRepository.findByCode(code);
+    private templateCache: Map<string, string> = new Map();
 
-        if (!template) {
-            throw new NotFound(`Template not found: ${code}`, 'AE-NOTIF002');
+    private getTemplateConfig(code: string): { config: TemplateConfig; type: 'email' | 'sms' } {
+        if (emailTemplates[code]) {
+            return { config: emailTemplates[code], type: 'email' };
+        }
+        if (smsTemplates[code]) {
+            return { config: smsTemplates[code], type: 'sms' };
+        }
+        throw new NotFound(`Template not found: ${code}`, 'AE-NOTIF002');
+    }
+
+    private loadTemplateFile(type: 'email' | 'sms', fileName: string): string {
+        const cacheKey = `${type}/${fileName}`;
+
+        if (this.templateCache.has(cacheKey)) {
+            return this.templateCache.get(cacheKey)!;
         }
 
-        return template;
-    }
+        const filePath = path.join(TEMPLATES_DIR, type, fileName);
 
-    async getActiveTemplate(code: string): Promise<NotificationTemplate> {
-        const template = await this.getTemplate(code);
-
-        if (!template.isActive) {
-            throw new BusinessError(`Template is inactive: ${code}`, 'AE-NOTIF003');
+        if (!fs.existsSync(filePath)) {
+            throw new NotFound(`Template file not found: ${filePath}`, 'AE-NOTIF002');
         }
 
-        return template;
-    }
+        const content = fs.readFileSync(filePath, 'utf-8');
+        this.templateCache.set(cacheKey, content);
 
-    async getTemplatesByChannel(channel: NotificationChannel): Promise<NotificationTemplate[]> {
-        return notificationTemplateRepository.findByChannel(channel);
-    }
-
-    async getAllActiveTemplates(): Promise<NotificationTemplate[]> {
-        return notificationTemplateRepository.findActive();
+        return content;
     }
 
     render(templateString: string, variables: Record<string, string>): string {
@@ -50,12 +56,13 @@ class TemplateService {
         code: string,
         variables: Record<string, string>
     ): Promise<RenderedTemplate> {
-        const template = await this.getActiveTemplate(code);
+        const { config, type } = this.getTemplateConfig(code);
 
-        this.validateVariables(template, variables);
+        this.validateVariables(config.variables, variables, code);
 
-        const body = this.render(template.bodyTemplate, variables);
-        const subject = template.subject ? this.render(template.subject, variables) : null;
+        const bodyTemplate = this.loadTemplateFile(type, config.file);
+        const body = this.render(bodyTemplate, variables);
+        const subject = config.subject ? this.render(config.subject, variables) : null;
 
         serviceLogger.debug(
             { templateCode: code, variablesCount: Object.keys(variables).length },
@@ -65,8 +72,11 @@ class TemplateService {
         return { subject, body };
     }
 
-    validateVariables(template: NotificationTemplate, variables: Record<string, string>): void {
-        const requiredVariables = template.variables || [];
+    validateVariables(
+        requiredVariables: string[],
+        variables: Record<string, string>,
+        templateCode: string
+    ): void {
         const providedKeys = Object.keys(variables);
 
         const missingVariables = requiredVariables.filter(
@@ -74,9 +84,9 @@ class TemplateService {
         );
 
         if (missingVariables.length > 0) {
-            throw new BusinessError(
-                `Missing required template variables: ${missingVariables.join(', ')}`,
-                'AE-NOTIF004'
+            serviceLogger.warn(
+                { templateCode, missingVariables },
+                'Missing template variables'
             );
         }
     }
@@ -96,23 +106,15 @@ class TemplateService {
         return variables;
     }
 
-    async previewTemplate(
-        code: string,
-        sampleVariables?: Record<string, string>
-    ): Promise<{ template: NotificationTemplate; preview: RenderedTemplate }> {
-        const template = await this.getTemplate(code);
+    clearCache(): void {
+        this.templateCache.clear();
+        serviceLogger.info('Template cache cleared');
+    }
 
-        const variables: Record<string, string> = {};
-        for (const v of template.variables || []) {
-            variables[v] = sampleVariables?.[v] || `[${v}]`;
-        }
-
-        const body = this.render(template.bodyTemplate, variables);
-        const subject = template.subject ? this.render(template.subject, variables) : null;
-
+    getAvailableTemplates(): { email: string[]; sms: string[] } {
         return {
-            template,
-            preview: { subject, body },
+            email: Object.keys(emailTemplates),
+            sms: Object.keys(smsTemplates),
         };
     }
 }

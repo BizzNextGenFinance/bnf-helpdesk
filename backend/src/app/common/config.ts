@@ -57,7 +57,7 @@ const envSchema = z.object({
     GRAPH_CLIENT_SECRET: z.string().optional(),
     GRAPH_TENANT_ID: z.string().optional(),
     GRAPH_USER_EMAIL: z.string().optional(),
-    GRAPH_POLL_INTERVAL_MS: z.string().default('120000'),
+    GRAPH_POLL_INTERVAL_MS: z.string().default('30000'),
 
     // Notification Queue Settings
     NOTIFICATION_QUEUE_CONCURRENCY: z.string().default('5'),

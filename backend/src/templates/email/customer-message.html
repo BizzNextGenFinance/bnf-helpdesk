@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+    <table cellpadding="0" cellspacing="0" width="100%" style="background-color: #f5f5f5; padding: 20px 0;">
+        <tr>
+            <td align="center">
+                <table cellpadding="0" cellspacing="0" width="600" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #065f46 0%, #10b981 100%); padding: 24px 40px; border-radius: 8px 8px 0 0;">
+                            <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 600;">
+                                New Message from Customer
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding: 32px 40px;">
+                            <!-- Case Info -->
+                            <table cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 20px;">
+                                <tr>
+                                    <td>
+                                        <span style="color: #6b7280; font-size: 13px;">Case:</span>
+                                        <span style="color: #1f2937; font-size: 14px; font-weight: 600; margin-left: 8px;">{{caseNumber}}</span>
+                                        <span style="color: #6b7280; font-size: 13px; margin-left: 16px;">Customer:</span>
+                                        <span style="color: #1f2937; font-size: 14px; margin-left: 8px;">{{customerName}}</span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Customer Message -->
+                            <table cellpadding="0" cellspacing="0" width="100%" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981;">
+                                <tr>
+                                    <td style="padding: 20px 24px;">
+                                        <p style="margin: 0; color: #1f2937; font-size: 15px; line-height: 1.6; white-space: pre-wrap;">{{customerMessage}}</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Reply Instructions -->
+                            <p style="margin: 24px 0 0; color: #6b7280; font-size: 14px; text-align: center;">
+                                Reply to this email to respond to the customer.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color: #f8fafc; padding: 16px 40px; border-radius: 0 0 8px 8px; border-top: 1px solid #e2e8f0;">
+                            <p style="margin: 0; color: #9ca3af; font-size: 12px; text-align: center;">
+                                BNF Helpdesk
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

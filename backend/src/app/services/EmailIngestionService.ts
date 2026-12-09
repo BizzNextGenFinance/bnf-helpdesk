@@ -15,6 +15,7 @@ import { UploaderType, AttachmentSourceChannel } from '../models/enums';
 import { channelRouter } from '../channels';
 import { caseService, EscalateCaseDto } from './CaseService';
 import { attachmentIngestionService, AttachmentIngestionResult } from './AttachmentIngestionService';
+import { caseRepository } from '../repositories';
 
 const serviceLogger = logger.child({ context: 'email-ingestion-service' });
 
@@ -429,6 +430,34 @@ class EmailIngestionService {
                 serviceLogger.error(
                     { error, attachmentId: attachment.id, messageId: message.id },
                     'Failed to link attachment to message'
+                );
+            }
+        }
+
+        // Trigger takeover and update email reply timestamp (for 8-hour inactivity timer)
+        if (caseData.assignedTo) {
+            try {
+                // Only takeover if not already in handover mode
+                if (!caseData.humanHandover) {
+                    await caseService.takeoverCase(caseData.id, caseData.assignedTo);
+                    serviceLogger.info(
+                        { caseId: caseData.id, agentId: caseData.assignedTo },
+                        'Takeover triggered via email reply'
+                    );
+                }
+
+                // Always update lastAgentEmailReplyAt to reset the 8-hour timer
+                await caseRepository.update(caseData.id, {
+                    lastAgentEmailReplyAt: new Date(),
+                });
+                serviceLogger.info(
+                    { caseId: caseData.id },
+                    'Updated lastAgentEmailReplyAt for inactivity timer'
+                );
+            } catch (takeoverError) {
+                serviceLogger.error(
+                    { error: takeoverError, caseId: caseData.id },
+                    'Failed to trigger takeover via email'
                 );
             }
         }
