@@ -644,6 +644,24 @@ class CaseController {
             next(error);
         }
     }
+
+    async getAgentDashboard(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const agentId = req.user!.id;
+
+            const stats = await caseService.getAgentDashboardStats(agentId);
+
+            res.status(200).json({
+                success: true,
+                data: stats,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const caseController = new CaseController();

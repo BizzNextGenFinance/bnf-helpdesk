@@ -21,6 +21,10 @@ import {
     Attachment,
     UploaderType,
     AttachmentSourceChannel,
+    CaseSlaRecord,
+    SlaStatus,
+    SlaState,
+    SlaType,
 } from '../models';
 import {
     caseRepository,
@@ -36,6 +40,7 @@ import {
     attachmentRepository,
     conversationRepository,
     messageRepository,
+    caseSlaRepository,
     PaginatedResult,
     PaginationParams,
     CaseFilterDto as RepoFilterDto,
@@ -53,6 +58,7 @@ import {
     UploadedFile,
     validateUploadedFile,
 } from '../common/utils/fileUtils';
+import { Op } from 'sequelize';
 import { sequelize } from '../connections/database';
 import logger from '../common/logger';
 import { socketService } from './SocketService';
@@ -203,6 +209,50 @@ export interface CaseHistoryEntry {
     isSystem: boolean;
     metadata: Record<string, unknown> | null;
     timestamp: Date;
+}
+
+export interface CaseSummary {
+    id: string;
+    caseNumber: string;
+    customerName: string;
+    priority: CasePriority;
+    status: CaseStatus;
+    categoryName: string | null;
+    waitingMinutes?: number;
+    slaMinutesRemaining?: number;
+}
+
+export interface AgentDashboardStats {
+    alerts: {
+        customersWaiting: {
+            count: number;
+            oldestWaitMinutes: number | null;
+            cases: CaseSummary[];
+        };
+        slaBreached: {
+            count: number;
+            cases: CaseSummary[];
+        };
+        slaAtRisk: {
+            count: number;
+            nearestBreachMinutes: number | null;
+            cases: CaseSummary[];
+        };
+    };
+    workload: {
+        total: number;
+        byStatus: Record<string, number>;
+        byPriority: Record<string, number>;
+    };
+    todayStats: {
+        received: number;
+        resolved: number;
+        avgResponseMinutes: number | null;
+    };
+    unassignedInMyQueues: {
+        count: number;
+        cases: CaseSummary[];
+    };
 }
 
 class CaseService {
@@ -2022,6 +2072,190 @@ class CaseService {
             }
             throw error;
         }
+    }
+
+    /**
+     * Get dashboard statistics for an agent.
+     * Returns alerts, workload breakdown, and today's performance.
+     */
+    async getAgentDashboardStats(agentId: string): Promise<AgentDashboardStats> {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+        // Get all active cases assigned to this agent
+        const assignedCases = await Case.findAll({
+            where: {
+                assignedTo: agentId,
+                status: { [Op.in]: ACTIVE_STATUSES },
+            },
+            include: [
+                { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
+            ],
+        });
+
+        // Get SLA records for assigned cases
+        const caseIds = assignedCases.map(c => c.id);
+        const slaRecords = caseIds.length > 0 ? await CaseSlaRecord.findAll({
+            where: {
+                caseId: { [Op.in]: caseIds },
+                slaType: SlaType.RESOLUTION,
+                status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
+            },
+        }) : [];
+
+        // Map SLA records by caseId for quick lookup
+        const slaMap = new Map<string, CaseSlaRecord>();
+        for (const sla of slaRecords) {
+            slaMap.set(sla.caseId, sla);
+        }
+
+        // Find cases where customer is waiting for response
+        const customersWaiting: CaseSummary[] = [];
+        for (const caseData of assignedCases) {
+            const conversation = await conversationRepository.findByCaseId(caseData.id);
+            if (!conversation) continue;
+
+            const messages = await messageRepository.findByConversation(conversation.id, {
+                limit: 1,
+                includeInternalNotes: false,
+            });
+
+            if (messages.length > 0 && messages[0].senderType === SenderType.CUSTOMER) {
+                const waitingMinutes = Math.floor((now.getTime() - messages[0].createdAt.getTime()) / 60000);
+                customersWaiting.push({
+                    id: caseData.id,
+                    caseNumber: caseData.caseNumber,
+                    customerName: caseData.customerName,
+                    priority: caseData.priority,
+                    status: caseData.status,
+                    categoryName: (caseData as Case & { category?: Category }).category?.name || null,
+                    waitingMinutes,
+                });
+            }
+        }
+
+        // Sort by longest waiting first
+        customersWaiting.sort((a, b) => (b.waitingMinutes || 0) - (a.waitingMinutes || 0));
+
+        // Find SLA breached and at-risk cases
+        const slaBreached: CaseSummary[] = [];
+        const slaAtRisk: CaseSummary[] = [];
+        const twoHoursInMs = 2 * 60 * 60 * 1000;
+
+        for (const caseData of assignedCases) {
+            const sla = slaMap.get(caseData.id);
+            if (!sla) continue;
+
+            const msRemaining = sla.adjustedDueTime.getTime() - now.getTime();
+            const minutesRemaining = Math.floor(msRemaining / 60000);
+
+            const caseSummary: CaseSummary = {
+                id: caseData.id,
+                caseNumber: caseData.caseNumber,
+                customerName: caseData.customerName,
+                priority: caseData.priority,
+                status: caseData.status,
+                categoryName: (caseData as Case & { category?: Category }).category?.name || null,
+                slaMinutesRemaining: minutesRemaining,
+            };
+
+            if (sla.status === SlaStatus.BREACHED || msRemaining <= 0) {
+                slaBreached.push(caseSummary);
+            } else if (msRemaining <= twoHoursInMs) {
+                slaAtRisk.push(caseSummary);
+            }
+        }
+
+        // Sort by nearest breach first
+        slaAtRisk.sort((a, b) => (a.slaMinutesRemaining || 0) - (b.slaMinutesRemaining || 0));
+        slaBreached.sort((a, b) => (a.slaMinutesRemaining || 0) - (b.slaMinutesRemaining || 0));
+
+        // Calculate workload breakdown
+        const byStatus: Record<string, number> = {};
+        const byPriority: Record<string, number> = {};
+
+        for (const caseData of assignedCases) {
+            byStatus[caseData.status] = (byStatus[caseData.status] || 0) + 1;
+            byPriority[caseData.priority] = (byPriority[caseData.priority] || 0) + 1;
+        }
+
+        // Get today's stats - cases received (assigned to this agent today)
+        const casesReceivedToday = await Case.count({
+            where: {
+                assignedTo: agentId,
+                assignedAt: { [Op.gte]: todayStart },
+            },
+        });
+
+        // Cases resolved today by this agent
+        const casesResolvedToday = await Case.count({
+            where: {
+                resolvedBy: agentId,
+                resolvedAt: { [Op.gte]: todayStart },
+            },
+        });
+
+        // Get unassigned cases in agent's queues
+        const agentQueues = await queueMemberRepository.findQueuesByMember(agentId);
+        const queueIds = agentQueues.map((q: Queue) => q.id);
+
+        let unassignedCases: CaseSummary[] = [];
+        if (queueIds.length > 0) {
+            const unassigned = await Case.findAll({
+                where: {
+                    assignedQueueId: { [Op.in]: queueIds },
+                    assignedTo: null,
+                    status: { [Op.in]: [CaseStatus.NEW, CaseStatus.ACKNOWLEDGED] },
+                },
+                include: [
+                    { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
+                ],
+                limit: 10,
+                order: [['createdAt', 'ASC']],
+            });
+
+            unassignedCases = unassigned.map(c => ({
+                id: c.id,
+                caseNumber: c.caseNumber,
+                customerName: c.customerName,
+                priority: c.priority,
+                status: c.status,
+                categoryName: (c as Case & { category?: Category }).category?.name || null,
+            }));
+        }
+
+        return {
+            alerts: {
+                customersWaiting: {
+                    count: customersWaiting.length,
+                    oldestWaitMinutes: customersWaiting[0]?.waitingMinutes || null,
+                    cases: customersWaiting.slice(0, 5),
+                },
+                slaBreached: {
+                    count: slaBreached.length,
+                    cases: slaBreached.slice(0, 5),
+                },
+                slaAtRisk: {
+                    count: slaAtRisk.length,
+                    nearestBreachMinutes: slaAtRisk[0]?.slaMinutesRemaining || null,
+                    cases: slaAtRisk.slice(0, 5),
+                },
+            },
+            workload: {
+                total: assignedCases.length,
+                byStatus,
+                byPriority,
+            },
+            todayStats: {
+                received: casesReceivedToday,
+                resolved: casesResolvedToday,
+                avgResponseMinutes: null, // TODO: Calculate from message timestamps
+            },
+            unassignedInMyQueues: {
+                count: unassignedCases.length,
+                cases: unassignedCases,
+            },
+        };
     }
 }
 

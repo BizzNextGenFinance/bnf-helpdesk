@@ -57,6 +57,7 @@ export const URLS = {
 
   // Cases
   cases: toApiUrl("/api/v1/cases"),
+  caseAgentDashboard: toApiUrl("/api/v1/cases/dashboard/agent"),
   case: (id) => toApiUrl(`/api/v1/cases/${id}`),
   caseAssign: (id) => toApiUrl(`/api/v1/cases/${id}/assign`),
   caseEscalate: (id) => toApiUrl(`/api/v1/cases/${id}/escalate`),

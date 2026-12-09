@@ -3,6 +3,10 @@ import URLS from "../common/utils/apiUrls";
 import { buildQueryString } from "../common/utils/helpers";
 
 export const CaseService = {
+  getAgentDashboard: () => {
+    return ApiService.get(URLS.caseAgentDashboard);
+  },
+
   getAll: (params = {}) => {
     const queryString = buildQueryString(params);
     return ApiService.get(`${URLS.cases}${queryString}`);
