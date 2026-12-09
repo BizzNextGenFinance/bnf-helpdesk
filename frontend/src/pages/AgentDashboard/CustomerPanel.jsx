@@ -1,4 +1,5 @@
-import { X, Phone, Mail, User, CreditCard, Calendar, Clock } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { X, Phone, Mail, CreditCard, Clock, MessageCircle, AlertTriangle, Shield } from "lucide-react";
 import Avatar from "../../common/components/Avatar";
 import StatusBadge from "../../common/components/StatusBadge";
 import PriorityBadge from "../../common/components/PriorityBadge";
@@ -7,6 +8,7 @@ import { IconButton } from "../../common/components/global-styled-components";
 import { formatDate } from "../../common/utils/helpers";
 import {
   CustomerInfoPanel,
+  ResizeHandle,
   PanelHeader,
   PanelTitle,
   Section,
@@ -28,6 +30,10 @@ import {
   CustomerId,
   InfoLabelWithIcon,
 } from "./styles";
+
+const MIN_WIDTH = 280;
+const MAX_WIDTH = 500;
+const DEFAULT_WIDTH = 320;
 
 const CustomerInfo = ({ customer }) => {
   if (!customer) return null;
@@ -91,6 +97,26 @@ const LoanInfo = ({ loan }) => {
 const CaseInfo = ({ caseData }) => {
   if (!caseData) return null;
 
+  const getAssigneeName = () => {
+    if (caseData.assignedAgent) {
+      return `${caseData.assignedAgent.firstName} ${caseData.assignedAgent.lastName}`;
+    }
+    if (caseData.assignee?.name) {
+      return caseData.assignee.name;
+    }
+    return "Unassigned";
+  };
+
+  const formatChannel = (channel) => {
+    const channelLabels = {
+      WHATSAPP: "WhatsApp",
+      WEB_CHAT: "Web Chat",
+      EMAIL: "Email",
+      PORTAL: "Portal",
+    };
+    return channelLabels[channel] || channel || "-";
+  };
+
   return (
     <Section>
       <SectionTitle>Case Information</SectionTitle>
@@ -107,17 +133,39 @@ const CaseInfo = ({ caseData }) => {
         </InfoValue>
       </InfoRow>
       <InfoRow>
+        <InfoLabelWithIcon><MessageCircle size={14} />Channel</InfoLabelWithIcon>
+        <InfoValue>{formatChannel(caseData.channel)}</InfoValue>
+      </InfoRow>
+      <InfoRow>
         <InfoLabel>Category</InfoLabel>
         <InfoValue>{caseData.category?.name || "-"}</InfoValue>
       </InfoRow>
       <InfoRow>
         <InfoLabel>Queue</InfoLabel>
-        <InfoValue>{caseData.queue?.name || "-"}</InfoValue>
+        <InfoValue>{caseData.assignedQueue?.name || caseData.queue?.name || "-"}</InfoValue>
       </InfoRow>
       <InfoRow>
         <InfoLabel>Assigned To</InfoLabel>
-        <InfoValue>{caseData.assignee?.name || "Unassigned"}</InfoValue>
+        <InfoValue>{getAssigneeName()}</InfoValue>
       </InfoRow>
+      {caseData.isEscalated && (
+        <InfoRow>
+          <InfoLabelWithIcon style={{ color: "var(--Color-Status-Warning)" }}>
+            <AlertTriangle size={14} />Escalated
+          </InfoLabelWithIcon>
+          <InfoValue style={{ color: "var(--Color-Status-Warning)" }}>
+            {caseData.escalationReason || "Yes"}
+          </InfoValue>
+        </InfoRow>
+      )}
+      {caseData.isSensitive && (
+        <InfoRow>
+          <InfoLabelWithIcon style={{ color: "var(--Color-Status-Error)" }}>
+            <Shield size={14} />Sensitive
+          </InfoLabelWithIcon>
+          <InfoValue style={{ color: "var(--Color-Status-Error)" }}>Yes</InfoValue>
+        </InfoRow>
+      )}
       <InfoRow>
         <InfoLabel>Created</InfoLabel>
         <InfoValue>{formatDate(caseData.createdAt, "long")}</InfoValue>
@@ -132,6 +180,12 @@ const CaseInfo = ({ caseData }) => {
               showProgress
             />
           </InfoValue>
+        </InfoRow>
+      )}
+      {caseData.loanAccountNumber && (
+        <InfoRow>
+          <InfoLabelWithIcon><CreditCard size={14} />Loan Account</InfoLabelWithIcon>
+          <InfoValue>{caseData.loanAccountNumber}</InfoValue>
         </InfoRow>
       )}
     </Section>
@@ -204,8 +258,56 @@ export const CustomerPanel = ({
   onClose,
   onPreviousCaseClick,
 }) => {
+  const [width, setWidth] = useState(() => {
+    const saved = localStorage.getItem("customerPanelWidth");
+    return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
+  });
+  const [isResizing, setIsResizing] = useState(false);
+  const panelRef = useRef(null);
+
+  const handleMouseDown = useCallback((e) => {
+    e.preventDefault();
+    setIsResizing(true);
+  }, []);
+
+  const handleMouseMove = useCallback((e) => {
+    if (!isResizing || !panelRef.current) return;
+
+    const panelRect = panelRef.current.getBoundingClientRect();
+    const newWidth = panelRect.right - e.clientX;
+    const clampedWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, newWidth));
+    setWidth(clampedWidth);
+  }, [isResizing]);
+
+  const handleMouseUp = useCallback(() => {
+    if (isResizing) {
+      setIsResizing(false);
+      localStorage.setItem("customerPanelWidth", width.toString());
+    }
+  }, [isResizing, width]);
+
+  useEffect(() => {
+    if (isResizing) {
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+    }
+
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [isResizing, handleMouseMove, handleMouseUp]);
+
   return (
-    <CustomerInfoPanel $collapsed={collapsed}>
+    <CustomerInfoPanel $collapsed={collapsed} $width={width} ref={panelRef}>
+      <ResizeHandle
+        onMouseDown={handleMouseDown}
+        className={isResizing ? "active" : ""}
+      />
       <PanelHeader>
         <PanelTitle>Details</PanelTitle>
         <IconButton onClick={onClose}>

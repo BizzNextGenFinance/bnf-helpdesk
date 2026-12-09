@@ -54,17 +54,19 @@ export const CaseDetailPanel = styled.div`
   }
 `;
 
-// Right panel - Customer Info (300-400px, collapsible)
+// Right panel - Customer Info (resizable, collapsible)
 export const CustomerInfoPanel = styled.div`
-  width: 280px;
-  min-width: 260px;
-  max-width: 280px;
+  width: ${({ $width }) => $width || 320}px;
+  min-width: 280px;
+  max-width: 500px;
   height: 100%;
   background: var(--Color-Background-Subtle);
   border-left: 1px solid var(--Color-Border-Default);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  position: relative;
+  flex-shrink: 0;
 
   ${({ $collapsed }) =>
     $collapsed &&
@@ -78,12 +80,50 @@ export const CustomerInfoPanel = styled.div`
     top: 0;
     z-index: 100;
     box-shadow: var(--Shadow-XL);
+    width: 320px;
 
     ${({ $collapsed }) =>
       $collapsed &&
       css`
         transform: translateX(100%);
       `}
+  }
+`;
+
+export const ResizeHandle = styled.div`
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s ease;
+  z-index: 10;
+
+  &:hover,
+  &.active {
+    background: var(--Color-Border-Focus);
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 40px;
+    background: var(--Color-Border-Default);
+    border-radius: 2px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  &:hover::before,
+  &.active::before {
+    opacity: 1;
+    background: var(--Color-Border-Focus);
   }
 `;
 

@@ -118,10 +118,17 @@ export const AgentDashboard = () => {
           />
           <CustomerPanel
             caseData={selectedCase}
-            customer={selectedCase?.customer}
-            loan={selectedCase?.loan}
+            customer={selectedCase ? {
+              name: selectedCase.customerName,
+              customerId: selectedCase.customerId,
+              phone: selectedCase.customerMobile,
+              email: selectedCase.customerEmail,
+            } : null}
+            loan={selectedCase?.loanAccountNumber ? {
+              loanNumber: selectedCase.loanAccountNumber,
+            } : null}
             history={history}
-            previousCases={selectedCase?.customer?.previousCases || []}
+            previousCases={[]}
             collapsed={!showCustomerPanel}
             onClose={() => setShowCustomerPanel(false)}
             onPreviousCaseClick={handlePreviousCaseClick}

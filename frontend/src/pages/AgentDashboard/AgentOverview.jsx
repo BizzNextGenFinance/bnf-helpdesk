@@ -603,7 +603,7 @@ export const AgentOverview = () => {
           <Greeting>
             {getGreeting()}, {user?.firstName || user?.name?.split(" ")[0] || "Agent"}!
           </Greeting>
-          <Subtitle>Here's your workload overview</Subtitle>
+          <Subtitle>Here&apos;s your workload overview</Subtitle>
         </HeaderContent>
         <RefreshButton
           onClick={() => loadDashboard(true)}
@@ -769,7 +769,7 @@ export const AgentOverview = () => {
           </SidebarCard>
 
           <SidebarCard>
-            <SidebarTitle>Today's Progress</SidebarTitle>
+            <SidebarTitle>Today&apos;s Progress</SidebarTitle>
             <WorkloadBreakdown>
               <WorkloadItem>
                 <WorkloadLabel>Cases Received</WorkloadLabel>
