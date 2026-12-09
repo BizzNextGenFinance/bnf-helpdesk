@@ -185,6 +185,20 @@ export class WebChatAdapter extends BaseAdapter {
             const session = this.findSessionByConversation(message.conversationId);
             const room = `${WEBCHAT_ROOM_PREFIX}${message.conversationId}`;
 
+            // Map outbound attachments to WebChat attachment preview format
+            const attachments: AttachmentPreview[] | undefined = message.metadata?.attachments?.map((att) => {
+                // Try to extract attachment ID from URL (format: /api/v1/attachments/{id}/download)
+                const idMatch = att.url.match(/\/attachments\/([^/]+)\/download/);
+                const id = idMatch ? idMatch[1] : uuidv4();
+
+                return {
+                    id,
+                    fileName: att.fileName || 'attachment',
+                    sizeBytes: 0, // Size not available in OutboundAttachment
+                    downloadUrl: att.url,
+                };
+            });
+
             const messageEvent: WebChatMessageEvent = {
                 id: message.messageId || uuidv4(),
                 content: message.content,
@@ -192,7 +206,19 @@ export class WebChatAdapter extends BaseAdapter {
                 senderType: message.senderType,
                 senderName: message.senderName,
                 timestamp: new Date(),
+                attachments: attachments?.length ? attachments : undefined,
             };
+
+            logger.info(
+                {
+                    conversationId: message.conversationId,
+                    room,
+                    messageId: messageEvent.id,
+                    hasAttachments: !!attachments?.length,
+                    attachmentCount: attachments?.length || 0,
+                },
+                'WebChat send - emitting widget:message via channel router'
+            );
 
             this.io.to(room).emit('widget:message', messageEvent);
 
