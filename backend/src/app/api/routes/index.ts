@@ -12,6 +12,7 @@ import templateRoutes from './template.route';
 import attachmentRoutes from './attachment.route';
 import knowledgeRoutes from './knowledge.route';
 import customerRoutes from './customer.route';
+import adminRoutes from './admin.route';
 
 const router = Router();
 
@@ -39,6 +40,7 @@ router.use(`/api/${env.apiVersion}/ai`, aiRoutes);
 router.use(`/api/${env.apiVersion}/templates`, templateRoutes);
 router.use(`/api/${env.apiVersion}/attachments`, attachmentRoutes);
 router.use(`/api/${env.apiVersion}/knowledge`, knowledgeRoutes);
+router.use(`/api/${env.apiVersion}/admin`, adminRoutes);
 
 // Customer-facing API routes (no authentication required)
 router.use(`/api/${env.apiVersion}/customer/chat`, customerRoutes);

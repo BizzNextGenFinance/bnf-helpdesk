@@ -105,6 +105,9 @@ export const URLS = {
 
   // Health
   health: toApiUrl("/health"),
+
+  // Admin
+  adminDashboard: toApiUrl("/api/v1/admin/dashboard"),
 };
 
 export default URLS;
