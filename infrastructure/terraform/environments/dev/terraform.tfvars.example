@@ -1,0 +1,40 @@
+# ============================================
+# Dev Environment - Variables
+# ============================================
+# Copy this file to terraform.tfvars and fill in values
+# DO NOT commit terraform.tfvars to version control!
+
+# AWS
+aws_region   = "ap-south-1"
+project_name = "bnf-helpdesk"
+environment  = "dev"
+
+# VPC
+vpc_cidr           = "10.0.0.0/16"
+enable_nat_gateway = true
+
+# RDS
+rds_instance_class = "db.t3.small"
+database_name      = "bnf_helpdesk"
+database_username  = "bnf_admin"
+database_password  = "CHANGE_ME_SECURE_PASSWORD"
+
+# ElastiCache
+elasticache_node_type = "cache.t3.micro"
+
+# Secrets
+jwt_secret = "CHANGE_ME_MIN_32_CHARS_SECURE_SECRET"
+
+# Docker
+image_tag = "latest"
+
+# AI
+bedrock_model_id = "anthropic.claude-3-sonnet-20240229-v1:0"
+
+# SSL/Domain (optional - leave null for HTTP only)
+certificate_arn            = null
+cloudfront_certificate_arn = null
+frontend_domain_names      = []
+
+# CORS
+allowed_origins = "*"

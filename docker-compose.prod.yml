@@ -1,0 +1,180 @@
+# ============================================
+# BNF Helpdesk - Production Docker Compose
+# ============================================
+#
+# This file is for local production testing.
+# In AWS, services run on ECS Fargate.
+#
+# Usage:
+#   docker-compose -f docker-compose.prod.yml up -d
+#
+# Required environment variables (via .env.prod):
+#   - DB_PASSWORD
+#   - JWT_SECRET
+#   - AWS_ACCESS_KEY_ID
+#   - AWS_SECRET_ACCESS_KEY
+#   - AWS_REGION
+
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: bnf-postgres-prod
+    environment:
+      POSTGRES_USER: ${DB_USER:-bnf_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-bnf_helpdesk}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-bnf_admin}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bnf-network
+    restart: unless-stopped
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: bnf-redis-prod
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bnf-network
+    restart: unless-stopped
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ${ECR_REGISTRY:-bnf-helpdesk}/backend:${IMAGE_TAG:-latest}
+    container_name: bnf-backend-prod
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Database
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-bnf_helpdesk}
+      DB_USER: ${DB_USER:-bnf_admin}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # JWT
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      # AI Engine
+      AI_ENGINE_URL: http://ai-engine:8000
+      # AWS
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      S3_BUCKET: ${S3_BUCKET:-bnf-helpdesk-attachments}
+      # Email
+      SES_FROM_EMAIL: ${SES_FROM_EMAIL:-support@bnfl.in}
+      # Migrations
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      RUN_SEEDERS: ${RUN_SEEDERS:-false}
+      # CORS
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://helpdesk.bnfl.in}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - bnf-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # AI Engine
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+    image: ${ECR_REGISTRY:-bnf-helpdesk}/ai-engine:${IMAGE_TAG:-latest}
+    container_name: bnf-ai-engine-prod
+    environment:
+      ENV: production
+      HOST: "0.0.0.0"
+      PORT: 8000
+      # Database
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-bnf_helpdesk}
+      DB_USER: ${DB_USER:-bnf_admin}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      # Backend
+      BACKEND_API_URL: http://backend:3000
+      # AWS Bedrock
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-anthropic.claude-3-sonnet-20240229-v1:0}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bnf-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Frontend (nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://api.helpdesk.bnfl.in}
+        VITE_WS_URL: ${VITE_WS_URL:-wss://api.helpdesk.bnfl.in}
+    image: ${ECR_REGISTRY:-bnf-helpdesk}/frontend:${IMAGE_TAG:-latest}
+    container_name: bnf-frontend-prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - bnf-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  bnf-network:
+    driver: bridge
