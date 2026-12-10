@@ -185,19 +185,37 @@ export class WebChatAdapter extends BaseAdapter {
             const session = this.findSessionByConversation(message.conversationId);
             const room = `${WEBCHAT_ROOM_PREFIX}${message.conversationId}`;
 
-            // Map outbound attachments to WebChat attachment preview format
-            const attachments: AttachmentPreview[] | undefined = message.metadata?.attachments?.map((att) => {
-                // Try to extract attachment ID from URL (format: /api/v1/attachments/{id}/download)
-                const idMatch = att.url.match(/\/attachments\/([^/]+)\/download/);
-                const id = idMatch ? idMatch[1] : uuidv4();
+            logger.info(
+                {
+                    conversationId: message.conversationId,
+                    hasMetadata: !!message.metadata,
+                    hasAttachmentsInMetadata: !!message.metadata?.attachments,
+                    attachmentsCount: message.metadata?.attachments?.length || 0,
+                    rawAttachments: message.metadata?.attachments,
+                },
+                'WebChat send - processing outbound message'
+            );
 
-                return {
-                    id,
-                    fileName: att.fileName || 'attachment',
-                    sizeBytes: 0, // Size not available in OutboundAttachment
-                    downloadUrl: att.url,
-                };
-            });
+            // Map outbound attachments to WebChat attachment preview format
+            const attachments: AttachmentPreview[] | undefined = message.metadata?.attachments
+                ?.filter((att) => att.url && att.url.length > 0) // Skip attachments without URL
+                ?.map((att) => {
+                    // Try to extract attachment ID from URL (format: /api/v1/attachments/{id}/download)
+                    const idMatch = att.url.match(/\/attachments\/([^/]+)\/download/);
+                    const id = idMatch ? idMatch[1] : uuidv4();
+
+                    logger.debug(
+                        { originalUrl: att.url, extractedId: id, fileName: att.fileName },
+                        'Mapping attachment for WebChat'
+                    );
+
+                    return {
+                        id,
+                        fileName: att.fileName || 'attachment',
+                        sizeBytes: 0, // Size not available in OutboundAttachment
+                        downloadUrl: att.url,
+                    };
+                });
 
             const messageEvent: WebChatMessageEvent = {
                 id: message.messageId || uuidv4(),

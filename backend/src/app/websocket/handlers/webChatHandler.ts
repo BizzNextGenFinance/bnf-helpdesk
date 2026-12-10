@@ -7,10 +7,11 @@ import {
     WebChatMessageEvent,
     WebChatHistoryResponse,
 } from '../../channels';
-import { conversationRepository, messageRepository, attachmentRepository } from '../../repositories';
+import { conversationRepository, messageRepository, attachmentRepository, caseRepository, userRepository } from '../../repositories';
 import { ChannelType, MessageType, SenderType, UploaderType, AttachmentSourceChannel } from '../../models/enums';
 import { Message } from '../../models';
 import { attachmentIngestionService, socketService } from '../../services';
+import { emitNotificationEvent } from '../../events/notificationEvents';
 import logger from '../../common/logger';
 
 const WEBCHAT_ROOM_PREFIX = 'webchat:';
@@ -358,6 +359,49 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                         { caseId: conversation.caseId, messageId: message.id },
                         'Customer attachment message emitted to agent via socket'
                     );
+
+                    // Send email notification to agent (same as normal messages)
+                    try {
+                        const caseData = await caseRepository.findById(conversation.caseId);
+                        if (caseData?.emailThreadId && caseData.assignedTo && caseData.humanHandover) {
+                            const agent = await userRepository.findById(caseData.assignedTo);
+                            if (agent?.email) {
+                                // Build email attachments array with actual file content
+                                const emailAttachments = attachmentInfo
+                                    ? [
+                                          {
+                                              filename: payload.fileName,
+                                              content: fileBuffer,
+                                              contentType: payload.mimeType,
+                                          },
+                                      ]
+                                    : undefined;
+
+                                emitNotificationEvent('case:customer_message', {
+                                    caseId: caseData.id,
+                                    caseNumber: caseData.caseNumber,
+                                    customerId: conversation.customerId || undefined,
+                                    customerName: socketData.customerName || 'Customer',
+                                    customerMessage: messageContent,
+                                    agentId: caseData.assignedTo,
+                                    agentEmail: agent.email,
+                                    emailThreadId: caseData.emailThreadId,
+                                    categoryName: undefined,
+                                    attachments: emailAttachments,
+                                });
+
+                                logger.info(
+                                    { caseId: caseData.id, agentEmail: agent.email, hasAttachment: !!emailAttachments },
+                                    'Customer attachment message notification sent to agent via email'
+                                );
+                            }
+                        }
+                    } catch (emailError) {
+                        logger.error(
+                            { error: emailError, caseId: conversation.caseId },
+                            'Failed to send customer attachment email notification'
+                        );
+                    }
                 }
             } catch (error) {
                 logger.error({ error, socketId: socket.id }, 'WebChat attachment upload failed');

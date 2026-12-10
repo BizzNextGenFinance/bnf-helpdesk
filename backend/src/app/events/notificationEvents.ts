@@ -340,7 +340,7 @@ notificationEventEmitter.on('sla:breach', async (payload: NotificationEventPaylo
 notificationEventEmitter.on('case:customer_message', async (payload: NotificationEventPayload) => {
     try {
         eventLogger.info(
-            { caseNumber: payload.caseNumber, agentId: payload.agentId },
+            { caseNumber: payload.caseNumber, agentId: payload.agentId, hasAttachments: !!payload.attachments?.length },
             'Processing case:customer_message notification'
         );
 
@@ -364,10 +364,11 @@ notificationEventEmitter.on('case:customer_message', async (payload: Notificatio
                 replyTo,
                 inReplyTo: payload.emailThreadId,
                 references: payload.emailThreadId,
+                attachments: payload.attachments,
             });
 
             eventLogger.info(
-                { caseNumber: payload.caseNumber, agentEmail: payload.agentEmail },
+                { caseNumber: payload.caseNumber, agentEmail: payload.agentEmail, attachmentCount: payload.attachments?.length || 0 },
                 'Customer message notification sent to agent via email'
             );
         }

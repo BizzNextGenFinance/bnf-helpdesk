@@ -2084,7 +2084,20 @@ class CaseService {
                             content: message.content,
                             senderType: message.senderType,
                             senderName: sender ? `${sender.firstName} ${sender.lastName}` : 'Support Agent',
-                            messageType: message.messageType,
+                            messageType: attachmentInfo ? MessageType.DOCUMENT : message.messageType,
+                            metadata: {
+                                caseId,
+                                attachments: attachmentInfo
+                                    ? [
+                                          {
+                                              type: 'document' as const,
+                                              url: attachmentInfo.downloadUrl,
+                                              fileName: attachmentInfo.originalName,
+                                              mimeType: attachmentInfo.mimeType,
+                                          },
+                                      ]
+                                    : undefined,
+                            },
                         };
                         const routeResult = await channelRouter.routeOutbound(outboundMessage);
                         if (routeResult.success) {

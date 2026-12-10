@@ -69,6 +69,7 @@ interface GraphAttachment {
 interface ProcessedAttachment {
     id: string;
     fileName: string;
+    mimeType: string;
     sizeBytes: number;
     downloadUrl: string;
 }
@@ -512,6 +513,7 @@ class EmailIngestionService {
                     processedAttachments.push({
                         id: result.attachmentId,
                         fileName: att.name,
+                        mimeType: att.contentType,
                         sizeBytes: att.size,
                         downloadUrl: result.downloadUrl || '',
                     });
@@ -630,6 +632,27 @@ class EmailIngestionService {
     ): Promise<void> {
         try {
             const hasAttachments = attachments.length > 0;
+            const outboundAttachments = hasAttachments
+                ? attachments.map(a => ({
+                      type: 'document' as const,
+                      url: a.downloadUrl,
+                      fileName: a.fileName,
+                      mimeType: a.mimeType,
+                  }))
+                : undefined;
+
+            serviceLogger.info(
+                {
+                    caseNumber: caseData.caseNumber,
+                    channel: caseData.channel,
+                    conversationId: conversation.id,
+                    attachmentCount: attachments.length,
+                    attachmentDetails: attachments.map(a => ({ id: a.id, fileName: a.fileName, url: a.downloadUrl })),
+                    outboundAttachments,
+                },
+                'Routing reply to customer with attachments'
+            );
+
             await channelRouter.routeOutbound({
                 channel: caseData.channel,
                 conversationId: conversation.id,
@@ -639,11 +662,7 @@ class EmailIngestionService {
                 messageType: hasAttachments ? MessageType.DOCUMENT : MessageType.TEXT,
                 metadata: {
                     caseId: caseData.id,
-                    attachments: attachments.map(a => ({
-                        type: 'document' as const,
-                        url: a.downloadUrl,
-                        fileName: a.fileName,
-                    })),
+                    attachments: outboundAttachments,
                 },
             });
 
@@ -653,7 +672,7 @@ class EmailIngestionService {
                     channel: caseData.channel,
                     attachmentCount: attachments.length,
                 },
-                'Reply routed to customer'
+                'Reply routed to customer successfully'
             );
         } catch (error) {
             serviceLogger.error(

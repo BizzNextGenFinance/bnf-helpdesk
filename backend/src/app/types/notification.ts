@@ -98,6 +98,7 @@ export interface SendNotificationDto {
     inReplyTo?: string;
     references?: string;
     messageId?: string;
+    attachments?: EmailAttachment[];
 }
 
 export interface BulkNotificationDto {
@@ -201,6 +202,7 @@ export interface NotificationEventPayload {
     escalationReason?: string;
     emailThreadId?: string;
     metadata?: Record<string, unknown>;
+    attachments?: EmailAttachment[];
 }
 
 // Service Response Types

@@ -65,6 +65,7 @@ class NotificationService {
                     inReplyTo: dto.inReplyTo,
                     references: dto.references,
                     messageId: dto.messageId,
+                    attachments: dto.attachments,
                 });
 
             case NotificationChannel.IN_APP:
