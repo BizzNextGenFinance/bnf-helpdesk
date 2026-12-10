@@ -71,3 +71,14 @@ export { storageService } from './storage';
 export type { IStorageService, StorageMetadata, StorageUploadResult, PreSignedUrlResult } from './storage';
 
 export { socketService } from './SocketService';
+
+export { synoriqService } from './SynoriqService';
+export type {
+    ISynoriqService,
+    LoanSummary,
+    LoanDetails,
+    EMISchedule,
+    EMIScheduleItem,
+    OverdueDetails,
+    PaymentReceipt,
+} from './SynoriqService';

@@ -7,8 +7,12 @@ import {
 } from '../../channels';
 import { conversationRepository, messageRepository } from '../../repositories';
 import { otpService } from '../../services/OtpService';
+import { synoriqService } from '../../services/SynoriqService';
+import { redis } from '../../connections/redis';
 import { BusinessError, NotFound } from '../../common/error';
 import logger from '../../common/logger';
+
+const SYNORIQ_LOANS_TTL = 900; // 15 minutes
 
 /**
  * CustomerChatController
@@ -189,12 +193,109 @@ class CustomerChatController {
     }
 
     /**
+     * Validate customer by mobile - calls Synoriq to check if loans exist
+     * POST /api/v1/customer/chat/validate-customer
+     *
+     * This is the first step in the auth flow:
+     * 1. Customer provides mobile
+     * 2. We check Synoriq for loans
+     * 3. Store loan IDs in Redis (don't reveal to customer)
+     * 4. Ask customer for their loan ID
+     * 5. If loan ID matches, proceed to OTP
+     */
+    async validateCustomer(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { sessionId, customerMobile, customerName } = req.body;
+
+            if (!customerMobile) {
+                throw new BusinessError('Mobile number is required', 'AE-CH010');
+            }
+
+            const conversation = await conversationRepository.findBySessionId(sessionId);
+
+            if (!conversation) {
+                throw new NotFound('Chat session not found.', 'AE-CH003');
+            }
+
+            if (conversation.isAuthenticated) {
+                throw new BusinessError('Session is already authenticated.', 'AE-CH005');
+            }
+
+            // Normalize mobile number
+            const normalizedMobile = customerMobile.replace(/^\+91/, '').replace(/\D/g, '');
+
+            // Update conversation with mobile and name
+            await conversationRepository.update(conversation.id, {
+                customerMobile: normalizedMobile,
+                customerName: customerName || conversation.customerName,
+            } as never);
+
+            // Call Synoriq to get loans for this mobile
+            logger.info({ sessionId, mobile: normalizedMobile }, 'Validating customer with Synoriq');
+
+            let loans: Array<{ loanApplicationNumber: string; status: string }> = [];
+            try {
+                loans = await synoriqService.getLoansByMobile(normalizedMobile);
+            } catch (error) {
+                logger.warn({ error, mobile: normalizedMobile }, 'Synoriq lookup failed, allowing flow to continue');
+                // Don't block the flow if Synoriq is unavailable
+            }
+
+            if (loans.length === 0) {
+                // No loans found - customer may still be valid but no loans in system
+                logger.info({ sessionId, mobile: normalizedMobile }, 'No loans found for mobile');
+
+                res.status(200).json({
+                    success: true,
+                    data: {
+                        validated: true,
+                        hasLoans: false,
+                        loanCount: 0,
+                        message: 'Mobile number validated. No active loans found.',
+                    },
+                    meta: {
+                        timestamp: new Date().toISOString(),
+                    },
+                });
+                return;
+            }
+
+            // Store loan IDs in Redis for validation during OTP request
+            const redisKey = `session:${sessionId}:synoriq:loans`;
+            const loanIds = loans.map(l => l.loanApplicationNumber);
+            await redis.setex(redisKey, SYNORIQ_LOANS_TTL, JSON.stringify(loanIds));
+
+            logger.info(
+                { sessionId, mobile: normalizedMobile, loanCount: loans.length },
+                'Customer validated with Synoriq, loans stored in Redis'
+            );
+
+            res.status(200).json({
+                success: true,
+                data: {
+                    validated: true,
+                    hasLoans: true,
+                    loanCount: loans.length,
+                    message: `Found ${loans.length} loan(s) for this mobile number.`,
+                },
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    /**
      * Request OTP for customer authentication
      * POST /api/v1/customer/chat/request-otp
+     *
+     * Now requires loanId to be validated against Synoriq loans stored in Redis
      */
     async requestOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { sessionId, customerMobile, customerName } = req.body;
+            const { sessionId, customerMobile, customerName, loanId } = req.body;
 
             const conversation = await conversationRepository.findBySessionId(sessionId);
 
@@ -216,6 +317,45 @@ class CustomerChatController {
                     customerMobile: customerMobile,
                     customerName: nameToUse,
                 } as never);
+            }
+
+            // Check if validate_customer was called (loans stored in Redis)
+            const redisKey = `session:${sessionId}:synoriq:loans`;
+            const storedLoansRaw = await redis.get(redisKey);
+
+            if (storedLoansRaw) {
+                // Loans were found in validate_customer step - loan_id is REQUIRED
+                const storedLoans: string[] = JSON.parse(storedLoansRaw);
+
+                if (!loanId) {
+                    logger.warn({ sessionId }, 'Loan ID required but not provided');
+                    throw new BusinessError(
+                        'Please provide your loan account number for verification. You can find this on your loan documents.',
+                        'AE-CH012'
+                    );
+                }
+
+                const normalizedLoanId = loanId.toUpperCase().trim();
+
+                if (!storedLoans.includes(normalizedLoanId)) {
+                    logger.warn(
+                        { sessionId, providedLoanId: loanId, storedLoans },
+                        'Loan ID does not match stored loans'
+                    );
+                    throw new BusinessError(
+                        'The loan account number you provided does not match our records. Please check and try again.',
+                        'AE-CH011'
+                    );
+                }
+
+                // Store the validated loan ID for later use
+                await redis.setex(
+                    `session:${sessionId}:validated:loanId`,
+                    SYNORIQ_LOANS_TTL,
+                    normalizedLoanId
+                );
+
+                logger.info({ sessionId, loanId: normalizedLoanId }, 'Loan ID validated successfully');
             }
 
             // Send OTP via OTP service

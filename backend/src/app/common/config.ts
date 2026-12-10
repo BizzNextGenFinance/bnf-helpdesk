@@ -98,6 +98,14 @@ const envSchema = z.object({
     ATTACHMENT_LOCAL_PATH: z.string().default('./uploads'),
     ATTACHMENT_S3_BUCKET: z.string().optional(),
     ATTACHMENT_PRESIGNED_URL_EXPIRY: z.string().default('900'), // 15 minutes
+
+    // Synoriq Integration
+    SYNORIQ_BASE_URL: z.string().default('https://api-preprod.synofin.tech/api-box'),
+    SYNORIQ_API_KEY: z.string().optional(),
+    SYNORIQ_API_SECRET: z.string().optional(),
+    SYNORIQ_SOURCE: z.string().default('bnf'),
+    SYNORIQ_TOKEN_REFRESH_BUFFER_SECONDS: z.string().default('60'), // Refresh token 60s before expiry
+    SYNORIQ_USE_MOCK: z.string().default('false'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -252,4 +260,13 @@ export const env = {
     },
 
     logLevel: parsed.data.LOG_LEVEL,
+
+    synoriq: {
+        baseUrl: parsed.data.SYNORIQ_BASE_URL,
+        apiKey: parsed.data.SYNORIQ_API_KEY,
+        apiSecret: parsed.data.SYNORIQ_API_SECRET,
+        source: parsed.data.SYNORIQ_SOURCE,
+        tokenRefreshBufferSeconds: parseInt(parsed.data.SYNORIQ_TOKEN_REFRESH_BUFFER_SECONDS, 10),
+        useMock: parsed.data.SYNORIQ_USE_MOCK === 'true',
+    },
 };

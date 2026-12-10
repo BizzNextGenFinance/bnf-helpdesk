@@ -13,6 +13,7 @@ import attachmentRoutes from './attachment.route';
 import knowledgeRoutes from './knowledge.route';
 import customerRoutes from './customer.route';
 import adminRoutes from './admin.route';
+import synoriqRoutes from './synoriq.route';
 
 const router = Router();
 
@@ -41,6 +42,7 @@ router.use(`/api/${env.apiVersion}/templates`, templateRoutes);
 router.use(`/api/${env.apiVersion}/attachments`, attachmentRoutes);
 router.use(`/api/${env.apiVersion}/knowledge`, knowledgeRoutes);
 router.use(`/api/${env.apiVersion}/admin`, adminRoutes);
+router.use(`/api/${env.apiVersion}/synoriq`, synoriqRoutes);
 
 // Customer-facing API routes (no authentication required)
 router.use(`/api/${env.apiVersion}/customer/chat`, customerRoutes);

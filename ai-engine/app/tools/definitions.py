@@ -63,8 +63,8 @@ UNAUTHENTICATED_TOOLS: List[Dict[str, Any]] = [
         }
     },
     {
-        "name": "send_otp",
-        "description": "Send OTP to customer's mobile number for verification. Use this when you need to authenticate the customer before accessing their account information.",
+        "name": "validate_customer",
+        "description": "⚠️ MANDATORY FIRST STEP: When customer provides mobile number, you MUST call this tool FIRST before send_otp. This validates the mobile with our loan system. After success, ask customer for their LOAN ACCOUNT NUMBER (they must provide it - never reveal it). Only after they provide loan ID can you call send_otp.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -78,6 +78,28 @@ UNAUTHENTICATED_TOOLS: List[Dict[str, Any]] = [
                 }
             },
             "required": ["mobile"]
+        }
+    },
+    {
+        "name": "send_otp",
+        "description": "⚠️ CANNOT call directly - requires validate_customer first AND customer's loan_id. Send OTP only after: 1) validate_customer returned has_loans=true, 2) customer provided their loan account number. If called without loan_id or if loan_id doesn't match, it will fail.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "mobile": {
+                    "type": "string",
+                    "description": "Mobile number in format 9876543210 (10 digits) or +919876543210"
+                },
+                "customer_name": {
+                    "type": "string",
+                    "description": "Customer's name for personalization"
+                },
+                "loan_id": {
+                    "type": "string",
+                    "description": "Loan account number that CUSTOMER provided (e.g., LANLAPBMUM00000001). REQUIRED - customer must tell you this."
+                }
+            },
+            "required": ["mobile", "loan_id"]
         }
     },
     {

@@ -116,6 +116,7 @@ class ToolExecutor:
         handlers = {
             # Unauthenticated tools
             "search_knowledge_base": self._handle_search_knowledge_base,
+            "validate_customer": self._handle_validate_customer,
             "send_otp": self._handle_send_otp,
             "verify_otp": self._handle_verify_otp,
             "initiate_handover": self._handle_initiate_handover,
@@ -175,28 +176,100 @@ class ToolExecutor:
             "total_found": result.total_found
         }
 
-    async def _handle_send_otp(
+    async def _handle_validate_customer(
         self,
         args: Dict[str, Any],
         context: ChatContext
     ) -> Dict[str, Any]:
-        """Send OTP to customer"""
+        """Validate customer mobile with Synoriq - first step of auth"""
         mobile = args.get("mobile", "")
         customer_name = args.get("customer_name", context.customer_name or "Customer")
 
         # Normalize mobile number
         mobile = self._normalize_mobile(mobile)
 
-        logger.info(f"[send_otp] Requesting OTP for mobile: {mobile}, name: {customer_name}")
+        logger.info(f"[validate_customer] Validating mobile: {mobile}, name: {customer_name}")
 
-        response = await self._backend.request_otp(
+        response = await self._backend.validate_customer(
             session_id=context.session_id,
             mobile=mobile,
             name=customer_name
         )
 
         if not response.success:
+            logger.error(f"[validate_customer] Failed: {response.error}")
+            return {
+                "validated": False,
+                "error": response.error or "Failed to validate customer"
+            }
+
+        data = response.data
+        has_loans = data.get("hasLoans", False)
+        loan_count = data.get("loanCount", 0)
+
+        logger.info(f"[validate_customer] Validated: hasLoans={has_loans}, loanCount={loan_count}")
+
+        # Update context with mobile
+        context.customer_mobile = mobile
+        if customer_name and customer_name != "Customer":
+            context.customer_name = customer_name
+
+        if has_loans:
+            return {
+                "validated": True,
+                "has_loans": True,
+                "loan_count": loan_count,
+                "message": f"Found {loan_count} loan(s). Please ask the customer for their loan account number to proceed."
+            }
+        else:
+            return {
+                "validated": True,
+                "has_loans": False,
+                "loan_count": 0,
+                "message": "Mobile validated but no active loans found. Customer may still proceed with general queries."
+            }
+
+    async def _handle_send_otp(
+        self,
+        args: Dict[str, Any],
+        context: ChatContext
+    ) -> Dict[str, Any]:
+        """Send OTP to customer after loan ID validation"""
+        mobile = args.get("mobile", "")
+        customer_name = args.get("customer_name", context.customer_name or "Customer")
+        loan_id = args.get("loan_id", "")
+
+        # REQUIRED: loan_id must be provided (customer must tell us their loan ID)
+        if not loan_id or not loan_id.strip():
+            logger.warning("[send_otp] Called without loan_id - rejected")
+            return {
+                "success": False,
+                "error": "MISSING_LOAN_ID",
+                "message": "Cannot send OTP without loan account number. First call validate_customer, then ask the customer for their loan account number, then call send_otp with the loan_id they provide."
+            }
+
+        # Normalize mobile number
+        mobile = self._normalize_mobile(mobile)
+
+        logger.info(f"[send_otp] Requesting OTP for mobile: {mobile}, name: {customer_name}, loan_id: {loan_id}")
+
+        # Pass loan_id for validation
+        response = await self._backend.request_otp(
+            session_id=context.session_id,
+            mobile=mobile,
+            name=customer_name,
+            loan_id=loan_id
+        )
+
+        if not response.success:
             logger.error(f"[send_otp] Failed: {response.error}")
+            # Check if it's a loan ID mismatch error
+            if "loan account number" in (response.error or "").lower():
+                return {
+                    "success": False,
+                    "error": response.error,
+                    "message": "The loan account number doesn't match our records. Please ask the customer to verify their loan ID."
+                }
             raise ToolExecutionError("send_otp", response.error or "Failed to send OTP")
 
         logger.info(f"[send_otp] OTP sent successfully to {mobile}")

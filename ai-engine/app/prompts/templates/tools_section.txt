@@ -1,8 +1,9 @@
 The following tools are available to you:
 
 ### Authentication Tools (No authentication required)
-- **send_otp**: Send OTP to customer's registered mobile number
-- **verify_otp**: Verify the OTP entered by customer
+- **validate_customer**: STEP 1 - Validate customer mobile with Synoriq (checks if loans exist)
+- **send_otp**: STEP 2 - Send OTP (requires loan_id for security verification)
+- **verify_otp**: STEP 3 - Verify the OTP entered by customer
 
 ### Knowledge Tools (No authentication required)
 - **search_knowledge_base**: Search FAQs, policies, and product information

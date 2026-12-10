@@ -194,7 +194,7 @@ class ChatService:
                 rag_section += f"### {item['title']}\n{item['content']}\n\n"
             base_prompt += rag_section
 
-        # Add session context
+        # Add session context with explicit auth state
         session_section = "\n\n## Current Session State\n"
         session_section += f"- Session ID: {context.session_id}\n"
         session_section += f"- Authenticated: {context.is_authenticated}\n"
@@ -204,6 +204,21 @@ class ChatService:
             session_section += f"- Customer Mobile: {context.customer_mobile}\n"
         if context.case_number:
             session_section += f"- Active Case: {context.case_number}\n"
+
+        # Add explicit auth status warning
+        if context.is_authenticated:
+            session_section += "\n### ⚠️ AUTH STATUS: VERIFIED\n"
+            session_section += "Customer is ALREADY AUTHENTICATED. DO NOT:\n"
+            session_section += "- Ask for mobile number\n"
+            session_section += "- Ask for OTP\n"
+            session_section += "- Call send_otp or verify_otp tools\n"
+            session_section += "Proceed directly to help with their request.\n"
+        else:
+            session_section += "\n### AUTH STATUS: NOT VERIFIED\n"
+            session_section += "Customer needs OTP verification for account-specific requests.\n"
+            if context.customer_mobile:
+                session_section += f"Mobile already provided: {context.customer_mobile}\n"
+
         base_prompt += session_section
 
         return base_prompt

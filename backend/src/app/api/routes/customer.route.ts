@@ -41,8 +41,15 @@ router.post('/message', validate(sendMessageValidator), customerChatController.s
 router.get('/history', validate(getHistoryValidator), customerChatController.getHistory);
 
 /**
+ * @route   POST /api/v1/customer/chat/validate-customer
+ * @desc    Validate customer mobile with Synoriq - first step in auth flow
+ * @access  Public (requires valid sessionId)
+ */
+router.post('/validate-customer', validate(initSessionValidator), customerChatController.validateCustomer);
+
+/**
  * @route   POST /api/v1/customer/chat/request-otp
- * @desc    Request OTP for customer authentication
+ * @desc    Request OTP for customer authentication (requires loan ID validation)
  * @access  Public (requires valid sessionId)
  */
 router.post('/request-otp', validate(initSessionValidator), customerChatController.requestOtp);

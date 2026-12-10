@@ -170,21 +170,38 @@ class BackendClient:
 
     # ─── Specific API Methods ─────────────────────────────────────────────────
 
-    async def request_otp(
+    async def validate_customer(
         self,
         session_id: str,
         mobile: str,
         name: Optional[str] = None
     ) -> BackendResponse:
-        """Request OTP for customer verification"""
+        """Validate customer mobile with Synoriq - first step of auth"""
         return await self.post(
-            "/api/v1/customer/chat/request-otp",
+            "/api/v1/customer/chat/validate-customer",
             json={
                 "sessionId": session_id,
                 "customerMobile": mobile,
                 "customerName": name or "Customer"
             }
         )
+
+    async def request_otp(
+        self,
+        session_id: str,
+        mobile: str,
+        name: Optional[str] = None,
+        loan_id: Optional[str] = None
+    ) -> BackendResponse:
+        """Request OTP for customer verification (requires loan_id for validation)"""
+        payload = {
+            "sessionId": session_id,
+            "customerMobile": mobile,
+            "customerName": name or "Customer"
+        }
+        if loan_id:
+            payload["loanId"] = loan_id
+        return await self.post("/api/v1/customer/chat/request-otp", json=payload)
 
     async def verify_otp(
         self,
