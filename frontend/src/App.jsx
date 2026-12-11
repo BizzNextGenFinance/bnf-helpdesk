@@ -24,6 +24,7 @@ import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import WebChat from "./pages/WebChat";
 import KnowledgeBase from "./pages/KnowledgeBase";
+import Profile from "./pages/Profile";
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -242,6 +243,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/admin/profile"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AuthenticatedLayout>
+                <Profile />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
 
         {/* Agent Routes */}
         <Route
@@ -274,6 +285,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/agent/profile"
+          element={
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
+              <AuthenticatedLayout>
+                <Profile />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
 
         {/* GRO Routes */}
         <Route
@@ -302,6 +323,16 @@ function App() {
             <ProtectedRoute allowedRoles={["gro", "admin"]}>
               <AuthenticatedLayout>
                 <StatusPage title="Knowledge Base" description="Coming soon" />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/gro/profile"
+          element={
+            <ProtectedRoute allowedRoles={["gro", "admin"]}>
+              <AuthenticatedLayout>
+                <Profile />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

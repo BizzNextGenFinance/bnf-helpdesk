@@ -30,6 +30,8 @@ export const logout = () => async (dispatch) => {
     console.error("Logout error:", error);
   } finally {
     dispatch({ type: AUTH_LOGOUT });
+    // Redirect to login page
+    window.location.href = "/login";
   }
 };
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import styled, { css } from "styled-components";
@@ -16,7 +17,8 @@ import {
   BookOpen,
 } from "lucide-react";
 import Avatar from "../Avatar";
-import Button from "../Button";
+import ProfileDropdown from "../ProfileDropdown";
+import LogoutConfirmationModal from "../LogoutConfirmationModal";
 import { logout } from "../../redux/actions/authActions";
 import { setSidebarCollapsed } from "../../redux/actions/uiActions";
 
@@ -203,48 +205,25 @@ const UserSection = styled.div`
   transition: padding 0.2s ease;
 `;
 
-const UserInfo = styled.div`
+const CollapsedUserButton = styled.button`
   display: flex;
   align-items: center;
-  gap: var(--Space-3);
-  margin-bottom: ${({ $collapsed }) => $collapsed ? 0 : "var(--Space-3)"};
-  justify-content: ${({ $collapsed }) => $collapsed ? "center" : "flex-start"};
-  transition: margin 0.2s ease;
+  justify-content: center;
+  width: 100%;
+  padding: var(--Space-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--Radius-MD);
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--Color-Background-Hover);
+  }
 `;
 
-const UserDetails = styled.div`
-  flex: 1;
-  min-width: 0;
-  opacity: ${({ $collapsed }) => $collapsed ? 0 : 1};
-  width: ${({ $collapsed }) => $collapsed ? 0 : "auto"};
-  transition: opacity 0.2s ease, width 0.2s ease;
-  overflow: hidden;
-`;
-
-const UserName = styled.div`
-  font-size: var(--Font-Size-Base);
-  font-weight: var(--Font-Weight-Medium);
-  color: var(--Color-Text-Bold);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
-const UserRole = styled.div`
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Text-Subtle);
-  text-transform: capitalize;
-`;
-
-const LogoutButtonWrapper = styled.div`
-  opacity: ${({ $collapsed }) => $collapsed ? 0 : 1};
-  height: ${({ $collapsed }) => $collapsed ? 0 : "auto"};
-  transition: opacity 0.2s ease, height 0.2s ease;
-  overflow: hidden;
-`;
-
-const LogoutIconButton = styled.button`
-  display: ${({ $show }) => $show ? "flex" : "none"};
+const CollapsedLogoutButton = styled.button`
+  display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
@@ -267,6 +246,13 @@ export const Sidebar = ({ variant = "admin" }) => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
   const collapsed = useSelector((state) => state.ui.sidebarCollapsed);
+
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const fullName = user?.firstName && user?.lastName
+    ? `${user.firstName} ${user.lastName}`
+    : user?.name || "User";
 
   const getNavItems = () => {
     switch (variant) {
@@ -294,8 +280,18 @@ export const Sidebar = ({ variant = "admin" }) => {
   const navItems = getNavItems();
   const sectionTitle = getSectionTitle();
 
-  const handleLogout = () => {
-    dispatch(logout());
+  const handleLogoutClick = () => {
+    setShowLogoutModal(true);
+  };
+
+  const handleLogoutConfirm = async () => {
+    setIsLoggingOut(true);
+    try {
+      dispatch(logout());
+    } catch (error) {
+      console.error("Logout failed:", error);
+      setIsLoggingOut(false);
+    }
   };
 
   const handleToggle = () => {
@@ -303,58 +299,61 @@ export const Sidebar = ({ variant = "admin" }) => {
   };
 
   return (
-    <SidebarContainer $collapsed={collapsed}>
-      <ToggleButton onClick={handleToggle} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-        {collapsed ? <ChevronRight /> : <ChevronLeft />}
-      </ToggleButton>
+    <>
+      <SidebarContainer $collapsed={collapsed}>
+        <ToggleButton onClick={handleToggle} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          {collapsed ? <ChevronRight /> : <ChevronLeft />}
+        </ToggleButton>
 
-      <Logo $collapsed={collapsed}>
-        <LogoIcon>BH</LogoIcon>
-        <LogoText $collapsed={collapsed}>BNF Helpdesk</LogoText>
-      </Logo>
+        <Logo $collapsed={collapsed}>
+          <LogoIcon>BH</LogoIcon>
+          <LogoText $collapsed={collapsed}>BNF Helpdesk</LogoText>
+        </Logo>
 
-      <Nav $collapsed={collapsed}>
-        <NavSection>
-          <NavSectionTitle $collapsed={collapsed}>{sectionTitle}</NavSectionTitle>
-          {navItems.map((item) => (
-            <NavLinkStyled
-              key={item.path}
-              to={item.path}
-              end={item.exact}
-              $collapsed={collapsed}
-              title={collapsed ? item.label : undefined}
-            >
-              <IconWrapper>{item.icon}</IconWrapper>
-              <NavLabel $collapsed={collapsed}>{item.label}</NavLabel>
-            </NavLinkStyled>
-          ))}
-        </NavSection>
-      </Nav>
+        <Nav $collapsed={collapsed}>
+          <NavSection>
+            <NavSectionTitle $collapsed={collapsed}>{sectionTitle}</NavSectionTitle>
+            {navItems.map((item) => (
+              <NavLinkStyled
+                key={item.path}
+                to={item.path}
+                end={item.exact}
+                $collapsed={collapsed}
+                title={collapsed ? item.label : undefined}
+              >
+                <IconWrapper>{item.icon}</IconWrapper>
+                <NavLabel $collapsed={collapsed}>{item.label}</NavLabel>
+              </NavLinkStyled>
+            ))}
+          </NavSection>
+        </Nav>
 
-      <UserSection $collapsed={collapsed}>
-        <UserInfo $collapsed={collapsed}>
-          <Avatar name={user?.name} size="sm" status="online" />
-          <UserDetails $collapsed={collapsed}>
-            <UserName>{user?.name || "User"}</UserName>
-            <UserRole>{user?.role || "admin"}</UserRole>
-          </UserDetails>
-        </UserInfo>
-        <LogoutButtonWrapper $collapsed={collapsed}>
-          <Button
-            variant="ghost"
-            size="sm"
-            fullWidth
-            leftIcon={<LogOut size={18} />}
-            onClick={handleLogout}
-          >
-            Sign Out
-          </Button>
-        </LogoutButtonWrapper>
-        <LogoutIconButton $show={collapsed} onClick={handleLogout} title="Sign Out">
-          <LogOut size={18} />
-        </LogoutIconButton>
-      </UserSection>
-    </SidebarContainer>
+        <UserSection $collapsed={collapsed}>
+          {collapsed ? (
+            <>
+              <CollapsedUserButton title={fullName}>
+                <Avatar name={fullName} src={user?.avatarUrl} size="sm" status="online" />
+              </CollapsedUserButton>
+              <CollapsedLogoutButton onClick={handleLogoutClick} title="Sign Out">
+                <LogOut size={18} />
+              </CollapsedLogoutButton>
+            </>
+          ) : (
+            <ProfileDropdown
+              collapsed={collapsed}
+              onLogoutClick={handleLogoutClick}
+            />
+          )}
+        </UserSection>
+      </SidebarContainer>
+
+      <LogoutConfirmationModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        onConfirm={handleLogoutConfirm}
+        isLoading={isLoggingOut}
+      />
+    </>
   );
 };
 

@@ -18,6 +18,12 @@ variable "cloudfront_distribution_arn" {
   default     = null
 }
 
+variable "enable_cloudfront_policy" {
+  description = "Enable CloudFront bucket policy (set to true after CloudFront is created)"
+  type        = bool
+  default     = false
+}
+
 variable "allowed_origins" {
   description = "Allowed origins for CORS on attachments bucket"
   type        = list(string)

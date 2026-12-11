@@ -128,6 +128,49 @@ export class MessageRepository extends BaseRepository<
             order: [['createdAt', 'DESC']],
         });
     }
+
+    async countUnreadByConversation(conversationId: string): Promise<number> {
+        return this.count({
+            conversationId,
+            senderType: SenderType.CUSTOMER,
+            [Op.or as unknown as string]: [
+                { isRead: false },
+                { isRead: null },
+            ],
+            isInternalNote: false,
+        } as never);
+    }
+
+    async countUnreadByConversations(conversationIds: string[]): Promise<Map<string, number>> {
+        if (conversationIds.length === 0) {
+            return new Map();
+        }
+
+        const results = await Message.findAll({
+            where: {
+                conversationId: { [Op.in]: conversationIds },
+                senderType: SenderType.CUSTOMER,
+                [Op.or]: [
+                    { isRead: false },
+                    { isRead: null },
+                ],
+                isInternalNote: false,
+            },
+            attributes: [
+                'conversationId',
+                [Message.sequelize!.fn('COUNT', Message.sequelize!.col('id')), 'count'],
+            ],
+            group: ['conversationId'],
+            raw: true,
+        });
+
+        const countMap = new Map<string, number>();
+        for (const row of results as unknown as { conversationId: string; count: string }[]) {
+            countMap.set(row.conversationId, parseInt(row.count, 10));
+        }
+
+        return countMap;
+    }
 }
 
 export const messageRepository = new MessageRepository();

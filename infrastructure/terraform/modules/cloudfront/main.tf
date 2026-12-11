@@ -96,14 +96,6 @@ resource "aws_cloudfront_distribution" "main" {
     }
   }
 
-  # Security headers
-  dynamic "default_cache_behavior" {
-    for_each = var.response_headers_policy_id != null ? [] : []
-    content {
-      response_headers_policy_id = var.response_headers_policy_id
-    }
-  }
-
   tags = merge(var.tags, {
     Name = "${var.project_name}-${var.environment}-cloudfront"
   })

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useSelector } from "react-redux";
 import styled from "styled-components";
 import {
   CheckCircle,
@@ -96,6 +97,9 @@ export const CaseActions = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dropdownRef = useRef(null);
 
+  const user = useSelector((state) => state.auth.user);
+  const userRole = user?.role?.toUpperCase();
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -153,7 +157,7 @@ export const CaseActions = ({
 
   const agentOptions = agents.map((agent) => ({
     value: agent.id,
-    label: agent.name,
+    label: agent.name || `${agent.firstName || ""} ${agent.lastName || ""}`.trim() || "Unknown",
   }));
 
   const getModalConfig = () => {
@@ -305,14 +309,20 @@ export const CaseActions = ({
             <DropdownMenu>
               {!isClosed && (
                 <>
-                  <DropdownItem onClick={() => openModal("assign")}>
-                    <UserPlus size={16} />
-                    Assign
-                  </DropdownItem>
-                  <DropdownItem onClick={() => openModal("escalate")}>
-                    <ArrowUpRight size={16} />
-                    Escalate
-                  </DropdownItem>
+                  {/* Assign: Show for GRO, Supervisor, Admin (not for Agent) */}
+                  {userRole !== "AGENT" && (
+                    <DropdownItem onClick={() => openModal("assign")}>
+                      <UserPlus size={16} />
+                      Assign
+                    </DropdownItem>
+                  )}
+                  {/* Escalate: Show for Agent, Supervisor, Admin (not for GRO - they're the top) */}
+                  {userRole !== "GRO" && (
+                    <DropdownItem onClick={() => openModal("escalate")}>
+                      <ArrowUpRight size={16} />
+                      Escalate
+                    </DropdownItem>
+                  )}
                   {!isResolved && (
                     <DropdownItem onClick={() => openModal("resolve")}>
                       <CheckCircle size={16} />

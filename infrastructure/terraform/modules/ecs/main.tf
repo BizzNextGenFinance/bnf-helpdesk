@@ -252,9 +252,9 @@ resource "aws_ecs_service" "backend" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = var.private_subnet_ids
+    subnets          = var.subnet_ids
     security_groups  = [var.ecs_security_group_id]
-    assign_public_ip = false
+    assign_public_ip = var.assign_public_ip
   }
 
   load_balancer {
@@ -263,10 +263,8 @@ resource "aws_ecs_service" "backend" {
     container_port   = 3000
   }
 
-  deployment_configuration {
-    minimum_healthy_percent = 50
-    maximum_percent         = 200
-  }
+  deployment_minimum_healthy_percent = 50
+  deployment_maximum_percent         = 200
 
   tags = var.tags
 
@@ -284,9 +282,9 @@ resource "aws_ecs_service" "ai_engine" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = var.private_subnet_ids
+    subnets          = var.subnet_ids
     security_groups  = [var.ecs_security_group_id]
-    assign_public_ip = false
+    assign_public_ip = var.assign_public_ip
   }
 
   load_balancer {
@@ -295,10 +293,8 @@ resource "aws_ecs_service" "ai_engine" {
     container_port   = 8000
   }
 
-  deployment_configuration {
-    minimum_healthy_percent = 50
-    maximum_percent         = 200
-  }
+  deployment_minimum_healthy_percent = 50
+  deployment_maximum_percent         = 200
 
   tags = var.tags
 

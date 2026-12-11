@@ -37,8 +37,9 @@ resource "aws_s3_bucket_public_access_block" "frontend" {
 }
 
 # Frontend bucket policy for CloudFront OAC
+# Note: This will be applied after CloudFront is created
 resource "aws_s3_bucket_policy" "frontend" {
-  count  = var.cloudfront_distribution_arn != null ? 1 : 0
+  count  = var.enable_cloudfront_policy ? 1 : 0
   bucket = aws_s3_bucket.frontend.id
 
   policy = jsonencode({
@@ -117,6 +118,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "attachments" {
   rule {
     id     = "cleanup-old-attachments"
     status = "Enabled"
+
+    filter {
+      prefix = ""
+    }
 
     expiration {
       days = var.attachments_lifecycle_days

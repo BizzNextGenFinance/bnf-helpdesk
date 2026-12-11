@@ -23,6 +23,18 @@ export const AuthService = {
       data: { currentPassword, newPassword },
     });
   },
+
+  logoutAll: () => {
+    return ApiService.post(URLS.logoutAll);
+  },
+
+  getSessions: () => {
+    return ApiService.get(URLS.sessions);
+  },
+
+  revokeSession: (sessionId) => {
+    return ApiService.delete(URLS.revokeSession(sessionId));
+  },
 };
 
 export default AuthService;

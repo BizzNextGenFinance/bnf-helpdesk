@@ -129,10 +129,37 @@ module "s3" {
   environment     = var.environment
   allowed_origins = ["*"]
 
-  # Will be set after CloudFront is created
-  cloudfront_distribution_arn = module.cloudfront.distribution_arn
+  # CloudFront policy handled separately below to avoid cycle
+  enable_cloudfront_policy = false
 
   tags = local.tags
+}
+
+# S3 bucket policy for CloudFront (created separately to avoid cycle)
+resource "aws_s3_bucket_policy" "frontend_cloudfront" {
+  bucket = module.s3.frontend_bucket_id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowCloudFrontServicePrincipal"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action   = "s3:GetObject"
+        Resource = "${module.s3.frontend_bucket_arn}/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = module.cloudfront.distribution_arn
+          }
+        }
+      }
+    ]
+  })
+
+  depends_on = [module.cloudfront, module.s3]
 }
 
 # ============================================
@@ -208,9 +235,10 @@ module "ecs" {
   environment  = var.environment
   aws_region   = var.aws_region
 
-  # Network
-  private_subnet_ids    = module.vpc.private_subnet_ids
+  # Network - use public subnets if no NAT Gateway
+  subnet_ids            = var.enable_nat_gateway ? module.vpc.private_subnet_ids : module.vpc.public_subnet_ids
   ecs_security_group_id = module.vpc.ecs_security_group_id
+  assign_public_ip      = !var.enable_nat_gateway
 
   # Target Groups
   backend_target_group_arn   = module.alb.backend_target_group_arn

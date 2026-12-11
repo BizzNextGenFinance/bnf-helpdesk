@@ -3,10 +3,13 @@ export {
     ISmsProvider,
     Msg91Provider,
     TwilioProvider,
+    SnsProvider,
     MockSmsProvider,
     getSmsProvider,
     getFallbackSmsProvider,
     sendSmsWithFallback,
+    resetProviders,
+    getProviderConfig,
 } from './sms';
 
 // Email Providers

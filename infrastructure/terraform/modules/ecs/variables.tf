@@ -18,14 +18,20 @@ variable "aws_region" {
 }
 
 # Network
-variable "private_subnet_ids" {
-  description = "List of private subnet IDs"
+variable "subnet_ids" {
+  description = "List of subnet IDs for ECS tasks"
   type        = list(string)
 }
 
 variable "ecs_security_group_id" {
   description = "Security group ID for ECS tasks"
   type        = string
+}
+
+variable "assign_public_ip" {
+  description = "Assign public IP to ECS tasks (required if no NAT Gateway)"
+  type        = bool
+  default     = false
 }
 
 # Target Groups

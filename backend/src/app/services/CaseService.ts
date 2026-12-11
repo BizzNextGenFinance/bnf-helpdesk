@@ -191,6 +191,7 @@ export interface CaseResponse {
     closedBy: UserBasicInfo | null;
     createdAt: Date;
     updatedAt: Date;
+    unreadCount?: number;
 }
 
 export interface CaseNoteResponse {
@@ -312,8 +313,25 @@ class CaseService {
         categoryName?: string
     ): Promise<string | undefined> {
         try {
-            const conversation = await conversationRepository.findByCaseId(caseId);
-            if (!conversation) return undefined;
+            // First try to find conversation linked to this case
+            let conversation = await conversationRepository.findByCaseId(caseId);
+
+            // If no conversation linked yet, try to find by customer mobile from the case
+            if (!conversation) {
+                const caseData = await caseRepository.findById(caseId);
+                if (caseData?.customerMobile) {
+                    const conversations = await conversationRepository.findByCustomerMobile(caseData.customerMobile);
+                    // Get the most recent active conversation
+                    conversation = conversations.find(c => c.isActive) || conversations[0];
+                    logger.debug({ caseId, customerMobile: caseData.customerMobile, found: !!conversation },
+                        'Looking up conversation by customer mobile');
+                }
+            }
+
+            if (!conversation) {
+                logger.debug({ caseId }, 'No conversation found for case');
+                return undefined;
+            }
 
             const messages = await messageRepository.findByConversation(conversation.id, {
                 limit: 50,
@@ -548,7 +566,22 @@ class CaseService {
 
         const result = await caseRepository.findWithFilters(repoFilters, pagination);
 
-        const data = result.data.map((c) => this.toCaseResponse(c));
+        // Get unread message counts for all cases
+        const caseIds = result.data.map((c) => c.id);
+        const caseToConversation = await conversationRepository.findByCaseIds(caseIds);
+        const conversationIds = Array.from(caseToConversation.values());
+        const unreadCounts = await messageRepository.countUnreadByConversations(conversationIds);
+
+        // Build a map from caseId to unreadCount
+        const caseUnreadCounts = new Map<string, number>();
+        Array.from(caseToConversation.entries()).forEach(([caseId, convId]) => {
+            caseUnreadCounts.set(caseId, unreadCounts.get(convId) || 0);
+        });
+
+        const data = result.data.map((c) => ({
+            ...this.toCaseResponse(c),
+            unreadCount: caseUnreadCounts.get(c.id) || 0,
+        }));
 
         return {
             data,

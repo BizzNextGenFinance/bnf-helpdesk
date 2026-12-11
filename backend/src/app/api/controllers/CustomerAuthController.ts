@@ -36,7 +36,15 @@ class CustomerAuthController {
                 return;
             }
 
-            await otpService.requestOtp(mobile, name);
+            const result = await otpService.requestOtp(mobile, name);
+
+            if (!result.success) {
+                res.status(500).json({
+                    success: false,
+                    error: { code: 'AE-CUST006', message: result.error || 'Failed to send OTP' },
+                });
+                return;
+            }
 
             res.status(200).json({
                 success: true,

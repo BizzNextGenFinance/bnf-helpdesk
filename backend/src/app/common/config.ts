@@ -36,6 +36,7 @@ const envSchema = z.object({
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_SENDER_ID: z.string().default('BNFHLP'),
     MSG91_DLT_TE_ID: z.string().optional(),
+    MSG91_OTP_TEMPLATE_ID: z.string().optional(),
     MSG91_ROUTE: z.string().default('4'),
 
     // SMS - Twilio (Fallback)
@@ -70,6 +71,9 @@ const envSchema = z.object({
     NOTIFICATION_USE_MOCK: z.string().default('true'),
     NOTIFICATION_SMS_USE_MOCK: z.string().optional(), // Override for SMS only
     NOTIFICATION_EMAIL_USE_MOCK: z.string().optional(), // Override for email only
+
+    // SMS Provider Priority (msg91 | sns | twilio) - default: msg91
+    SMS_PRIMARY_PROVIDER: z.enum(['msg91', 'sns', 'twilio']).default('msg91'),
 
     AWS_REGION: z.string().default('ap-south-1'),
     AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -174,10 +178,12 @@ export const env = {
     notification: {
         sms: {
             enabled: parsed.data.NOTIFICATION_SMS_ENABLED === 'true',
+            primaryProvider: parsed.data.SMS_PRIMARY_PROVIDER as 'msg91' | 'sns' | 'twilio',
             msg91: {
                 authKey: parsed.data.MSG91_AUTH_KEY,
                 senderId: parsed.data.MSG91_SENDER_ID,
                 dltTeId: parsed.data.MSG91_DLT_TE_ID,
+                otpTemplateId: parsed.data.MSG91_OTP_TEMPLATE_ID,
                 route: parsed.data.MSG91_ROUTE,
             },
             twilio: {

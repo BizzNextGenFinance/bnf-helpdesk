@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
 import {
     Conversation,
@@ -146,6 +147,29 @@ export class ConversationRepository extends BaseRepository<
                 },
             ],
         });
+    }
+
+    async findByCaseIds(caseIds: string[]): Promise<Map<string, string>> {
+        if (caseIds.length === 0) {
+            return new Map();
+        }
+
+        const conversations = await Conversation.findAll({
+            where: {
+                caseId: { [Op.in]: caseIds },
+            },
+            attributes: ['id', 'caseId'],
+            raw: true,
+        });
+
+        const caseToConversation = new Map<string, string>();
+        for (const conv of conversations) {
+            if (conv.caseId) {
+                caseToConversation.set(conv.caseId, conv.id);
+            }
+        }
+
+        return caseToConversation;
     }
 }
 

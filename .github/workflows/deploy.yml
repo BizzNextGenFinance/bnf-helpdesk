@@ -1,0 +1,332 @@
+# ============================================
+# CD Pipeline - Deployment
+# ============================================
+# Trigger: MANUAL ONLY
+# Purpose: Build and deploy to AWS
+#
+# How to trigger:
+#   1. GitHub UI: Actions → Deploy → Run workflow
+#   2. GitHub CLI: gh workflow run deploy.yml -f environment=dev
+#   3. API: POST /repos/{owner}/{repo}/actions/workflows/deploy.yml/dispatches
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prod
+      skip_ci:
+        description: 'Skip CI checks (use with caution)'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  AWS_REGION: ap-south-1
+  NODE_VERSION: '20'
+
+jobs:
+  # ==========================================
+  # Pre-flight: Run CI checks (unless skipped)
+  # ==========================================
+  pre-flight:
+    name: Pre-flight Checks
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.skip_ci != 'true' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Backend - Quick validation
+        working-directory: backend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Frontend - Quick validation
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_API_BASE_URL: https://api.example.com
+          VITE_WS_URL: wss://api.example.com
+
+  # ==========================================
+  # Build and Push Docker Images
+  # ==========================================
+  build-push:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    needs: [pre-flight]
+    if: always() && (needs.pre-flight.result == 'success' || needs.pre-flight.result == 'skipped')
+    outputs:
+      image_tag: ${{ steps.set-tag.outputs.tag }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set image tag
+        id: set-tag
+        run: |
+          TAG="${{ github.sha }}-$(date +%Y%m%d%H%M%S)"
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "Using image tag: ${TAG}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set ECR registry
+        id: ecr
+        run: |
+          echo "registry=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com" >> $GITHUB_OUTPUT
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/bnf-helpdesk-${{ github.event.inputs.environment }}-backend:${{ steps.set-tag.outputs.tag }}
+            ${{ steps.ecr.outputs.registry }}/bnf-helpdesk-${{ github.event.inputs.environment }}-backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push AI Engine
+        uses: docker/build-push-action@v5
+        with:
+          context: ./ai-engine
+          file: ./ai-engine/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/bnf-helpdesk-${{ github.event.inputs.environment }}-ai-engine:${{ steps.set-tag.outputs.tag }}
+            ${{ steps.ecr.outputs.registry }}/bnf-helpdesk-${{ github.event.inputs.environment }}-ai-engine:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ==========================================
+  # Deploy Backend to ECS
+  # ==========================================
+  deploy-backend:
+    name: Deploy Backend
+    runs-on: ubuntu-latest
+    needs: [build-push]
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set variables
+        id: vars
+        run: |
+          echo "cluster=bnf-helpdesk-${{ github.event.inputs.environment }}-cluster" >> $GITHUB_OUTPUT
+          echo "service=bnf-helpdesk-${{ github.event.inputs.environment }}-backend" >> $GITHUB_OUTPUT
+          echo "task_def=bnf-helpdesk-${{ github.event.inputs.environment }}-backend" >> $GITHUB_OUTPUT
+          echo "registry=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com" >> $GITHUB_OUTPUT
+
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition ${{ steps.vars.outputs.task_def }} \
+            --query taskDefinition > task-definition.json
+
+      - name: Update task definition with new image
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: backend
+          image: ${{ steps.vars.outputs.registry }}/bnf-helpdesk-${{ github.event.inputs.environment }}-backend:${{ needs.build-push.outputs.image_tag }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: ${{ steps.vars.outputs.service }}
+          cluster: ${{ steps.vars.outputs.cluster }}
+          wait-for-service-stability: true
+
+  # ==========================================
+  # Deploy AI Engine to ECS
+  # ==========================================
+  deploy-ai-engine:
+    name: Deploy AI Engine
+    runs-on: ubuntu-latest
+    needs: [build-push]
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set variables
+        id: vars
+        run: |
+          echo "cluster=bnf-helpdesk-${{ github.event.inputs.environment }}-cluster" >> $GITHUB_OUTPUT
+          echo "service=bnf-helpdesk-${{ github.event.inputs.environment }}-ai-engine" >> $GITHUB_OUTPUT
+          echo "task_def=bnf-helpdesk-${{ github.event.inputs.environment }}-ai-engine" >> $GITHUB_OUTPUT
+          echo "registry=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com" >> $GITHUB_OUTPUT
+
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition ${{ steps.vars.outputs.task_def }} \
+            --query taskDefinition > task-definition.json
+
+      - name: Update task definition with new image
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ai-engine
+          image: ${{ steps.vars.outputs.registry }}/bnf-helpdesk-${{ github.event.inputs.environment }}-ai-engine:${{ needs.build-push.outputs.image_tag }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: ${{ steps.vars.outputs.service }}
+          cluster: ${{ steps.vars.outputs.cluster }}
+          wait-for-service-stability: true
+
+  # ==========================================
+  # Deploy Frontend to S3 + CloudFront
+  # ==========================================
+  deploy-frontend:
+    name: Deploy Frontend
+    runs-on: ubuntu-latest
+    needs: [build-push]
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Set environment URLs
+        id: urls
+        run: |
+          if [ "${{ github.event.inputs.environment }}" == "prod" ]; then
+            echo "api_url=${{ secrets.PROD_API_URL }}" >> $GITHUB_OUTPUT
+            echo "ws_url=${{ secrets.PROD_WS_URL }}" >> $GITHUB_OUTPUT
+            echo "bucket=${{ secrets.PROD_FRONTEND_BUCKET }}" >> $GITHUB_OUTPUT
+            echo "cf_id=${{ secrets.PROD_CLOUDFRONT_ID }}" >> $GITHUB_OUTPUT
+          else
+            echo "api_url=${{ secrets.DEV_API_URL }}" >> $GITHUB_OUTPUT
+            echo "ws_url=${{ secrets.DEV_WS_URL }}" >> $GITHUB_OUTPUT
+            echo "bucket=${{ secrets.DEV_FRONTEND_BUCKET }}" >> $GITHUB_OUTPUT
+            echo "cf_id=${{ secrets.DEV_CLOUDFRONT_ID }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ steps.urls.outputs.api_url }}
+          VITE_WS_URL: ${{ steps.urls.outputs.ws_url }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync to S3
+        run: |
+          # Upload assets with long cache
+          aws s3 sync frontend/dist/ s3://${{ steps.urls.outputs.bucket }}/ \
+            --delete \
+            --cache-control "public, max-age=31536000" \
+            --exclude "index.html"
+
+          # Upload index.html with no cache
+          aws s3 cp frontend/dist/index.html s3://${{ steps.urls.outputs.bucket }}/index.html \
+            --cache-control "no-cache, no-store, must-revalidate"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ steps.urls.outputs.cf_id }} \
+            --paths "/*"
+
+  # ==========================================
+  # Deployment Summary
+  # ==========================================
+  summary:
+    name: Deployment Summary
+    runs-on: ubuntu-latest
+    needs: [build-push, deploy-backend, deploy-ai-engine, deploy-frontend]
+    if: always()
+
+    steps:
+      - name: Create Summary
+        run: |
+          echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** \`${{ github.event.inputs.environment }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Image Tag:** \`${{ needs.build-push.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Triggered by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Time:** $(date)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | ${{ needs.deploy-backend.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| AI Engine | ${{ needs.deploy-ai-engine.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | ${{ needs.deploy-frontend.result }} |" >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ needs.deploy-backend.result }}" == "success" ] && \
+             [ "${{ needs.deploy-ai-engine.result }}" == "success" ] && \
+             [ "${{ needs.deploy-frontend.result }}" == "success" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "✅ **Deployment Successful!**" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "❌ **Deployment had issues - check logs above**" >> $GITHUB_STEP_SUMMARY
+          fi

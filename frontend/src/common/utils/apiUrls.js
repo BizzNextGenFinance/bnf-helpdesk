@@ -18,6 +18,9 @@ export const URLS = {
   refresh: toApiUrl("/api/v1/auth/refresh"),
   me: toApiUrl("/api/v1/auth/me"),
   changePassword: toApiUrl("/api/v1/auth/change-password"),
+  logoutAll: toApiUrl("/api/v1/auth/logout-all"),
+  sessions: toApiUrl("/api/v1/auth/sessions"),
+  revokeSession: (sessionId) => toApiUrl(`/api/v1/auth/sessions/${sessionId}`),
 
   // Users
   users: toApiUrl("/api/v1/users"),

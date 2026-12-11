@@ -9,6 +9,7 @@ const CardContainer = styled.div`
   cursor: pointer;
   border-bottom: 1px solid var(--Color-Border-Subtle);
   transition: background 0.15s ease;
+  position: relative;
 
   ${({ $selected }) =>
     $selected &&
@@ -23,10 +24,13 @@ const CardContainer = styled.div`
       $selected ? "var(--Color-Action-Primary-Light)" : "var(--Color-Background-Hover)"};
   }
 
-  ${({ $unread }) =>
+  ${({ $unread, $selected }) =>
     $unread &&
+    !$selected &&
     css`
-      background: var(--Color-Status-Info-Light);
+      background: var(--Color-Action-Primary-Light);
+      border-left: 3px solid var(--Color-Action-Primary);
+      padding-left: calc(var(--Space-4) - 3px);
     `}
 `;
 
@@ -41,12 +45,26 @@ const Content = styled.div`
 
 const CustomerName = styled.div`
   font-size: var(--Font-Size-Base);
-  font-weight: var(--Font-Weight-Medium);
+  font-weight: ${({ $unread }) => $unread ? "var(--Font-Weight-Semibold)" : "var(--Font-Weight-Medium)"};
   color: var(--Color-Text-Bold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   margin-bottom: 2px;
+`;
+
+const UnreadBadge = styled.div`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: var(--Font-Weight-Semibold);
+  color: var(--Color-Text-Inverse);
+  background: var(--Color-Action-Primary);
+  border-radius: var(--Radius-Full);
 `;
 
 const CaseNumber = styled.div`
@@ -75,16 +93,16 @@ const EscalatedBadge = styled.div`
 export const CaseCard = ({
   caseData,
   selected = false,
-  unread = false,
   onClick,
 }) => {
-  const { id, caseNumber, isEscalated } = caseData;
+  const { id, caseNumber, isEscalated, unreadCount = 0 } = caseData;
   const customerName = caseData.customerName || "Unknown Customer";
+  const hasUnread = unreadCount > 0;
 
   return (
     <CardContainer
       $selected={selected}
-      $unread={unread}
+      $unread={hasUnread}
       role="button"
       tabIndex={0}
       onClick={() => onClick?.(id)}
@@ -100,7 +118,7 @@ export const CaseCard = ({
       </AvatarWrapper>
 
       <Content>
-        <CustomerName>{customerName}</CustomerName>
+        <CustomerName $unread={hasUnread}>{customerName}</CustomerName>
         <InfoRow>
           <CaseNumber>{caseNumber}</CaseNumber>
           {isEscalated && (
@@ -108,6 +126,11 @@ export const CaseCard = ({
               <AlertTriangle size={10} />
               Escalated
             </EscalatedBadge>
+          )}
+          {hasUnread && (
+            <UnreadBadge title={`${unreadCount} unread message${unreadCount > 1 ? 's' : ''}`}>
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </UnreadBadge>
           )}
         </InfoRow>
       </Content>
