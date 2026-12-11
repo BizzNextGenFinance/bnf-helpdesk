@@ -29,8 +29,6 @@ const CardContainer = styled.div`
     !$selected &&
     css`
       background: var(--Color-Action-Primary-Light);
-      border-left: 3px solid var(--Color-Action-Primary);
-      padding-left: calc(var(--Space-4) - 3px);
     `}
 `;
 
@@ -53,18 +51,12 @@ const CustomerName = styled.div`
   margin-bottom: 2px;
 `;
 
-const UnreadBadge = styled.div`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: var(--Font-Weight-Semibold);
-  color: var(--Color-Text-Inverse);
+const UnreadDot = styled.div`
+  width: 8px;
+  height: 8px;
   background: var(--Color-Action-Primary);
   border-radius: var(--Radius-Full);
+  flex-shrink: 0;
 `;
 
 const CaseNumber = styled.div`
@@ -127,11 +119,7 @@ export const CaseCard = ({
               Escalated
             </EscalatedBadge>
           )}
-          {hasUnread && (
-            <UnreadBadge title={`${unreadCount} unread message${unreadCount > 1 ? 's' : ''}`}>
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </UnreadBadge>
-          )}
+          {hasUnread && <UnreadDot title="New messages" />}
         </InfoRow>
       </Content>
     </CardContainer>

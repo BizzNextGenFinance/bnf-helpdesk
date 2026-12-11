@@ -15,10 +15,15 @@ const InputContainer = styled.div`
   border: 1px solid ${({ hasError }) => (hasError ? "var(--Color-Action-Danger)" : "var(--Color-Border-Default)")};
   border-radius: var(--Radius-MD);
   background: ${({ disabled }) => (disabled ? "var(--Color-Background-Subtle)" : "var(--Color-Background-Default)")};
-  transition: border-color 0.2s;
+  transition: border-color var(--Transition-Fast), box-shadow var(--Transition-Fast);
+
+  &:hover:not(:focus-within) {
+    border-color: ${({ hasError, disabled }) => !disabled && (hasError ? "var(--Color-Action-Danger)" : "var(--Color-Border-Bold)")};
+  }
 
   &:focus-within {
     border-color: ${({ hasError }) => (hasError ? "var(--Color-Action-Danger)" : "var(--Color-Action-Primary)")};
+    box-shadow: ${({ hasError }) => hasError ? "var(--Focus-Ring-Danger)" : "var(--Focus-Ring)"};
   }
 
   ${({ disabled }) => disabled && disabledStyles}

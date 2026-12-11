@@ -680,6 +680,34 @@ class CaseController {
             next(error);
         }
     }
+
+    async markMessagesAsRead(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const result = await caseService.markMessagesAsRead(id);
+
+            res.status(200).json({
+                success: true,
+                data: result,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const caseController = new CaseController();

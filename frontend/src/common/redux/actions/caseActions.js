@@ -290,6 +290,25 @@ export const fetchMessages = (caseId) => async (dispatch) => {
   }
 };
 
+// Mark messages as read when agent opens a case
+export const markMessagesAsRead = (caseId) => async (dispatch, getState) => {
+  try {
+    await CaseService.markMessagesAsRead(caseId);
+    // Update the unread count in the case list
+    const { cases, pagination } = getState().cases;
+    const updatedCases = cases.map((c) =>
+      c.id === caseId ? { ...c, unreadCount: 0 } : c
+    );
+    dispatch({
+      type: CASES_FETCH_SUCCESS,
+      payload: { cases: updatedCases, pagination },
+    });
+  } catch (error) {
+    // Silently fail - not critical
+    console.error("Failed to mark messages as read:", error);
+  }
+};
+
 // Send message (with optional file attachment)
 export const sendMessage = (caseId, content, isInternal = false, file = null) => async (dispatch) => {
   try {

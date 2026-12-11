@@ -20,6 +20,7 @@ import {
   leaveCaseHandover,
   addNote,
   sendMessage,
+  markMessagesAsRead,
 } from "../redux/actions/caseActions";
 
 export const useCases = () => {
@@ -56,11 +57,13 @@ export const useCases = () => {
     [dispatch, filters]
   );
 
-  // Load single case with details
+  // Load single case with details and mark messages as read
   const loadCase = useCallback(
     async (caseId) => {
       dispatch(selectCase(caseId));
       await dispatch(fetchCase(caseId));
+      // Mark messages as read when agent opens the case
+      dispatch(markMessagesAsRead(caseId));
     },
     [dispatch]
   );

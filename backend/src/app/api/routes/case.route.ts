@@ -245,6 +245,14 @@ router.post(
     caseController.sendMessage.bind(caseController)
 );
 
+// Mark messages as read when agent views a case
+router.post(
+    '/:id/messages/read',
+    requireAuth,
+    validate(caseIdParamSchema),
+    caseController.markMessagesAsRead.bind(caseController)
+);
+
 router.post(
     '/:id/attachments',
     requireAuth,

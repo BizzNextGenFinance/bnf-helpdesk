@@ -92,6 +92,10 @@ export const CaseService = {
     return ApiService.get(`${URLS.caseMessages(id)}${queryString}`);
   },
 
+  markMessagesAsRead: (id) => {
+    return ApiService.post(`${URLS.caseMessages(id)}/read`);
+  },
+
   sendMessage: (id, messageData, file = null) => {
     if (file) {
       const formData = new FormData();

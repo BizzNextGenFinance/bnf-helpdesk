@@ -169,12 +169,17 @@ export const FilterTab = styled.button`
   border-bottom: 2px solid
     ${({ $active }) => ($active ? "var(--Color-Action-Primary)" : "transparent")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color var(--Transition-Fast), background var(--Transition-Fast), border-color var(--Transition-Fast);
   margin-bottom: -1px;
 
-  &:hover {
+  &:hover:not([disabled]) {
     color: var(--Color-Action-Primary);
     background: var(--Color-Background-Hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--Color-Action-Primary);
   }
 `;
 
@@ -386,11 +391,17 @@ export const Tab = styled.button`
   border-bottom: 2px solid
     ${({ $active }) => ($active ? "var(--Color-Action-Primary)" : "transparent")};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color var(--Transition-Fast), background var(--Transition-Fast), border-color var(--Transition-Fast);
   margin-bottom: -1px;
 
-  &:hover {
+  &:hover:not([disabled]) {
     color: var(--Color-Action-Primary);
+    background: var(--Color-Background-Hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--Color-Action-Primary);
   }
 `;
 

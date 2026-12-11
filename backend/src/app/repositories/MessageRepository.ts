@@ -115,6 +115,25 @@ export class MessageRepository extends BaseRepository<
         );
     }
 
+    async markAllAsReadByConversation(conversationId: string, options?: BaseRepositoryOptions): Promise<number> {
+        const [affectedCount] = await Message.update(
+            { isRead: true, readAt: new Date() },
+            {
+                where: {
+                    conversationId,
+                    senderType: SenderType.CUSTOMER,
+                    [Op.or]: [
+                        { isRead: false },
+                        { isRead: null },
+                    ],
+                    isInternalNote: false,
+                },
+                transaction: options?.transaction,
+            }
+        );
+        return affectedCount;
+    }
+
     async countByConversation(
         conversationId: string,
         options?: BaseRepositoryOptions

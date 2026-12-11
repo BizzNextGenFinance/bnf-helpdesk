@@ -11,16 +11,30 @@ const StyledButton = styled.button`
   font-family: var(--Font-Family-Primary);
   font-weight: var(--Font-Weight-Medium);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color var(--Transition-Fast),
+              border-color var(--Transition-Fast),
+              color var(--Transition-Fast),
+              transform var(--Transition-Fast),
+              box-shadow var(--Transition-Fast);
   white-space: nowrap;
+  user-select: none;
 
   ${({ mode }) => buttonModeStyles[mode] || buttonModeStyles.primary}
   ${({ size }) => buttonSizeStyles[size] || buttonSizeStyles.md}
   ${({ block }) => block && css`width: 100%;`}
 
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--Focus-Ring);
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    transform: none;
   }
 `;
 

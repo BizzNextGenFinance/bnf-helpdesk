@@ -538,6 +538,18 @@ class CaseService {
         return this.getCaseById(caseData.id);
     }
 
+    async markMessagesAsRead(caseId: string): Promise<{ markedCount: number }> {
+        const conversation = await conversationRepository.findByCaseId(caseId);
+        if (!conversation) {
+            return { markedCount: 0 };
+        }
+
+        const markedCount = await messageRepository.markAllAsReadByConversation(conversation.id);
+        logger.info({ caseId, conversationId: conversation.id, markedCount }, 'Messages marked as read');
+
+        return { markedCount };
+    }
+
     async listCases(
         filters: CaseFilterDto,
         pagination: PaginationParams

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useLocation } from "react-router-dom";
 import styled from "styled-components";
-import { Mail, Lock, AlertCircle } from "lucide-react";
+import { Mail, Lock, AlertCircle, Check } from "lucide-react";
 import { login, clearAuthError } from "../../common/redux/actions/authActions";
 import Button from "../../common/components/Button";
 import Input from "../../common/components/Input";
@@ -40,6 +40,18 @@ const RightPanel = styled.div`
 const LoginCard = styled.div`
   width: 100%;
   max-width: 400px;
+  animation: fadeInUp 0.4s ease-out;
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 `;
 
 const Logo = styled.div`
@@ -117,19 +129,18 @@ const FeatureItem = styled.li`
   align-items: center;
   gap: var(--Space-3);
   padding: var(--Space-3) 0;
-  font-size: var(--Font-Size-LG);
+  font-size: var(--Font-Size-MD);
+`;
 
-  &::before {
-    content: "✓";
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    background: var(--Color-Overlay-Light);
-    border-radius: var(--Radius-Full);
-    font-size: var(--Font-Size-Base);
-  }
+const FeatureIcon = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--Color-Overlay-Light);
+  border-radius: var(--Radius-Full);
+  flex-shrink: 0;
 `;
 
 const LoginPage = () => {
@@ -242,10 +253,22 @@ const LoginPage = () => {
           </BrandDescription>
 
           <FeatureList>
-            <FeatureItem>Intelligent case routing & prioritization</FeatureItem>
-            <FeatureItem>Real-time SLA monitoring</FeatureItem>
-            <FeatureItem>AI-powered response suggestions</FeatureItem>
-            <FeatureItem>Comprehensive reporting & analytics</FeatureItem>
+            <FeatureItem>
+              <FeatureIcon><Check size={14} /></FeatureIcon>
+              Intelligent case routing & prioritization
+            </FeatureItem>
+            <FeatureItem>
+              <FeatureIcon><Check size={14} /></FeatureIcon>
+              Real-time SLA monitoring
+            </FeatureItem>
+            <FeatureItem>
+              <FeatureIcon><Check size={14} /></FeatureIcon>
+              AI-powered response suggestions
+            </FeatureItem>
+            <FeatureItem>
+              <FeatureIcon><Check size={14} /></FeatureIcon>
+              Comprehensive reporting & analytics
+            </FeatureItem>
           </FeatureList>
         </BrandContent>
       </RightPanel>
