@@ -6,6 +6,7 @@ import { Mail, Lock, AlertCircle } from "lucide-react";
 import { login, clearAuthError } from "../../common/redux/actions/authActions";
 import Button from "../../common/components/Button";
 import Input from "../../common/components/Input";
+import PasswordInput from "../../common/components/Input/PasswordInput";
 import { H1, H2, Body1, Form, Alert } from "../../common/components/global-styled-components";
 
 const PageContainer = styled.div`
@@ -216,8 +217,7 @@ const LoginPage = () => {
               error={formErrors.email}
             />
 
-            <Input
-              type="password"
+            <PasswordInput
               label="Password"
               placeholder="Enter your password"
               leftIcon={<Lock size={18} />}

@@ -18,9 +18,9 @@ export const AuthService = {
     return ApiService.post(URLS.refresh);
   },
 
-  changePassword: (currentPassword, newPassword) => {
+  changePassword: (currentPassword, newPassword, confirmPassword) => {
     return ApiService.post(URLS.changePassword, {
-      data: { currentPassword, newPassword },
+      data: { currentPassword, newPassword, confirmPassword },
     });
   },
 

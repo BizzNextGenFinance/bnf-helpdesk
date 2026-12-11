@@ -20,6 +20,7 @@ import {
 import { Card, CardHeader, CardBody } from "../../common/components/Card";
 import Button from "../../common/components/Button";
 import Input from "../../common/components/Input";
+import PasswordInput from "../../common/components/Input/PasswordInput";
 import Avatar from "../../common/components/Avatar";
 import { Tabs, TabPanel } from "../../common/components/Tabs";
 import {
@@ -398,7 +399,8 @@ const Profile = () => {
     try {
       await AuthService.changePassword(
         passwords.currentPassword,
-        passwords.newPassword
+        passwords.newPassword,
+        passwords.confirmPassword
       );
       setPasswordSuccess("Password changed successfully");
       setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -567,8 +569,7 @@ const Profile = () => {
                       )}
                       <FormGroup>
                         <FormLabel>Current Password</FormLabel>
-                        <Input
-                          type="password"
+                        <PasswordInput
                           name="currentPassword"
                           value={passwords.currentPassword}
                           onChange={handlePasswordChange}
@@ -578,8 +579,7 @@ const Profile = () => {
                       </FormGroup>
                       <FormGroup>
                         <FormLabel>New Password</FormLabel>
-                        <Input
-                          type="password"
+                        <PasswordInput
                           name="newPassword"
                           value={passwords.newPassword}
                           onChange={handlePasswordChange}
@@ -589,8 +589,7 @@ const Profile = () => {
                       </FormGroup>
                       <FormGroup>
                         <FormLabel>Confirm New Password</FormLabel>
-                        <Input
-                          type="password"
+                        <PasswordInput
                           name="confirmPassword"
                           value={passwords.confirmPassword}
                           onChange={handlePasswordChange}
