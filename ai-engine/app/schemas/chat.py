@@ -90,6 +90,10 @@ class ChatResponse(BaseModel):
     confidence: float = Field(default=0.8, ge=0.0, le=1.0, description="Response confidence")
     intent: Optional[str] = Field(None, description="Detected intent: LOAN_STATUS, COMPLAINT, etc")
 
+    # Implicit complaint detection (RBI compliance requirement)
+    complaint_detected: bool = Field(default=False, description="Whether implicit complaint was detected from sentiment/keywords")
+    complaint_signals: List[str] = Field(default_factory=list, description="Signals that indicated complaint: frustrated, angry_tone, repeated_issue, etc")
+
     # Handover decision
     requires_handover: bool = Field(default=False, description="Should hand over to human agent")
     handover_reason: Optional[str] = Field(None, description="Reason for handover")

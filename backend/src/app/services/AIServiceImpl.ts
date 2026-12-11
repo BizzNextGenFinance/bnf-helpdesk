@@ -249,12 +249,28 @@ class AIServiceImpl implements AIService {
                 }
             );
 
+            // Log if implicit complaint detected (for monitoring/analytics)
+            if (response.complaint_detected) {
+                logger.info({
+                    complaintDetected: true,
+                    signals: response.complaint_signals,
+                    intent: response.intent,
+                    caseCreated: response.case_created,
+                }, 'Implicit complaint detected by AI');
+            }
+
             return {
                 response: response.response,
                 confidence: response.confidence,
                 sources: response.sources,
                 requiresHumanReview: response.requires_human_review,
                 suggestedActions: response.suggested_actions,
+                // Implicit complaint detection (RBI compliance)
+                complaintDetected: response.complaint_detected,
+                complaintSignals: response.complaint_signals,
+                intent: response.intent,
+                caseCreated: response.case_created,
+                authStateChanged: response.auth_state_changed,
             };
         } catch (error) {
             logger.error({ error }, 'Response generation failed');

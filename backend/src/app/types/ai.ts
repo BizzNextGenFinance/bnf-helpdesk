@@ -9,6 +9,7 @@ export enum CustomerIntent {
     EMI_STATUS = 'EMI_STATUS',
     PAYMENT_ISSUE = 'PAYMENT_ISSUE',
     COMPLAINT = 'COMPLAINT',
+    IMPLICIT_COMPLAINT = 'IMPLICIT_COMPLAINT', // RBI compliance - detected from sentiment/keywords
     GENERAL_QUERY = 'GENERAL_QUERY',
     ESCALATION_REQUEST = 'ESCALATION_REQUEST',
     HUMAN_HANDOVER = 'HUMAN_HANDOVER',
@@ -97,6 +98,12 @@ export interface AIResponseResult {
     sources?: string[];
     requiresHumanReview: boolean;
     suggestedActions?: string[];
+    // Implicit complaint detection (RBI compliance)
+    complaintDetected?: boolean;
+    complaintSignals?: string[];
+    intent?: string;
+    caseCreated?: string; // Case number if AI created a case
+    authStateChanged?: boolean;
 }
 
 // Category Suggestion
@@ -213,6 +220,12 @@ export interface AIEngineGenerateResponseResponse {
     sources?: string[];
     requires_human_review: boolean;
     suggested_actions?: string[];
+    // Implicit complaint detection (RBI compliance)
+    complaint_detected?: boolean;
+    complaint_signals?: string[];
+    intent?: string;
+    case_created?: string;
+    auth_state_changed?: boolean;
 }
 
 export interface AIEngineSuggestCategoryRequest {

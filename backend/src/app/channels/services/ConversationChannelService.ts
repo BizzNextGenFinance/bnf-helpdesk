@@ -398,6 +398,27 @@ class ConversationChannelService {
                 conversationHistory,
             });
 
+            // Log implicit complaint detection (RBI compliance - audit trail)
+            if (aiResult.complaintDetected) {
+                logger.info({
+                    conversationId,
+                    intent: aiResult.intent,
+                    complaintDetected: true,
+                    complaintSignals: aiResult.complaintSignals,
+                    caseCreated: aiResult.caseCreated,
+                    isAuthenticated: conversation.isAuthenticated,
+                }, 'Implicit complaint detected - RBI compliance logging');
+
+                // If complaint detected but no case created (e.g., customer not authenticated)
+                // This is tracked for follow-up - authentication flow should complete first
+                if (!aiResult.caseCreated && !conversation.isAuthenticated) {
+                    logger.warn({
+                        conversationId,
+                        complaintSignals: aiResult.complaintSignals,
+                    }, 'Implicit complaint detected but customer not authenticated - case creation pending');
+                }
+            }
+
             // Sanitize AI response - remove any leaked thinking tags or internal markers
             const sanitizedContent = this.sanitizeAIResponse(aiResult.response);
 

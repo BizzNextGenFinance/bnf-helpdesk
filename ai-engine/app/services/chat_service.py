@@ -120,10 +120,20 @@ class ChatService:
                 context
             )
 
+            # Detect implicit complaints (RBI compliance)
+            complaint_detected, complaint_signals = self._detect_implicit_complaint(context.message)
+            detected_intent = self._detect_intent(context.message)
+
+            # Log complaint detection for monitoring
+            if complaint_detected:
+                logger.info(f"Implicit complaint detected - signals: {complaint_signals}")
+
             return ChatResponse(
                 response=final_response,
                 confidence=0.85 if not requires_handover else 0.4,
-                intent=self._detect_intent(context.message),
+                intent=detected_intent,
+                complaint_detected=complaint_detected,
+                complaint_signals=complaint_signals,
                 requires_handover=requires_handover,
                 handover_reason="Customer requested or AI unable to resolve" if requires_handover else None,
                 tools_called=tools_called,
@@ -138,6 +148,9 @@ class ChatService:
             logger.error(f"Chat service error: {e}", exc_info=True)
             processing_time_ms = int((time.time() - start_time) * 1000)
 
+            # Still check for implicit complaints even on error
+            complaint_detected, complaint_signals = self._detect_implicit_complaint(context.message)
+
             # Return fallback response with handover
             return ChatResponse(
                 response="I apologize, but I'm having trouble processing your request. "
@@ -147,6 +160,8 @@ class ChatService:
                 handover_reason=f"AI service error: {str(e)}",
                 tools_called=tools_called,
                 sources=[],
+                complaint_detected=complaint_detected,
+                complaint_signals=complaint_signals,
                 processing_time_ms=processing_time_ms
             )
 
@@ -466,7 +481,96 @@ class ChatService:
         if any(w in message_lower for w in ["agent", "human", "person", "speak"]):
             return "HUMAN_HANDOVER"
 
+        # Check for implicit complaint signals
+        complaint_detected, signals = self._detect_implicit_complaint(message)
+        if complaint_detected:
+            return "IMPLICIT_COMPLAINT"
+
         return "GENERAL_INQUIRY"
+
+    def _detect_implicit_complaint(self, message: str) -> tuple[bool, List[str]]:
+        """
+        Detect implicit complaints from customer messages.
+        RBI requires NBFCs to track grievances even when not explicitly stated.
+
+        Returns:
+            tuple of (is_complaint_detected, list_of_signals)
+        """
+        message_lower = message.lower()
+        signals = []
+
+        # Frustration keywords - English
+        frustration_en = [
+            "frustrated", "annoyed", "angry", "upset", "furious", "ridiculous",
+            "nonsense", "unfair", "cheated", "scam", "fraud", "harassment",
+            "harassing", "threatening", "torture", "unacceptable", "terrible",
+            "worst", "horrible", "disgusted", "pathetic", "useless"
+        ]
+        for word in frustration_en:
+            if word in message_lower:
+                signals.append(f"frustration_keyword:{word}")
+
+        # Hindi/Hinglish frustration indicators
+        frustration_hi = [
+            "bakwas", "bekaar", "galat", "dhokha", "fraud", "pareshan",
+            "tang", "sataya", "torture", "bezti", "insult", "ignore",
+            "cheating", "loot", "pagal", "bewakoof"
+        ]
+        for word in frustration_hi:
+            if word in message_lower:
+                signals.append(f"hinglish_frustration:{word}")
+
+        # Financial harm indicators
+        financial_harm = [
+            "double charge", "duplicate charge", "wrong deduction", "excess amount",
+            "overcharged", "unauthorized", "without consent", "penalty wrong",
+            "refund not", "money stuck", "deducted twice", "do baar cut",
+            "paisa kata", "galat charge", "extra charge"
+        ]
+        for phrase in financial_harm:
+            if phrase in message_lower:
+                signals.append(f"financial_harm:{phrase.replace(' ', '_')}")
+
+        # Repeated follow-up signals
+        repeated_signals = [
+            "again", "phir se", "third time", "already told", "mentioned before",
+            "still not resolved", "how many times", "kitni baar", "kab tak",
+            "same issue", "same problem", "repeatedly"
+        ]
+        for phrase in repeated_signals:
+            if phrase in message_lower:
+                signals.append(f"repeated_issue:{phrase.replace(' ', '_')}")
+
+        # Escalation threats
+        escalation = [
+            "rbi", "consumer court", "legal", "lawyer", "court", "ombudsman",
+            "media", "twitter", "social media", "complaint forum"
+        ]
+        for word in escalation:
+            if word in message_lower:
+                signals.append(f"escalation_threat:{word}")
+
+        # Emotional distress patterns
+        if message.isupper() and len(message) > 10:
+            signals.append("emotional:all_caps")
+        if message.count("!") >= 2:
+            signals.append("emotional:multiple_exclamation")
+        if message.count("?") >= 3:
+            signals.append("emotional:multiple_questions")
+
+        # Severity indicators
+        severity_words = [
+            "emergency", "urgent", "immediately", "credit score", "cibil",
+            "family", "medical", "hardship"
+        ]
+        for word in severity_words:
+            if word in message_lower:
+                signals.append(f"severity:{word}")
+
+        # Determine if complaint detected (at least one strong signal or multiple weak)
+        is_complaint = len(signals) >= 1
+
+        return is_complaint, signals
 
 
 # Singleton

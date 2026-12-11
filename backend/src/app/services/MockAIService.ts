@@ -29,6 +29,11 @@ const INTENT_KEYWORDS: Record<CustomerIntent, string[]> = {
         'deducted',
     ],
     [CustomerIntent.COMPLAINT]: ['complaint', 'issue', 'problem', 'not working', 'wrong', 'error'],
+    [CustomerIntent.IMPLICIT_COMPLAINT]: [
+        'frustrated', 'angry', 'bakwas', 'galat', 'cheated', 'fraud',
+        'harassment', 'unfair', 'pathetic', 'worst', 'double charge',
+        'duplicate', 'overcharged', 'do baar cut', 'paisa kata',
+    ],
     [CustomerIntent.ESCALATION_REQUEST]: [
         'escalate',
         'manager',
@@ -228,6 +233,7 @@ class MockAIService implements AIService {
                 break;
 
             case CustomerIntent.COMPLAINT:
+            case CustomerIntent.IMPLICIT_COMPLAINT:
                 response = `Dear ${context.customerName}, I apologize for any inconvenience caused. `;
                 response += 'Your complaint has been noted and will be addressed on priority. ';
                 response += 'A service representative will contact you within 24 hours.';
