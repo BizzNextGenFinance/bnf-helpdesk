@@ -9,7 +9,7 @@ export const VALID_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
 
     [CaseStatus.ACKNOWLEDGED]: [CaseStatus.ASSIGNED, CaseStatus.ESCALATED, CaseStatus.WITHDRAWN],
 
-    [CaseStatus.ASSIGNED]: [CaseStatus.IN_PROGRESS, CaseStatus.ESCALATED, CaseStatus.WITHDRAWN],
+    [CaseStatus.ASSIGNED]: [CaseStatus.IN_PROGRESS, CaseStatus.RESOLVED, CaseStatus.ESCALATED, CaseStatus.WITHDRAWN],
 
     [CaseStatus.IN_PROGRESS]: [
         CaseStatus.AWAIT_CUSTOMER,
@@ -38,7 +38,7 @@ export const VALID_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
 
     [CaseStatus.CLOSED]: [CaseStatus.REOPENED],
 
-    [CaseStatus.REOPENED]: [CaseStatus.IN_PROGRESS],
+    [CaseStatus.REOPENED]: [CaseStatus.IN_PROGRESS, CaseStatus.RESOLVED],
 
     [CaseStatus.WITHDRAW_REQUESTED]: [CaseStatus.WITHDRAWN, CaseStatus.IN_PROGRESS],
 

@@ -180,7 +180,7 @@ router.post(
 router.post(
     '/:id/reopen',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.GRO),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.SUPERVISOR, UserRole.AGENT),
     validate(reopenCaseSchema),
     caseController.reopenCase.bind(caseController)
 );

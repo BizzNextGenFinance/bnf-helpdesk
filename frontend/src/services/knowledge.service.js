@@ -85,6 +85,16 @@ export const knowledgeService = {
         const response = await ApiService.get(URLS.knowledgeDocumentStats);
         return response.data.data;
     },
+
+    /**
+     * Get presigned download URL for a document
+     * @param {string} id
+     * @returns {Promise<{ url: string, filename: string, contentType: string, expiresIn: number }>}
+     */
+    async getDownloadUrl(id) {
+        const response = await ApiService.get(URLS.knowledgeDocumentDownload(id));
+        return response.data.data;
+    },
 };
 
 export default knowledgeService;

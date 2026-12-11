@@ -24,6 +24,7 @@ import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import WebChat from "./pages/WebChat";
 import KnowledgeBase from "./pages/KnowledgeBase";
+import KnowledgeBaseView from "./pages/KnowledgeBase/KnowledgeBaseView";
 import Profile from "./pages/Profile";
 
 const AppContainer = styled.div`
@@ -278,9 +279,9 @@ function App() {
         <Route
           path="/agent/knowledge"
           element={
-            <ProtectedRoute allowedRoles={["agent", "gro", "admin"]}>
+            <ProtectedRoute allowedRoles={["agent", "supervisor", "gro", "admin"]}>
               <AuthenticatedLayout>
-                <StatusPage title="Knowledge Base" description="Coming soon" />
+                <KnowledgeBaseView />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }
@@ -322,7 +323,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["gro", "admin"]}>
               <AuthenticatedLayout>
-                <StatusPage title="Knowledge Base" description="Coming soon" />
+                <KnowledgeBaseView />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

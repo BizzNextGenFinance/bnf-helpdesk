@@ -103,6 +103,7 @@ export const URLS = {
   // Knowledge Base
   knowledgeDocuments: toApiUrl("/api/v1/knowledge/documents"),
   knowledgeDocument: (id) => toApiUrl(`/api/v1/knowledge/documents/${id}`),
+  knowledgeDocumentDownload: (id) => toApiUrl(`/api/v1/knowledge/documents/${id}/download`),
   knowledgeDocumentRetry: (id) => toApiUrl(`/api/v1/knowledge/documents/${id}/retry`),
   knowledgeDocumentStats: toApiUrl("/api/v1/knowledge/documents/stats"),
 

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { knowledgeService, UploadedFile } from '../../services/KnowledgeService';
 import { DocumentCategory, DocumentStatus } from '../../models/Document';
 import { BadRequest } from '../../common/error';
+import { s3Service } from '../../services/S3Service';
 
 class KnowledgeController {
     async upload(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -137,6 +138,32 @@ class KnowledgeController {
             res.status(200).json({
                 success: true,
                 data: stats,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async download(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+
+            const document = await knowledgeService.getDocument(id);
+
+            // Generate presigned URL valid for 15 minutes
+            const presignedUrl = await s3Service.getPresignedUrl(document.s3Key, 900);
+
+            res.status(200).json({
+                success: true,
+                data: {
+                    url: presignedUrl,
+                    filename: document.originalFilename,
+                    contentType: document.fileType === 'PDF' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    expiresIn: 900,
+                },
                 meta: {
                     timestamp: new Date().toISOString(),
                 },

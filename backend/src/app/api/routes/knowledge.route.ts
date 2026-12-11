@@ -37,38 +37,61 @@ const upload = multer({
     },
 });
 
-// All routes require authentication and admin role
+// All routes require authentication
 router.use(requireAuth);
-router.use(requireRole(UserRole.ADMIN));
 
-// POST /api/v1/knowledge/documents - Upload document
-router.post(
-    '/documents',
-    upload.single('file'),
-    validate(uploadDocumentSchema),
-    knowledgeController.upload
-);
+// ============================================
+// READ-ONLY ROUTES (All staff can access)
+// ============================================
 
 // GET /api/v1/knowledge/documents - List documents
 router.get(
     '/documents',
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
     validate(listDocumentsSchema),
     knowledgeController.list
 );
 
 // GET /api/v1/knowledge/documents/stats - Get document stats
-router.get('/documents/stats', knowledgeController.getStats);
+router.get(
+    '/documents/stats',
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    knowledgeController.getStats
+);
 
 // GET /api/v1/knowledge/documents/:id - Get document by ID
 router.get(
     '/documents/:id',
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
     validate(documentIdParamSchema),
     knowledgeController.getById
+);
+
+// GET /api/v1/knowledge/documents/:id/download - Get presigned URL to download document
+router.get(
+    '/documents/:id/download',
+    requireRole(UserRole.ADMIN, UserRole.SUPERVISOR, UserRole.GRO, UserRole.AGENT),
+    validate(documentIdParamSchema),
+    knowledgeController.download
+);
+
+// ============================================
+// ADMIN-ONLY ROUTES (Upload, Delete, Retry)
+// ============================================
+
+// POST /api/v1/knowledge/documents - Upload document
+router.post(
+    '/documents',
+    requireRole(UserRole.ADMIN),
+    upload.single('file'),
+    validate(uploadDocumentSchema),
+    knowledgeController.upload
 );
 
 // DELETE /api/v1/knowledge/documents/:id - Delete document
 router.delete(
     '/documents/:id',
+    requireRole(UserRole.ADMIN),
     validate(documentIdParamSchema),
     knowledgeController.delete
 );
@@ -76,6 +99,7 @@ router.delete(
 // POST /api/v1/knowledge/documents/:id/retry - Retry failed document
 router.post(
     '/documents/:id/retry',
+    requireRole(UserRole.ADMIN),
     validate(documentIdParamSchema),
     knowledgeController.retry
 );

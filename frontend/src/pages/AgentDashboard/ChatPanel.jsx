@@ -187,21 +187,17 @@ export const ChatPanel = ({
         )}
       </MessagesContainer>
 
-      {caseData?.humanHandover ? (
+      {caseData?.status === "RESOLVED" || caseData?.status === "CLOSED" ? null : caseData?.humanHandover ? (
         <ReplyBox
           onSend={handleSend}
           selectedFile={selectedFile}
           onFileSelect={handleFileSelect}
           onFileClear={handleFileClear}
           templates={templates}
-          disabled={disabled || isSending || caseData?.status === "CLOSED"}
+          disabled={disabled || isSending}
           typingUsers={typingUsers}
           onTyping={sendTyping}
-          placeholder={
-            caseData?.status === "CLOSED"
-              ? "This case is closed"
-              : "Type your message..."
-          }
+          placeholder="Type your message..."
         />
       ) : (
         <TakeoverBanner>
