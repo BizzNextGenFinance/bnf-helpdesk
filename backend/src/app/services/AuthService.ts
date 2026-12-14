@@ -70,6 +70,13 @@ class AuthService {
             );
         }
 
+        if (!user.passwordHash) {
+            throw new Unauthorized(
+                'Account setup incomplete. Please use your invitation link to set a password.',
+                'AE-1006'
+            );
+        }
+
         const isValidPassword = await bcrypt.compare(dto.password, user.passwordHash);
         if (!isValidPassword) {
             throw new Unauthorized('Invalid email or password', 'AE-1001');
@@ -173,6 +180,13 @@ class AuthService {
         const user = await userRepository.findById(userId);
         if (!user) {
             throw new NotFound('User not found', 'AE-404');
+        }
+
+        if (!user.passwordHash) {
+            throw new BadRequest(
+                'Password not set. Please complete account setup first.',
+                'AE-1002'
+            );
         }
 
         const isValidPassword = await bcrypt.compare(oldPassword, user.passwordHash);

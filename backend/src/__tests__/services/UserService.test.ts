@@ -121,7 +121,6 @@ describe('UserService', () => {
                     email: 'test@example.com',
                     firstName: 'John',
                     lastName: 'Doe',
-                    password: 'Password@123',
                     role: UserRole.AGENT,
                 },
                 'admin-123'
@@ -142,7 +141,6 @@ describe('UserService', () => {
                         email: 'test@example.com',
                         firstName: 'Jane',
                         lastName: 'Doe',
-                        password: 'Password@123',
                         role: UserRole.AGENT,
                     },
                     'admin-123'
@@ -161,7 +159,6 @@ describe('UserService', () => {
                         email: 'different@example.com',
                         firstName: 'Jane',
                         lastName: 'Doe',
-                        password: 'Password@123',
                         role: UserRole.AGENT,
                     },
                     'admin-123'
@@ -182,7 +179,6 @@ describe('UserService', () => {
                         email: 'gro@example.com',
                         firstName: 'GRO',
                         lastName: 'User',
-                        password: 'Password@123',
                         role: UserRole.GRO,
                     },
                     'admin-123'

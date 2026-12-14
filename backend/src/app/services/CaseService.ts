@@ -1669,9 +1669,9 @@ class CaseService {
                 content: note.content,
                 isInternal: note.isInternal,
                 createdBy: {
-                    id: user?.id || note.createdBy,
-                    firstName: user?.firstName || 'Unknown',
-                    lastName: user?.lastName || 'User',
+                    id: user?.id || note.createdBy || 'system',
+                    firstName: user?.firstName || 'System',
+                    lastName: user?.lastName || '',
                     role: user?.role,
                 },
                 createdAt: note.createdAt,

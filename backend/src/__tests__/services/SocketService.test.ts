@@ -32,10 +32,16 @@ const mockEmit = jest.fn();
 const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
 const mockJoin = jest.fn();
 const mockLeave = jest.fn();
+const mockRooms = new Map();
 
 const mockIO = {
     to: mockTo,
     emit: mockEmit,
+    sockets: {
+        adapter: {
+            rooms: mockRooms,
+        },
+    },
 } as unknown as SocketServer;
 
 describe('SocketService', () => {
