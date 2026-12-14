@@ -83,11 +83,9 @@ const Settings = () => {
     smsProvider: "twilio",
   });
 
-  // AI Settings state
+  // AI Settings state (only aiEnabled used - kill switch)
   const [aiSettings, setAISettings] = useState({
     aiEnabled: true,
-    aiHandoverThreshold: 0.6,
-    aiMaxConversationTurns: 10,
   });
   const [aiLoading, setAILoading] = useState(false);
   const [aiToggling, setAIToggling] = useState(false);
@@ -426,38 +424,6 @@ const Settings = () => {
                 </CardBody>
               </Card>
 
-              <Card>
-                <CardHeader>AI Behavior</CardHeader>
-                <CardBody>
-                  <SettingItem
-                    label="Handover Threshold"
-                    description="Confidence level below which AI hands over to human agent (0.0 - 1.0)"
-                  >
-                    <Input
-                      type="number"
-                      min="0"
-                      max="1"
-                      step="0.1"
-                      value={aiSettings.aiHandoverThreshold}
-                      disabled
-                      style={{ width: "100px" }}
-                    />
-                  </SettingItem>
-                  <SettingItem
-                    label="Max Conversation Turns"
-                    description="Maximum AI conversation turns before auto-handover to agent"
-                  >
-                    <Input
-                      type="number"
-                      min="1"
-                      max="50"
-                      value={aiSettings.aiMaxConversationTurns}
-                      disabled
-                      style={{ width: "100px" }}
-                    />
-                  </SettingItem>
-                </CardBody>
-              </Card>
             </SettingsGrid>
           </TabPanel>
         )}
