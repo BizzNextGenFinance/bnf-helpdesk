@@ -16,6 +16,7 @@ import {
   resolveCase,
   closeCase,
   reopenCase,
+  withdrawCase,
   takeoverCase,
   leaveCaseHandover,
   addNote,
@@ -139,6 +140,11 @@ export const useCases = () => {
     [dispatch]
   );
 
+  const withdraw = useCallback(
+    (caseId, reason) => dispatch(withdrawCase(caseId, reason)),
+    [dispatch]
+  );
+
   const takeover = useCallback(
     (caseId) => dispatch(takeoverCase(caseId)),
     [dispatch]
@@ -192,6 +198,7 @@ export const useCases = () => {
     resolve,
     close,
     reopen,
+    withdraw,
     takeover,
     leaveHandover,
     createNote,

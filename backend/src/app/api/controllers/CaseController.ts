@@ -419,6 +419,82 @@ class CaseController {
         }
     }
 
+    async approveResolution(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { approvalNotes } = req.body || {};
+            const approvedBy = req.user!.id;
+            const viewerRole = req.user!.role;
+
+            // Only GRO and ADMIN can approve resolutions
+            if (viewerRole !== UserRole.GRO && viewerRole !== UserRole.ADMIN) {
+                throw new Forbidden('Only GRO can approve resolutions', 'AE-CASE018');
+            }
+
+            const caseData = await caseService.approveResolution(id, approvedBy, approvalNotes);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async rejectResolution(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { rejectionReason } = req.body;
+            const rejectedBy = req.user!.id;
+            const viewerRole = req.user!.role;
+
+            // Only GRO and ADMIN can reject resolutions
+            if (viewerRole !== UserRole.GRO && viewerRole !== UserRole.ADMIN) {
+                throw new Forbidden('Only GRO can reject resolutions', 'AE-CASE019');
+            }
+
+            const caseData = await caseService.rejectResolution(id, rejectedBy, rejectionReason);
+
+            res.status(200).json({
+                success: true,
+                data: caseData,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getPendingApprovals(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const viewerRole = req.user!.role;
+
+            // Only GRO and ADMIN can view pending approvals
+            if (viewerRole !== UserRole.GRO && viewerRole !== UserRole.ADMIN) {
+                throw new Forbidden('Only GRO can view pending approvals', 'AE-CASE020');
+            }
+
+            const cases = await caseService.getPendingApprovals();
+
+            res.status(200).json({
+                success: true,
+                data: cases,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                    count: cases.length,
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async closeCase(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { id } = req.params;

@@ -52,6 +52,14 @@ router.get(
     caseController.getGRODashboard.bind(caseController)
 );
 
+// Resolution Approval Workflow - Pending Approvals list (must be before /:id)
+router.get(
+    '/pending-approvals',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    caseController.getPendingApprovals.bind(caseController)
+);
+
 router.get(
     '/number/:caseNumber',
     requireAuth,
@@ -167,6 +175,22 @@ router.post(
     requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(resolveCaseSchema),
     caseController.resolveCase.bind(caseController)
+);
+
+router.post(
+    '/:id/approve',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    validate(caseIdParamSchema),
+    caseController.approveResolution.bind(caseController)
+);
+
+router.post(
+    '/:id/reject',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    validate(caseIdParamSchema),
+    caseController.rejectResolution.bind(caseController)
 );
 
 router.post(

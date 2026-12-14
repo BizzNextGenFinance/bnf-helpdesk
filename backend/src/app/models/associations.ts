@@ -95,6 +95,8 @@ export function setupAssociations(): void {
     Case.belongsTo(User, { foreignKey: 'escalatedBy', as: 'escalatedByUser' });
     Case.belongsTo(User, { foreignKey: 'resolvedBy', as: 'resolvedByUser' });
     Case.belongsTo(User, { foreignKey: 'closedBy', as: 'closedByUser' });
+    Case.belongsTo(User, { foreignKey: 'resolutionSubmittedBy', as: 'resolutionSubmittedByUser' });
+    Case.belongsTo(User, { foreignKey: 'approvedBy', as: 'approvedByUser' });
 
     Category.hasMany(Case, { foreignKey: 'categoryId', as: 'cases' });
     Queue.hasMany(Case, { foreignKey: 'assignedQueueId', as: 'cases' });

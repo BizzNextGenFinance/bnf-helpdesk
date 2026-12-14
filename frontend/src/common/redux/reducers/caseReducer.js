@@ -13,6 +13,7 @@ import {
   CASE_RESOLVE_SUCCESS,
   CASE_CLOSE_SUCCESS,
   CASE_REOPEN_SUCCESS,
+  CASE_WITHDRAW_SUCCESS,
   CASE_HANDOVER_SUCCESS,
   MESSAGES_FETCH_REQUEST,
   MESSAGES_FETCH_SUCCESS,
@@ -104,6 +105,7 @@ const caseReducer = (state = initialState, action) => {
     case CASE_RESOLVE_SUCCESS:
     case CASE_CLOSE_SUCCESS:
     case CASE_REOPEN_SUCCESS:
+    case CASE_WITHDRAW_SUCCESS:
     case CASE_HANDOVER_SUCCESS:
       return {
         ...state,

@@ -80,6 +80,11 @@ export const URLS = {
   caseInvestigationNoteApprove: (caseId, noteId) => toApiUrl(`/api/v1/cases/${caseId}/investigation-notes/${noteId}/approve`),
   // Resolution Suggestions (AI-Powered Resolution Assistant)
   caseResolutionSuggestions: (id) => toApiUrl(`/api/v1/cases/${id}/resolution-suggestions`),
+  // Resolution Approval Workflow
+  casePendingApprovals: toApiUrl("/api/v1/cases/pending-approvals"),
+  caseApprove: (id) => toApiUrl(`/api/v1/cases/${id}/approve`),
+  caseReject: (id) => toApiUrl(`/api/v1/cases/${id}/reject`),
+  caseWithdraw: (id) => toApiUrl(`/api/v1/cases/${id}/withdraw`),
 
   // SLA
   slaConfigs: toApiUrl("/api/v1/sla-configs"),

@@ -27,6 +27,11 @@ export interface CaseAttributes {
     escalationReason: string | null;
     resolutionSummary: string | null;
     resolutionAction: string | null;
+    resolutionSubmittedAt: Date | null;
+    resolutionSubmittedBy: string | null;
+    approvedAt: Date | null;
+    approvedBy: string | null;
+    rejectionReason: string | null;
     resolvedAt: Date | null;
     resolvedBy: string | null;
     closedAt: Date | null;
@@ -63,6 +68,11 @@ export interface CaseCreationAttributes extends Optional<
     | 'escalationReason'
     | 'resolutionSummary'
     | 'resolutionAction'
+    | 'resolutionSubmittedAt'
+    | 'resolutionSubmittedBy'
+    | 'approvedAt'
+    | 'approvedBy'
+    | 'rejectionReason'
     | 'resolvedAt'
     | 'resolvedBy'
     | 'closedAt'
@@ -105,6 +115,11 @@ export class Case extends Model<CaseAttributes, CaseCreationAttributes> implemen
     declare escalationReason: string | null;
     declare resolutionSummary: string | null;
     declare resolutionAction: string | null;
+    declare resolutionSubmittedAt: Date | null;
+    declare resolutionSubmittedBy: string | null;
+    declare approvedAt: Date | null;
+    declare approvedBy: string | null;
+    declare rejectionReason: string | null;
     declare resolvedAt: Date | null;
     declare resolvedBy: string | null;
     declare closedAt: Date | null;
@@ -263,6 +278,39 @@ Case.init(
             type: DataTypes.TEXT,
             allowNull: true,
             field: 'resolution_action',
+        },
+        resolutionSubmittedAt: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            field: 'resolution_submitted_at',
+        },
+        resolutionSubmittedBy: {
+            type: DataTypes.UUID,
+            allowNull: true,
+            field: 'resolution_submitted_by',
+            references: {
+                model: 'users',
+                key: 'id',
+            },
+        },
+        approvedAt: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            field: 'approved_at',
+        },
+        approvedBy: {
+            type: DataTypes.UUID,
+            allowNull: true,
+            field: 'approved_by',
+            references: {
+                model: 'users',
+                key: 'id',
+            },
+        },
+        rejectionReason: {
+            type: DataTypes.TEXT,
+            allowNull: true,
+            field: 'rejection_reason',
         },
         resolvedAt: {
             type: DataTypes.DATE,

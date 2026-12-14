@@ -329,14 +329,27 @@ class ToolExecutor:
         summary = args.get("conversation_summary", "")
         intent = args.get("customer_intent", "")
 
-        # For now, just return the handover info
-        # Backend will handle actual queue assignment
+        # IMPORTANT: Check if a case was created first
+        # Every handover MUST have an associated case for tracking
+        if not context.case_id:
+            logger.warning("Handover attempted without case creation - instructing AI to create case first")
+            return {
+                "handover_initiated": False,
+                "error": "CASE_NOT_CREATED",
+                "message": "ERROR: You must call create_complaint FIRST before initiate_handover. "
+                          "Please create a case to track this customer's issue, then retry handover. "
+                          "Every handover needs a case number for SLA tracking and audit purposes."
+            }
+
+        # Include case reference in handover
         return {
             "handover_initiated": True,
+            "case_id": context.case_id,
+            "case_number": context.case_number,
             "reason": reason,
             "summary": summary,
             "intent": intent,
-            "message": "Connecting you to a support agent. Please wait..."
+            "message": f"Connecting you to a support agent. Your case reference is {context.case_number}. Please wait..."
         }
 
     async def _handle_get_customer_details(

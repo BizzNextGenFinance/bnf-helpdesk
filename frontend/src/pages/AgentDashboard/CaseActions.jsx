@@ -19,6 +19,7 @@ import {
   Loader2,
   Check,
   RefreshCw,
+  Ban,
 } from "lucide-react";
 import Button from "../../common/components/Button";
 import Modal from "../../common/components/Modal";
@@ -331,6 +332,7 @@ export const CaseActions = ({
   onResolve,
   onClose,
   onReopen,
+  onWithdraw,
   onTakeover,
   onLeaveHandover,
   disabled = false,
@@ -494,6 +496,9 @@ export const CaseActions = ({
           break;
         case "reopen":
           await onReopen?.(caseData.id, formData.reason);
+          break;
+        case "withdraw":
+          await onWithdraw?.(caseData.id, formData.reason);
           break;
       }
       closeModal();
@@ -746,6 +751,23 @@ export const CaseActions = ({
           ),
           isValid: !!formData.reason.trim(),
         };
+      case "withdraw":
+        return {
+          title: "Withdraw Case",
+          submitLabel: "Withdraw",
+          content: (
+            <FormField>
+              <Label>Withdrawal reason</Label>
+              <Textarea
+                value={formData.reason}
+                onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                placeholder="Why is this complaint being withdrawn? (e.g., Customer requested withdrawal, duplicate case, etc.)"
+                minHeight="100px"
+              />
+            </FormField>
+          ),
+          isValid: !!formData.reason.trim(),
+        };
       default:
         return null;
     }
@@ -832,6 +854,12 @@ export const CaseActions = ({
                     <DropdownItem onClick={() => openModal("close")}>
                       <XCircle size={16} />
                       Close
+                    </DropdownItem>
+                  )}
+                  {!isResolved && (
+                    <DropdownItem onClick={() => openModal("withdraw")}>
+                      <Ban size={16} />
+                      Withdraw
                     </DropdownItem>
                   )}
                 </>

@@ -19,6 +19,7 @@ export const CASE_ESCALATE_SUCCESS = "CASE_ESCALATE_SUCCESS";
 export const CASE_RESOLVE_SUCCESS = "CASE_RESOLVE_SUCCESS";
 export const CASE_CLOSE_SUCCESS = "CASE_CLOSE_SUCCESS";
 export const CASE_REOPEN_SUCCESS = "CASE_REOPEN_SUCCESS";
+export const CASE_WITHDRAW_SUCCESS = "CASE_WITHDRAW_SUCCESS";
 export const CASE_HANDOVER_SUCCESS = "CASE_HANDOVER_SUCCESS";
 
 export const MESSAGES_FETCH_REQUEST = "MESSAGES_FETCH_REQUEST";
@@ -239,6 +240,23 @@ export const reopenCase = (caseId, reason) => async (dispatch) => {
     return response;
   } catch (error) {
     dispatch(showToast(error.message || "Failed to reopen case", "error"));
+    throw error;
+  }
+};
+
+// Withdraw case
+export const withdrawCase = (caseId, reason) => async (dispatch) => {
+  try {
+    const response = await CaseService.withdraw(caseId, reason);
+    const caseData = response.data?.data || response.data;
+    dispatch({
+      type: CASE_WITHDRAW_SUCCESS,
+      payload: caseData,
+    });
+    dispatch(showToast("Case withdrawn successfully", "success"));
+    return response;
+  } catch (error) {
+    dispatch(showToast(error.message || "Failed to withdraw case", "error"));
     throw error;
   }
 };

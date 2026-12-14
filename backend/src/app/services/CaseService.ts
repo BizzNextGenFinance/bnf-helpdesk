@@ -183,6 +183,11 @@ export interface CaseResponse {
     assignedAgent: UserBasicInfo | null;
     resolutionSummary: string | null;
     resolutionAction: string | null;
+    resolutionSubmittedAt: Date | null;
+    resolutionSubmittedBy: UserBasicInfo | null;
+    approvedAt: Date | null;
+    approvedBy: UserBasicInfo | null;
+    rejectionReason: string | null;
     resolvedAt: Date | null;
     resolvedBy: UserBasicInfo | null;
     closedAt: Date | null;
@@ -1294,7 +1299,7 @@ class CaseService {
     async resolveCase(
         caseId: string,
         dto: ResolveCaseDto,
-        resolvedBy: string
+        submittedBy: string
     ): Promise<CaseResponse> {
         if (!dto.resolutionSummary?.trim()) {
             throw new BusinessError('Resolution required', 'AE-CASE005');
@@ -1308,9 +1313,9 @@ class CaseService {
                 throw new NotFound('Case not found', 'AE-CASE001');
             }
 
-            if (!isValidTransition(caseData.status, CaseStatus.RESOLVED)) {
+            if (!isValidTransition(caseData.status, CaseStatus.PENDING_APPROVAL)) {
                 throw new BusinessError(
-                    `Invalid status transition from ${caseData.status} to ${CaseStatus.RESOLVED}`,
+                    `Invalid status transition from ${caseData.status} to ${CaseStatus.PENDING_APPROVAL}`,
                     'AE-CASE002'
                 );
             }
@@ -1318,11 +1323,13 @@ class CaseService {
             await caseRepository.update(
                 caseId,
                 {
-                    status: CaseStatus.RESOLVED,
+                    status: CaseStatus.PENDING_APPROVAL,
                     resolutionSummary: dto.resolutionSummary,
                     resolutionAction: dto.resolutionAction || null,
-                    resolvedAt: new Date(),
-                    resolvedBy,
+                    resolutionSubmittedAt: new Date(),
+                    resolutionSubmittedBy: submittedBy,
+                    // Clear any previous rejection
+                    rejectionReason: null,
                 },
                 { transaction }
             );
@@ -1330,14 +1337,70 @@ class CaseService {
             await caseStatusHistoryRepository.createEntry(
                 caseId,
                 caseData.status,
-                CaseStatus.RESOLVED,
-                resolvedBy,
-                { notes: dto.resolutionSummary, transaction }
+                CaseStatus.PENDING_APPROVAL,
+                submittedBy,
+                { notes: `Resolution submitted for approval: ${dto.resolutionSummary}`, transaction }
             );
 
             await transaction.commit();
 
-            logger.info({ caseId, resolvedBy }, 'Case resolved');
+            logger.info({ caseId, submittedBy }, 'Case resolution submitted for approval');
+
+            const response = await this.getCaseById(caseId);
+
+            // TODO: Notify GRO about pending approval
+            // emitNotificationEvent('case:pending_approval', { ... });
+
+            return response;
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async approveResolution(
+        caseId: string,
+        approvedBy: string,
+        approvalNotes?: string
+    ): Promise<CaseResponse> {
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (caseData.status !== CaseStatus.PENDING_APPROVAL) {
+                throw new BusinessError(
+                    'Case is not pending approval',
+                    'AE-CASE016'
+                );
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.RESOLVED,
+                    approvedAt: new Date(),
+                    approvedBy,
+                    resolvedAt: new Date(),
+                    resolvedBy: caseData.resolutionSubmittedBy,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                CaseStatus.PENDING_APPROVAL,
+                CaseStatus.RESOLVED,
+                approvedBy,
+                { notes: approvalNotes || 'Resolution approved by GRO', transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info({ caseId, approvedBy }, 'Case resolution approved');
 
             const response = await this.getCaseById(caseId);
 
@@ -1349,7 +1412,7 @@ class CaseService {
                 customerName: response.customerName,
                 customerMobile: response.customerMobile,
                 customerEmail: response.customerEmail || undefined,
-                resolutionSummary: dto.resolutionSummary,
+                resolutionSummary: response.resolutionSummary || 'Your case has been resolved.',
                 agentName: response.assignedAgent
                     ? `${response.assignedAgent.firstName} ${response.assignedAgent.lastName}`
                     : 'Support Team',
@@ -1360,6 +1423,74 @@ class CaseService {
             await transaction.rollback();
             throw error;
         }
+    }
+
+    async rejectResolution(
+        caseId: string,
+        rejectedBy: string,
+        rejectionReason: string
+    ): Promise<CaseResponse> {
+        if (!rejectionReason?.trim()) {
+            throw new BusinessError('Rejection reason is required', 'AE-CASE017');
+        }
+
+        const transaction = await sequelize.transaction();
+
+        try {
+            const caseData = await caseRepository.findById(caseId, { transaction });
+            if (!caseData) {
+                throw new NotFound('Case not found', 'AE-CASE001');
+            }
+
+            if (caseData.status !== CaseStatus.PENDING_APPROVAL) {
+                throw new BusinessError(
+                    'Case is not pending approval',
+                    'AE-CASE016'
+                );
+            }
+
+            await caseRepository.update(
+                caseId,
+                {
+                    status: CaseStatus.IN_PROGRESS,
+                    rejectionReason,
+                    // Clear approval fields
+                    approvedAt: null,
+                    approvedBy: null,
+                },
+                { transaction }
+            );
+
+            await caseStatusHistoryRepository.createEntry(
+                caseId,
+                CaseStatus.PENDING_APPROVAL,
+                CaseStatus.IN_PROGRESS,
+                rejectedBy,
+                { notes: `Resolution rejected: ${rejectionReason}`, transaction }
+            );
+
+            await transaction.commit();
+
+            logger.info({ caseId, rejectedBy, rejectionReason }, 'Case resolution rejected');
+
+            const response = await this.getCaseById(caseId);
+
+            // TODO: Notify agent about rejection
+            // emitNotificationEvent('case:resolution_rejected', { ... });
+
+            return response;
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async getPendingApprovals(): Promise<CaseResponse[]> {
+        const cases = await caseRepository.findAll({
+            status: [CaseStatus.PENDING_APPROVAL],
+        });
+
+        return Promise.all(cases.map((c) => this.getCaseById(c.id)));
     }
 
     async closeCase(
@@ -1881,6 +2012,8 @@ class CaseService {
         const assignee = (caseData as unknown as { assignee?: User }).assignee;
         const resolvedByUser = (caseData as unknown as { resolvedByUser?: User }).resolvedByUser;
         const closedByUser = (caseData as unknown as { closedByUser?: User }).closedByUser;
+        const resolutionSubmittedByUser = (caseData as unknown as { resolutionSubmittedByUser?: User }).resolutionSubmittedByUser;
+        const approvedByUser = (caseData as unknown as { approvedByUser?: User }).approvedByUser;
 
         return {
             id: caseData.id,
@@ -1910,6 +2043,23 @@ class CaseService {
                 : null,
             resolutionSummary: caseData.resolutionSummary,
             resolutionAction: caseData.resolutionAction,
+            resolutionSubmittedAt: caseData.resolutionSubmittedAt,
+            resolutionSubmittedBy: resolutionSubmittedByUser
+                ? {
+                      id: resolutionSubmittedByUser.id,
+                      firstName: resolutionSubmittedByUser.firstName,
+                      lastName: resolutionSubmittedByUser.lastName,
+                  }
+                : null,
+            approvedAt: caseData.approvedAt,
+            approvedBy: approvedByUser
+                ? {
+                      id: approvedByUser.id,
+                      firstName: approvedByUser.firstName,
+                      lastName: approvedByUser.lastName,
+                  }
+                : null,
+            rejectionReason: caseData.rejectionReason,
             resolvedAt: caseData.resolvedAt,
             resolvedBy: resolvedByUser
                 ? {

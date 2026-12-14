@@ -11,6 +11,7 @@ export const VALID_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
 
     [CaseStatus.ASSIGNED]: [
         CaseStatus.IN_PROGRESS,
+        CaseStatus.PENDING_APPROVAL,
         CaseStatus.RESOLVED,
         CaseStatus.ESCALATED,
         CaseStatus.WITHDRAWN,
@@ -27,13 +28,14 @@ export const VALID_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
 
     [CaseStatus.AWAIT_CUSTOMER]: [
         CaseStatus.IN_PROGRESS,
+        CaseStatus.PENDING_APPROVAL,
         CaseStatus.RESOLVED,
         CaseStatus.ESCALATED,
     ],
 
-    [CaseStatus.AWAIT_INTERNAL]: [CaseStatus.IN_PROGRESS, CaseStatus.ESCALATED],
+    [CaseStatus.AWAIT_INTERNAL]: [CaseStatus.IN_PROGRESS, CaseStatus.PENDING_APPROVAL, CaseStatus.ESCALATED],
 
-    [CaseStatus.AWAIT_EXTERNAL]: [CaseStatus.IN_PROGRESS, CaseStatus.ESCALATED],
+    [CaseStatus.AWAIT_EXTERNAL]: [CaseStatus.IN_PROGRESS, CaseStatus.PENDING_APPROVAL, CaseStatus.ESCALATED],
 
     [CaseStatus.PENDING_APPROVAL]: [CaseStatus.RESOLVED, CaseStatus.IN_PROGRESS],
 
@@ -43,7 +45,7 @@ export const VALID_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
 
     [CaseStatus.CLOSED]: [CaseStatus.REOPENED],
 
-    [CaseStatus.REOPENED]: [CaseStatus.IN_PROGRESS, CaseStatus.RESOLVED],
+    [CaseStatus.REOPENED]: [CaseStatus.IN_PROGRESS, CaseStatus.PENDING_APPROVAL, CaseStatus.RESOLVED],
 
     [CaseStatus.WITHDRAW_REQUESTED]: [CaseStatus.WITHDRAWN, CaseStatus.IN_PROGRESS],
 

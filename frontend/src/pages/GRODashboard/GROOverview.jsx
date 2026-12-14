@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { CaseService } from "../../services/case.service";
 import ComplaintPatterns from "./ComplaintPatterns";
+import PendingApprovals from "./PendingApprovals";
 
 // ============ LAYOUT COMPONENTS ============
 
@@ -1061,6 +1062,8 @@ export const GROOverview = () => {
           ))}
         </TrendChart>
       </TrendCard>
+
+      <PendingApprovals onCaseClick={handleCaseClick} />
 
       <ComplaintPatterns onCaseClick={handleCaseClick} />
     </Container>

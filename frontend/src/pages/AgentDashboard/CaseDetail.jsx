@@ -168,6 +168,7 @@ export const CaseDetail = ({
     resolve,
     close,
     reopen,
+    withdraw,
     takeover,
     leaveHandover,
   } = useCases();
@@ -295,6 +296,7 @@ export const CaseDetail = ({
             onResolve={resolve}
             onClose={close}
             onReopen={reopen}
+            onWithdraw={withdraw}
             onTakeover={takeover}
             onLeaveHandover={leaveHandover}
           />

@@ -67,6 +67,23 @@ export const CaseService = {
     return ApiService.post(URLS.caseResolve(id), { data: { resolutionSummary: resolution } });
   },
 
+  // Resolution Approval Workflow
+  getPendingApprovals: () => {
+    return ApiService.get(URLS.casePendingApprovals);
+  },
+
+  approveResolution: (id, approvalNotes = "") => {
+    return ApiService.post(URLS.caseApprove(id), { data: { approvalNotes } });
+  },
+
+  rejectResolution: (id, rejectionReason) => {
+    return ApiService.post(URLS.caseReject(id), { data: { rejectionReason } });
+  },
+
+  withdraw: (id, reason) => {
+    return ApiService.post(URLS.caseWithdraw(id), { data: { reason } });
+  },
+
   close: (id, reason) => {
     return ApiService.post(URLS.caseClose(id), { data: { reason } });
   },
