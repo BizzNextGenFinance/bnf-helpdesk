@@ -106,6 +106,16 @@ module.exports = {
             // AI Configuration
             {
                 id: uuidv4(),
+                key: 'AI_ENABLED',
+                value: 'true',
+                data_type: 'BOOLEAN',
+                description: 'Global AI toggle - when disabled, all chats go directly to human agents',
+                is_editable: true,
+                created_at: now,
+                updated_at: now,
+            },
+            {
+                id: uuidv4(),
                 key: 'AI_HANDOVER_THRESHOLD',
                 value: '0.6',
                 data_type: 'NUMBER',

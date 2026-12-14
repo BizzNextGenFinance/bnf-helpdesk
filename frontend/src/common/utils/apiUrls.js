@@ -124,6 +124,7 @@ export const URLS = {
 
   // Admin
   adminDashboard: toApiUrl("/api/v1/admin/dashboard"),
+  adminAISettings: toApiUrl("/api/v1/admin/settings/ai"),
 
   // Analytics
   complaintPatterns: toApiUrl("/api/v1/analytics/complaint-patterns"),

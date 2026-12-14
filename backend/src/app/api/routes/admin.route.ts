@@ -12,4 +12,19 @@ router.get(
     adminController.getDashboard.bind(adminController)
 );
 
+// AI Settings (Kill Switch)
+router.get(
+    '/settings/ai',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    adminController.getAISettings.bind(adminController)
+);
+
+router.put(
+    '/settings/ai',
+    requireAuth,
+    requireRole(UserRole.ADMIN),
+    adminController.toggleAI.bind(adminController)
+);
+
 export default router;

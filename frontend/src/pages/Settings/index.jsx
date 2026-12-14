@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
 import styled from "styled-components";
-import { Save, Bell, Shield, Palette, Globe, Mail } from "lucide-react";
+import { Save, Bell, Shield, Palette, Globe, Mail, Bot, AlertTriangle } from "lucide-react";
 import Button from "../../common/components/Button";
 import Input from "../../common/components/Input";
 import Select from "../../common/components/Select";
@@ -14,6 +15,7 @@ import {
   PageTitle,
   PageSubtitle,
 } from "../../common/components/global-styled-components";
+import AdminService from "../../services/admin.service";
 
 const SettingsGrid = styled.div`
   display: grid;
@@ -26,6 +28,38 @@ const SaveButton = styled.div`
   margin-top: var(--Space-6);
   padding-top: var(--Space-6);
   border-top: 1px solid var(--Color-Border-Default);
+`;
+
+const WarningBanner = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: var(--Space-3);
+  padding: var(--Space-4);
+  background: var(--Color-Warning-Subtle, #fef3c7);
+  border: 1px solid var(--Color-Warning-Default, #f59e0b);
+  border-radius: var(--Radius-MD);
+  margin-bottom: var(--Space-4);
+  color: var(--Color-Warning-Bold, #92400e);
+  font-size: var(--Font-Size-SM);
+`;
+
+const AIStatusBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: var(--Space-2);
+  padding: var(--Space-1) var(--Space-3);
+  border-radius: var(--Radius-Full);
+  font-size: var(--Font-Size-SM);
+  font-weight: var(--Font-Weight-Medium);
+  background: ${({ $enabled }) =>
+    $enabled ? "var(--Color-Success-Subtle, #dcfce7)" : "var(--Color-Error-Subtle, #fee2e2)"};
+  color: ${({ $enabled }) =>
+    $enabled ? "var(--Color-Success-Bold, #166534)" : "var(--Color-Error-Bold, #991b1b)"};
+`;
+
+const LoadingText = styled.span`
+  color: var(--Color-Text-Subtle);
+  font-size: var(--Font-Size-SM);
 `;
 
 const Settings = () => {
@@ -49,6 +83,55 @@ const Settings = () => {
     smsProvider: "twilio",
   });
 
+  // AI Settings state
+  const [aiSettings, setAISettings] = useState({
+    aiEnabled: true,
+    aiHandoverThreshold: 0.6,
+    aiMaxConversationTurns: 10,
+  });
+  const [aiLoading, setAILoading] = useState(false);
+  const [aiToggling, setAIToggling] = useState(false);
+
+  // Get user role from Redux store
+  const user = useSelector((state) => state.auth?.user);
+  const isAdmin = user?.role === "ADMIN";
+
+  // Load AI settings on mount (admin only)
+  useEffect(() => {
+    if (isAdmin) {
+      loadAISettings();
+    }
+  }, [isAdmin]);
+
+  const loadAISettings = async () => {
+    setAILoading(true);
+    try {
+      const response = await AdminService.getAISettings();
+      if (response.data?.success) {
+        setAISettings(response.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to load AI settings:", error);
+    } finally {
+      setAILoading(false);
+    }
+  };
+
+  const handleAIToggle = async () => {
+    setAIToggling(true);
+    try {
+      const newState = !aiSettings.aiEnabled;
+      const response = await AdminService.toggleAI(newState);
+      if (response.data?.success) {
+        setAISettings((prev) => ({ ...prev, aiEnabled: newState }));
+      }
+    } catch (error) {
+      console.error("Failed to toggle AI:", error);
+    } finally {
+      setAIToggling(false);
+    }
+  };
+
   const handleToggle = (key) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -63,6 +146,7 @@ const Settings = () => {
     { id: "security", label: "Security", icon: <Shield size={16} /> },
     { id: "appearance", label: "Appearance", icon: <Palette size={16} /> },
     { id: "integrations", label: "Integrations", icon: <Mail size={16} /> },
+    ...(isAdmin ? [{ id: "ai", label: "AI Configuration", icon: <Bot size={16} /> }] : []),
   ];
 
   return (
@@ -302,6 +386,81 @@ const Settings = () => {
             </Card>
           </SettingsGrid>
         </TabPanel>
+
+        {isAdmin && (
+          <TabPanel id="ai" activeTab={activeTab}>
+            <SettingsGrid>
+              <Card>
+                <CardHeader>AI Kill Switch</CardHeader>
+                <CardBody>
+                  {!aiSettings.aiEnabled && (
+                    <WarningBanner>
+                      <AlertTriangle size={20} />
+                      <div>
+                        <strong>AI Assistant is currently disabled.</strong>
+                        <br />
+                        All customer chats are being routed directly to human agents.
+                        Enable AI to resume automated responses.
+                      </div>
+                    </WarningBanner>
+                  )}
+                  <SettingItem
+                    label="AI Assistant"
+                    description="Enable or disable AI-powered customer support. When disabled, all chats go directly to human agents."
+                  >
+                    {aiLoading ? (
+                      <LoadingText>Loading...</LoadingText>
+                    ) : (
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        <Toggle
+                          checked={aiSettings.aiEnabled}
+                          onChange={handleAIToggle}
+                          disabled={aiToggling}
+                        />
+                        <AIStatusBadge $enabled={aiSettings.aiEnabled}>
+                          {aiSettings.aiEnabled ? "Enabled" : "Disabled"}
+                        </AIStatusBadge>
+                      </div>
+                    )}
+                  </SettingItem>
+                </CardBody>
+              </Card>
+
+              <Card>
+                <CardHeader>AI Behavior</CardHeader>
+                <CardBody>
+                  <SettingItem
+                    label="Handover Threshold"
+                    description="Confidence level below which AI hands over to human agent (0.0 - 1.0)"
+                  >
+                    <Input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.1"
+                      value={aiSettings.aiHandoverThreshold}
+                      disabled
+                      style={{ width: "100px" }}
+                    />
+                  </SettingItem>
+                  <SettingItem
+                    label="Max Conversation Turns"
+                    description="Maximum AI conversation turns before auto-handover to agent"
+                  >
+                    <Input
+                      type="number"
+                      min="1"
+                      max="50"
+                      value={aiSettings.aiMaxConversationTurns}
+                      disabled
+                      style={{ width: "100px" }}
+                    />
+                  </SettingItem>
+                </CardBody>
+              </Card>
+            </SettingsGrid>
+          </TabPanel>
+        )}
       </Tabs>
 
       <SaveButton>

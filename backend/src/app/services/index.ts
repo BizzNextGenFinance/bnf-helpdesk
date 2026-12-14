@@ -90,3 +90,6 @@ export type {
     OverdueDetails,
     PaymentReceipt,
 } from './SynoriqService';
+
+export { systemSettingsService } from './SystemSettingsService';
+export type { AISettings } from './SystemSettingsService';

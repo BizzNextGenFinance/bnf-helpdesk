@@ -92,20 +92,22 @@ export class ConversationRepository extends BaseRepository<
 
     async markHandoverToAgent(
         conversationId: string,
-        agentId: string,
+        agentId: string | null,
         reason: string,
         options?: BaseRepositoryOptions
     ): Promise<void> {
-        await this.update(
-            conversationId,
-            {
-                isAiHandling: false,
-                aiHandoverAt: new Date(),
-                handoverReason: reason,
-                handledBy: agentId,
-            } as never,
-            options
-        );
+        const updateData: Record<string, unknown> = {
+            isAiHandling: false,
+            aiHandoverAt: new Date(),
+            handoverReason: reason,
+        };
+
+        // Only set handledBy if agentId is provided and not empty
+        if (agentId && agentId.trim() !== '') {
+            updateData.handledBy = agentId;
+        }
+
+        await this.update(conversationId, updateData as never, options);
     }
 
     async markEnded(conversationId: string, options?: BaseRepositoryOptions): Promise<void> {

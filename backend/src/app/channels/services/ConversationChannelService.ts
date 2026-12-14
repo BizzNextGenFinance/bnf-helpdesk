@@ -8,6 +8,7 @@ import {
     userRepository,
 } from '../../repositories';
 import { aiService } from '../../services/AIService';
+import { systemSettingsService } from '../../services/SystemSettingsService';
 import { socketService } from '../../services/SocketService';
 import { webChatAdapter } from '../adapters';
 import logger from '../../common/logger';
@@ -156,8 +157,40 @@ class ConversationChannelService {
             }
         }
 
-        // If AI is handling, generate AI response
+        // If AI is handling, generate AI response (if AI is globally enabled)
         if (conversation.isAiHandling) {
+            // Check if AI is globally enabled (kill switch)
+            const aiEnabled = await systemSettingsService.isAIEnabled();
+
+            if (!aiEnabled) {
+                logger.info(
+                    { conversationId: conversation.id },
+                    'AI is globally disabled - showing unavailable message'
+                );
+
+                // Send unavailable message (no handover - emergency kill switch mode)
+                const unavailableMessage =
+                    'Our chat support is temporarily unavailable. ' +
+                    'Please try again later or contact us at 1800-XXX-XXXX for immediate assistance. ' +
+                    'We apologize for the inconvenience.';
+
+                await this.sendMessage({
+                    conversationId: conversation.id,
+                    content: unavailableMessage,
+                    senderType: SenderType.SYSTEM,
+                    senderName: 'System',
+                });
+
+                result.response = {
+                    content: unavailableMessage,
+                    senderType: SenderType.SYSTEM,
+                    requiresHandover: false,
+                    handoverReason: undefined,
+                };
+
+                return result;
+            }
+
             try {
                 // Send typing indicator for WebChat
                 if (conversation.channel === ChannelType.WEB_CHAT) {
@@ -319,7 +352,7 @@ class ConversationChannelService {
         }
 
         // Mark handover in conversation
-        await conversationRepository.markHandoverToAgent(conversationId, agentId || '', reason);
+        await conversationRepository.markHandoverToAgent(conversationId, agentId || null, reason);
 
         // Notify customer about handover
         await this.sendMessage({

@@ -122,6 +122,7 @@ export enum AuditAction {
     LOGOUT = 'LOGOUT',
     PICK_CASE = 'PICK_CASE',
     MESSAGE_SENT = 'MESSAGE_SENT',
+    SETTING_CHANGE = 'SETTING_CHANGE',
 }
 
 export enum AssignmentType {
