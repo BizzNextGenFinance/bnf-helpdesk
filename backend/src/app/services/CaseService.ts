@@ -27,6 +27,7 @@ import {
     SlaType,
     AgentPresence,
     AgentPresenceStatus,
+    InvestigationFindingType,
 } from '../models';
 import {
     caseRepository,
@@ -38,6 +39,7 @@ import {
     caseAssignmentHistoryRepository,
     escalationHistoryRepository,
     caseNoteRepository,
+    investigationNoteRepository,
     userRepository,
     attachmentRepository,
     conversationRepository,
@@ -2615,6 +2617,309 @@ class CaseService {
             },
             escalationTrend,
         };
+    }
+
+    // ─── Investigation Notes ─────────────────────────────────────────────────────
+
+    async addInvestigationNote(
+        caseId: string,
+        dto: {
+            findingType: InvestigationFindingType;
+            title?: string;
+            content: string;
+            evidenceLinks?: string[];
+            relatedAmount?: number;
+            relatedTransactionIds?: string[];
+            internalTeam?: string;
+            requiresApproval?: boolean;
+        },
+        createdBy: string
+    ) {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        const note = await investigationNoteRepository.createNote({
+            caseId,
+            findingType: dto.findingType,
+            title: dto.title,
+            content: dto.content,
+            evidenceLinks: dto.evidenceLinks,
+            relatedAmount: dto.relatedAmount,
+            relatedTransactionIds: dto.relatedTransactionIds,
+            internalTeam: dto.internalTeam,
+            approvalStatus: dto.requiresApproval ? 'PENDING' : undefined,
+            createdBy,
+        });
+
+        logger.info({
+            caseId,
+            noteId: note.id,
+            findingType: dto.findingType,
+            createdBy,
+        }, 'Investigation note added');
+
+        return this.formatInvestigationNote(note, createdBy);
+    }
+
+    async getInvestigationNotes(
+        caseId: string,
+        options?: { findingType?: string; grouped?: boolean }
+    ) {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        if (options?.grouped) {
+            return investigationNoteRepository.findByCaseGroupedByType(caseId);
+        }
+
+        const notes = await investigationNoteRepository.findByCase(caseId, {
+            findingType: options?.findingType as InvestigationFindingType | undefined,
+            includeUser: true,
+        });
+
+        return notes.map(note => this.formatInvestigationNoteWithUser(note));
+    }
+
+    async getInvestigationNoteSummary(caseId: string) {
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        return investigationNoteRepository.getCaseSummary(caseId);
+    }
+
+    async getInvestigationNoteById(noteId: string) {
+        const note = await investigationNoteRepository.findById(noteId);
+        if (!note) {
+            throw new NotFound('Investigation note not found', 'AE-NOTE001');
+        }
+        return note;
+    }
+
+    async updateInvestigationNote(
+        caseId: string,
+        noteId: string,
+        dto: {
+            title?: string;
+            content?: string;
+            evidenceLinks?: string[];
+            relatedAmount?: number;
+            relatedTransactionIds?: string[];
+            internalTeam?: string;
+        },
+        updatedBy: string
+    ) {
+        const note = await investigationNoteRepository.findById(noteId);
+        if (!note || note.caseId !== caseId) {
+            throw new NotFound('Investigation note not found', 'AE-NOTE001');
+        }
+
+        const updated = await investigationNoteRepository.updateNote(noteId, {
+            ...dto,
+            updatedBy,
+        });
+
+        logger.info({
+            caseId,
+            noteId,
+            updatedBy,
+        }, 'Investigation note updated');
+
+        return updated ? this.formatInvestigationNote(updated, updatedBy) : null;
+    }
+
+    async approveInvestigationNote(
+        caseId: string,
+        noteId: string,
+        approvedBy: string,
+        status: 'APPROVED' | 'REJECTED'
+    ) {
+        const note = await investigationNoteRepository.findById(noteId);
+        if (!note || note.caseId !== caseId) {
+            throw new NotFound('Investigation note not found', 'AE-NOTE001');
+        }
+
+        if (note.approvalStatus !== 'PENDING') {
+            throw new BusinessError('Note is not pending approval', 'AE-NOTE002');
+        }
+
+        const updated = await investigationNoteRepository.approveNote(noteId, approvedBy, status);
+
+        logger.info({
+            caseId,
+            noteId,
+            approvedBy,
+            status,
+        }, 'Investigation note approval updated');
+
+        return updated ? this.formatInvestigationNote(updated, approvedBy) : null;
+    }
+
+    async deleteInvestigationNote(caseId: string, noteId: string) {
+        const note = await investigationNoteRepository.findById(noteId);
+        if (!note || note.caseId !== caseId) {
+            throw new NotFound('Investigation note not found', 'AE-NOTE001');
+        }
+
+        await investigationNoteRepository.delete(noteId);
+
+        logger.info({
+            caseId,
+            noteId,
+        }, 'Investigation note deleted');
+
+        return { deleted: true };
+    }
+
+    private formatInvestigationNote(note: any, userId?: string) {
+        return {
+            id: note.id,
+            caseId: note.caseId,
+            findingType: note.findingType,
+            title: note.title,
+            content: note.content,
+            evidenceLinks: note.evidenceLinks,
+            relatedAmount: note.relatedAmount ? parseFloat(note.relatedAmount) : null,
+            relatedTransactionIds: note.relatedTransactionIds,
+            internalTeam: note.internalTeam,
+            approvalStatus: note.approvalStatus,
+            createdBy: note.createdBy,
+            updatedBy: note.updatedBy,
+            approvedBy: note.approvedBy,
+            createdAt: note.createdAt,
+            updatedAt: note.updatedAt,
+        };
+    }
+
+    private formatInvestigationNoteWithUser(note: any) {
+        const formatted = this.formatInvestigationNote(note);
+        return {
+            ...formatted,
+            createdByUser: note.createdByUser ? {
+                id: note.createdByUser.id,
+                firstName: note.createdByUser.firstName,
+                lastName: note.createdByUser.lastName,
+                role: note.createdByUser.role,
+            } : null,
+            approvedByUser: note.approvedByUser ? {
+                id: note.approvedByUser.id,
+                firstName: note.approvedByUser.firstName,
+                lastName: note.approvedByUser.lastName,
+                role: note.approvedByUser.role,
+            } : null,
+        };
+    }
+
+    // ─── Resolution Suggestions (AI-Powered Resolution Assistant) ────────────────
+
+    async getResolutionSuggestions(caseId: string) {
+        // Get case details
+        const caseData = await caseRepository.findById(caseId);
+        if (!caseData) {
+            throw new NotFound('Case not found', 'AE-CASE001');
+        }
+
+        // Get conversation messages by case ID
+        const conversation = await conversationRepository.findByCaseId(caseId);
+        let messages: Array<{ role: string; content: string }> = [];
+
+        if (conversation) {
+            const conversationMessages = await messageRepository.findByConversation(conversation.id, {
+                limit: 30,
+            });
+            // Messages come in DESC order, reverse for chronological
+            messages = conversationMessages.reverse().map((msg: Message) => ({
+                role: msg.senderType === SenderType.CUSTOMER ? 'user' : 'assistant',
+                content: msg.content,
+            }));
+        }
+
+        // Get category name
+        let categoryName: string | undefined;
+        if (caseData.categoryId) {
+            const category = await categoryRepository.findById(caseData.categoryId);
+            categoryName = category?.name;
+        }
+
+        // Find similar resolved cases with investigation notes
+        const similarCases = await this.findSimilarResolvedCases(caseData.categoryId);
+
+        // Call AI service for suggestions
+        const suggestions = await aiService.getResolutionSuggestions({
+            caseId,
+            caseNumber: caseData.caseNumber,
+            category: categoryName,
+            messages,
+            similarCases,
+        });
+
+        return {
+            caseId,
+            caseNumber: caseData.caseNumber,
+            category: categoryName,
+            suggestions,
+            similarCasesCount: similarCases.length,
+        };
+    }
+
+    private async findSimilarResolvedCases(categoryId?: string | null, limit: number = 5) {
+        // Find resolved cases in the same category with investigation notes
+        const resolvedCases = await Case.findAll({
+            where: {
+                status: {
+                    [Op.in]: [CaseStatus.RESOLVED, CaseStatus.CLOSED],
+                },
+                ...(categoryId && { categoryId }),
+            },
+            order: [['updatedAt', 'DESC']],
+            limit: limit * 2, // Get more to filter those with investigation notes
+            include: [
+                {
+                    model: Category,
+                    as: 'category',
+                    attributes: ['id', 'name'],
+                },
+            ],
+        });
+
+        const similarCases: Array<{
+            caseNumber: string;
+            rootCause: string;
+            actionTaken: string;
+            category?: string;
+            resolutionDays?: number;
+        }> = [];
+
+        for (const resolvedCase of resolvedCases) {
+            if (similarCases.length >= limit) break;
+
+            // Get investigation notes for this case
+            const notes = await investigationNoteRepository.findByCase(resolvedCase.id);
+
+            const rootCauseNote = notes.find((n) => n.findingType === InvestigationFindingType.ROOT_CAUSE);
+            const actionNote = notes.find((n) => n.findingType === InvestigationFindingType.ACTION_TAKEN);
+
+            if (rootCauseNote || actionNote) {
+                const resolutionDays = resolvedCase.resolvedAt && resolvedCase.createdAt
+                    ? Math.ceil((resolvedCase.resolvedAt.getTime() - resolvedCase.createdAt.getTime()) / (1000 * 60 * 60 * 24))
+                    : undefined;
+
+                similarCases.push({
+                    caseNumber: resolvedCase.caseNumber,
+                    rootCause: rootCauseNote?.content || 'Not documented',
+                    actionTaken: actionNote?.content || 'Not documented',
+                    category: (resolvedCase as any).category?.name,
+                    resolutionDays,
+                });
+            }
+        }
+
+        return similarCases;
     }
 }
 

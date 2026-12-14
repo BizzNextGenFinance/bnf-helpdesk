@@ -573,3 +573,171 @@ Provide a summary that helps the agent understand the customer's needs quickly."
             recommended_actions=["Review full conversation history", "Contact customer for clarification if needed"],
             timestamp=datetime.utcnow().isoformat()
         )
+
+
+# ─── Resolution Suggestions (AI-Powered Resolution Assistant) ─────────────────
+
+class SimilarCase(BaseModel):
+    """Similar resolved case for reference"""
+    case_number: str = Field(..., description="Case number")
+    root_cause: str = Field(..., description="Root cause from investigation")
+    action_taken: str = Field(..., description="Action taken to resolve")
+    category: Optional[str] = Field(None, description="Case category")
+    resolution_days: Optional[int] = Field(None, description="Days to resolve")
+
+
+class ResolutionSuggestionsRequest(BaseModel):
+    """Request for AI resolution suggestions"""
+    case_id: str = Field(..., description="Current case ID")
+    case_number: str = Field(..., description="Current case number")
+    category: Optional[str] = Field(None, description="Case category")
+    messages: List[ChatMessage] = Field(default_factory=list, description="Conversation messages")
+    similar_cases: List[SimilarCase] = Field(default_factory=list, description="Similar resolved cases with investigation notes")
+
+
+class ResolutionSuggestionsResponse(BaseModel):
+    """AI-powered resolution suggestions"""
+    suggested_root_cause: str = Field(..., description="Suggested root cause based on case analysis")
+    root_cause_confidence: float = Field(default=0.7, ge=0.0, le=1.0, description="Confidence in root cause suggestion")
+    suggested_action: str = Field(..., description="Suggested action to resolve")
+    suggested_resolution: str = Field(..., description="Suggested resolution summary for customer")
+    reasoning: str = Field(..., description="Why AI suggests this root cause/action")
+    similar_case_reference: Optional[str] = Field(None, description="Most similar case number for reference")
+    timestamp: str
+
+
+@router.post("/resolution-suggestions", response_model=ResolutionSuggestionsResponse)
+async def get_resolution_suggestions(request: ResolutionSuggestionsRequest):
+    """
+    Generate AI-powered resolution suggestions for agents.
+
+    Analyzes the current case conversation and similar resolved cases
+    to suggest root cause, action, and resolution.
+
+    This helps agents:
+    - Resolve cases faster with AI assistance
+    - Maintain consistency across similar cases
+    - Learn from past resolutions
+    """
+    logger.info(f"Generating resolution suggestions for case {request.case_number}")
+
+    try:
+        from app.services.llm_client import get_llm_client
+        from app.schemas.llm import Message as LLMMessage
+
+        llm_client = get_llm_client()
+
+        # Format conversation
+        conversation_text = ""
+        if request.messages:
+            conversation_text = "\n".join([
+                f"{'Customer' if msg.role == 'user' else 'Agent/AI'}: {msg.content}"
+                for msg in request.messages[-20:]  # Last 20 messages
+            ])
+
+        # Format similar cases
+        similar_cases_text = ""
+        if request.similar_cases:
+            cases_list = []
+            for i, case in enumerate(request.similar_cases[:5], 1):  # Top 5 similar
+                case_text = f"""
+Case {i}: {case.case_number}
+- Root Cause: {case.root_cause}
+- Action Taken: {case.action_taken}
+- Category: {case.category or 'N/A'}"""
+                cases_list.append(case_text)
+            similar_cases_text = "\n".join(cases_list)
+
+        system_prompt = """You are an expert resolution assistant for BNF Finance, an NBFC focused on MSME lending in India.
+
+Your task is to analyze a customer complaint/case and suggest:
+1. Root Cause - What likely caused this issue
+2. Action - What action should be taken to resolve it
+3. Resolution Summary - A customer-friendly summary of the resolution
+
+Guidelines:
+- Be specific and actionable, not generic
+- If similar cases exist, learn from their patterns
+- Consider common NBFC issues: EMI calculations, NACH/mandate issues, payment reconciliation, loan documentation
+- Root cause should explain WHY the issue happened
+- Action should be concrete steps (refund, waiver, escalation to tech team, etc.)
+- Resolution summary should be professional and empathetic for the customer
+
+Output as JSON with these exact fields:
+{
+  "suggested_root_cause": "...",
+  "root_cause_confidence": 0.0-1.0,
+  "suggested_action": "...",
+  "suggested_resolution": "...",
+  "reasoning": "...",
+  "similar_case_reference": "case number or null"
+}"""
+
+        user_prompt = f"""Analyze this case and suggest resolution:
+
+**Case Number:** {request.case_number}
+**Category:** {request.category or 'Not specified'}
+
+**Customer Conversation:**
+{conversation_text if conversation_text else 'No conversation history available'}
+
+**Similar Resolved Cases:**
+{similar_cases_text if similar_cases_text else 'No similar cases found'}
+
+Based on the conversation and similar cases, suggest the most likely root cause and resolution approach."""
+
+        messages = [LLMMessage(role="user", content=user_prompt)]
+
+        response = await llm_client.chat(
+            messages=messages,
+            system_prompt=system_prompt,
+            max_tokens=1024,
+            temperature=0.3
+        )
+
+        # Parse JSON response
+        import json
+        import re
+
+        response_text = response.content
+
+        # Try to extract JSON from response
+        json_match = re.search(r'\{[\s\S]*\}', response_text)
+        if json_match:
+            try:
+                parsed = json.loads(json_match.group())
+                return ResolutionSuggestionsResponse(
+                    suggested_root_cause=parsed.get("suggested_root_cause", "Unable to determine root cause"),
+                    root_cause_confidence=float(parsed.get("root_cause_confidence", 0.7)),
+                    suggested_action=parsed.get("suggested_action", "Review case details and investigate further"),
+                    suggested_resolution=parsed.get("suggested_resolution", "We are investigating your concern and will update you shortly."),
+                    reasoning=parsed.get("reasoning", "Based on case analysis"),
+                    similar_case_reference=parsed.get("similar_case_reference"),
+                    timestamp=datetime.utcnow().isoformat()
+                )
+            except json.JSONDecodeError:
+                pass
+
+        # Fallback: return basic suggestion
+        return ResolutionSuggestionsResponse(
+            suggested_root_cause="Investigation required - unable to determine from conversation",
+            root_cause_confidence=0.5,
+            suggested_action="Review case details thoroughly and investigate with relevant team",
+            suggested_resolution="We have reviewed your concern and are working on a resolution. We will update you within 24-48 hours.",
+            reasoning="Insufficient information for confident suggestion - manual review recommended",
+            similar_case_reference=request.similar_cases[0].case_number if request.similar_cases else None,
+            timestamp=datetime.utcnow().isoformat()
+        )
+
+    except Exception as e:
+        logger.error(f"Resolution suggestions failed: {e}", exc_info=True)
+
+        return ResolutionSuggestionsResponse(
+            suggested_root_cause="AI suggestion unavailable",
+            root_cause_confidence=0.0,
+            suggested_action="Please investigate manually",
+            suggested_resolution="We are working on resolving your concern.",
+            reasoning=f"AI suggestion service temporarily unavailable",
+            similar_case_reference=None,
+            timestamp=datetime.utcnow().isoformat()
+        )

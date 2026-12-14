@@ -14,6 +14,8 @@ import {
     UrgencyLevel,
     ConversationSummaryInput,
     ConversationSummaryResult,
+    ResolutionSuggestionsInput,
+    ResolutionSuggestionsResult,
 } from '../types/ai';
 import logger from '../common/logger';
 
@@ -463,6 +465,55 @@ class MockAIService implements AIService {
             keyIssues: ['Customer inquiry requires agent attention'],
             customerSentiment,
             recommendedActions: ['Review conversation history', 'Respond to customer query'],
+        };
+    }
+
+    async getResolutionSuggestions(input: ResolutionSuggestionsInput): Promise<ResolutionSuggestionsResult> {
+        await this.simulateLatency();
+        logger.debug({ caseId: input.caseId }, 'MockAIService: generating resolution suggestions');
+
+        // If we have similar cases, use the first one as reference
+        if (input.similarCases && input.similarCases.length > 0) {
+            const similarCase = input.similarCases[0];
+            return {
+                suggestedRootCause: similarCase.rootCause,
+                rootCauseConfidence: 0.85,
+                suggestedAction: similarCase.actionTaken,
+                suggestedResolution: `Based on similar case ${similarCase.caseNumber}, we have identified the issue and taken appropriate action to resolve your concern.`,
+                reasoning: `Suggested based on similar resolved case ${similarCase.caseNumber} with matching category.`,
+                similarCaseReference: similarCase.caseNumber,
+            };
+        }
+
+        // Default mock suggestions based on category
+        const categoryLower = (input.category || '').toLowerCase();
+
+        if (categoryLower.includes('payment') || categoryLower.includes('emi')) {
+            return {
+                suggestedRootCause: 'Payment reconciliation delay between bank and system',
+                rootCauseConfidence: 0.75,
+                suggestedAction: 'Verify payment status in banking system, initiate reconciliation if needed, process refund if duplicate payment detected',
+                suggestedResolution: 'We have verified your payment and updated our records. The discrepancy has been resolved.',
+                reasoning: 'Based on category and common payment-related issues',
+            };
+        }
+
+        if (categoryLower.includes('loan') || categoryLower.includes('account')) {
+            return {
+                suggestedRootCause: 'Documentation or system update pending',
+                rootCauseConfidence: 0.70,
+                suggestedAction: 'Review loan documentation, verify system records, update customer information as needed',
+                suggestedResolution: 'We have reviewed your loan account and addressed the concern. Your records have been updated.',
+                reasoning: 'Based on category and common loan account issues',
+            };
+        }
+
+        return {
+            suggestedRootCause: 'Customer service process gap',
+            rootCauseConfidence: 0.60,
+            suggestedAction: 'Investigate customer query, coordinate with relevant team, provide resolution',
+            suggestedResolution: 'We have reviewed your concern and taken necessary action to resolve it.',
+            reasoning: 'Generic suggestion - manual review recommended for accurate resolution',
         };
     }
 

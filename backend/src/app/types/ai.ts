@@ -182,6 +182,7 @@ export interface AIService {
     suggestAgentResponse(caseId: string, context: string): Promise<AgentSuggestionResult>;
     searchKnowledgeBase(query: string, limit?: number): Promise<KnowledgeBaseResult[]>;
     summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult>;
+    getResolutionSuggestions(input: ResolutionSuggestionsInput): Promise<ResolutionSuggestionsResult>;
     checkHealth(): Promise<AIHealthStatus>;
 }
 
@@ -276,6 +277,56 @@ export interface AIEngineHealthResponse {
         knowledge_base: boolean;
         intent_classifier: boolean;
     };
+}
+
+// Resolution Suggestions (AI-Powered Resolution Assistant)
+export interface SimilarCaseForSuggestion {
+    caseNumber: string;
+    rootCause: string;
+    actionTaken: string;
+    category?: string;
+    resolutionDays?: number;
+}
+
+export interface ResolutionSuggestionsInput {
+    caseId: string;
+    caseNumber: string;
+    category?: string;
+    messages: Array<{ role: string; content: string }>;
+    similarCases: SimilarCaseForSuggestion[];
+}
+
+export interface ResolutionSuggestionsResult {
+    suggestedRootCause: string;
+    rootCauseConfidence: number;
+    suggestedAction: string;
+    suggestedResolution: string;
+    reasoning: string;
+    similarCaseReference?: string;
+}
+
+export interface AIEngineResolutionSuggestionsRequest {
+    case_id: string;
+    case_number: string;
+    category?: string;
+    messages: Array<{ role: string; content: string }>;
+    similar_cases: Array<{
+        case_number: string;
+        root_cause: string;
+        action_taken: string;
+        category?: string;
+        resolution_days?: number;
+    }>;
+}
+
+export interface AIEngineResolutionSuggestionsResponse {
+    suggested_root_cause: string;
+    root_cause_confidence: number;
+    suggested_action: string;
+    suggested_resolution: string;
+    reasoning: string;
+    similar_case_reference?: string;
+    timestamp: string;
 }
 
 // Configuration

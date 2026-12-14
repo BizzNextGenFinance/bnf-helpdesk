@@ -14,6 +14,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { CaseService } from "../../services/case.service";
+import ComplaintPatterns from "./ComplaintPatterns";
 
 // ============ LAYOUT COMPONENTS ============
 
@@ -1060,6 +1061,8 @@ export const GROOverview = () => {
           ))}
         </TrendChart>
       </TrendCard>
+
+      <ComplaintPatterns onCaseClick={handleCaseClick} />
     </Container>
   );
 };

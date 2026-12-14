@@ -115,10 +115,21 @@ export const formatFileSize = (bytes) => {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 };
 
+export const formatCurrency = (amount, currency = "INR") => {
+  if (amount === null || amount === undefined) return "-";
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+};
+
 export default {
   formatDate,
   formatTime,
   formatFileSize,
+  formatCurrency,
   capitalizeFirst,
   getInitials,
   stringToColor,

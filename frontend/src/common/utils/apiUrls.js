@@ -73,6 +73,13 @@ export const URLS = {
   caseMessages: (id) => toApiUrl(`/api/v1/cases/${id}/messages`),
   caseTakeover: (id) => toApiUrl(`/api/v1/cases/${id}/takeover`),
   caseLeave: (id) => toApiUrl(`/api/v1/cases/${id}/leave`),
+  // Investigation Notes
+  caseInvestigationNotes: (id) => toApiUrl(`/api/v1/cases/${id}/investigation-notes`),
+  caseInvestigationNote: (caseId, noteId) => toApiUrl(`/api/v1/cases/${caseId}/investigation-notes/${noteId}`),
+  caseInvestigationNoteSummary: (id) => toApiUrl(`/api/v1/cases/${id}/investigation-notes/summary`),
+  caseInvestigationNoteApprove: (caseId, noteId) => toApiUrl(`/api/v1/cases/${caseId}/investigation-notes/${noteId}/approve`),
+  // Resolution Suggestions (AI-Powered Resolution Assistant)
+  caseResolutionSuggestions: (id) => toApiUrl(`/api/v1/cases/${id}/resolution-suggestions`),
 
   // SLA
   slaConfigs: toApiUrl("/api/v1/sla-configs"),
@@ -112,6 +119,10 @@ export const URLS = {
 
   // Admin
   adminDashboard: toApiUrl("/api/v1/admin/dashboard"),
+
+  // Analytics
+  complaintPatterns: toApiUrl("/api/v1/analytics/complaint-patterns"),
+  complaintPatternsRefresh: toApiUrl("/api/v1/analytics/complaint-patterns/refresh"),
 };
 
 export default URLS;

@@ -11,6 +11,8 @@ import {
     CustomerIntent,
     Sentiment,
     UrgencyLevel,
+    ResolutionSuggestionsInput,
+    ResolutionSuggestionsResult,
 } from '../types/ai';
 import { env } from '../common/config';
 import { mockAIService } from './MockAIService';
@@ -113,6 +115,16 @@ class AIServiceFacade implements AIService {
 
     async checkHealth(): Promise<AIHealthStatus> {
         return this.primaryService.checkHealth();
+    }
+
+    async getResolutionSuggestions(
+        input: ResolutionSuggestionsInput
+    ): Promise<ResolutionSuggestionsResult> {
+        return this.withFallback(
+            () => this.primaryService.getResolutionSuggestions(input),
+            () => this.fallbackService.getResolutionSuggestions(input),
+            'getResolutionSuggestions'
+        );
     }
 }
 

@@ -21,6 +21,7 @@ import { AuditLog } from './AuditLog';
 import { Session } from './Session';
 import { PasswordResetToken } from './PasswordResetToken';
 import { CaseNote } from './CaseNote';
+import { InvestigationNote } from './InvestigationNote';
 import { AgentPresence } from './AgentPresence';
 import { Document } from './Document';
 
@@ -175,6 +176,14 @@ export function setupAssociations(): void {
     CaseNote.belongsTo(User, { foreignKey: 'createdBy', as: 'createdByUser' });
     Case.hasMany(CaseNote, { foreignKey: 'caseId', as: 'notes' });
     User.hasMany(CaseNote, { foreignKey: 'createdBy', as: 'caseNotes' });
+
+    // InvestigationNote associations
+    InvestigationNote.belongsTo(Case, { foreignKey: 'caseId', as: 'case' });
+    InvestigationNote.belongsTo(User, { foreignKey: 'createdBy', as: 'createdByUser' });
+    InvestigationNote.belongsTo(User, { foreignKey: 'updatedBy', as: 'updatedByUser' });
+    InvestigationNote.belongsTo(User, { foreignKey: 'approvedBy', as: 'approvedByUser' });
+    Case.hasMany(InvestigationNote, { foreignKey: 'caseId', as: 'investigationNotes' });
+    User.hasMany(InvestigationNote, { foreignKey: 'createdBy', as: 'createdInvestigationNotes' });
 
     // AgentPresence associations
     AgentPresence.belongsTo(User, { foreignKey: 'userId', as: 'user' });

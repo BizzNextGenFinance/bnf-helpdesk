@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CaseStatus, CasePriority, ChannelType } from '../../models/enums';
+import { CaseStatus, CasePriority, ChannelType, InvestigationFindingType } from '../../models/enums';
 
 const phoneRegex = /^[6-9]\d{9}$/;
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -284,3 +284,69 @@ export type ReopenCaseInput = z.infer<typeof reopenCaseSchema>;
 export type WithdrawCaseInput = z.infer<typeof withdrawCaseSchema>;
 export type EscalateCaseInput = z.infer<typeof escalateCaseSchema>;
 export type AddNoteInput = z.infer<typeof addNoteSchema>;
+
+// Investigation Note Validators
+export const addInvestigationNoteSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid case ID'),
+    }),
+    body: z.object({
+        findingType: z.nativeEnum(InvestigationFindingType, {
+            required_error: 'Finding type is required',
+        }),
+        title: z.string().max(255, 'Title must be less than 255 characters').trim().optional(),
+        content: z
+            .string({ required_error: 'Content is required' })
+            .min(1, 'Content is required')
+            .max(10000, 'Content must be less than 10000 characters')
+            .trim(),
+        evidenceLinks: z.array(z.string().max(500)).max(20).optional(),
+        relatedAmount: z.number().min(0).optional(),
+        relatedTransactionIds: z.array(z.string().max(100)).max(50).optional(),
+        internalTeam: z.string().max(100).trim().optional(),
+        requiresApproval: z.boolean().optional().default(false),
+    }),
+});
+
+export const updateInvestigationNoteSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid case ID'),
+        noteId: z.string().uuid('Invalid note ID'),
+    }),
+    body: z.object({
+        title: z.string().max(255, 'Title must be less than 255 characters').trim().optional(),
+        content: z
+            .string()
+            .min(1, 'Content cannot be empty')
+            .max(10000, 'Content must be less than 10000 characters')
+            .trim()
+            .optional(),
+        evidenceLinks: z.array(z.string().max(500)).max(20).optional(),
+        relatedAmount: z.number().min(0).optional(),
+        relatedTransactionIds: z.array(z.string().max(100)).max(50).optional(),
+        internalTeam: z.string().max(100).trim().optional(),
+    }),
+});
+
+export const investigationNoteIdParamSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid case ID'),
+        noteId: z.string().uuid('Invalid note ID'),
+    }),
+});
+
+export const approveInvestigationNoteSchema = z.object({
+    params: z.object({
+        id: z.string().uuid('Invalid case ID'),
+        noteId: z.string().uuid('Invalid note ID'),
+    }),
+    body: z.object({
+        status: z.enum(['APPROVED', 'REJECTED'], {
+            required_error: 'Approval status is required',
+        }),
+    }),
+});
+
+export type AddInvestigationNoteInput = z.infer<typeof addInvestigationNoteSchema>;
+export type UpdateInvestigationNoteInput = z.infer<typeof updateInvestigationNoteSchema>;
+export type ApproveInvestigationNoteInput = z.infer<typeof approveInvestigationNoteSchema>;

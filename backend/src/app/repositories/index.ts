@@ -21,6 +21,7 @@ export * from './EscalationHistoryRepository';
 export * from './SessionRepository';
 export * from './PasswordResetTokenRepository';
 export * from './CaseNoteRepository';
+export * from './InvestigationNoteRepository';
 export * from './AgentPresenceRepository';
 export * from './ResponseTemplateRepository';
 export * from './AttachmentRepository';
@@ -49,6 +50,7 @@ import { escalationHistoryRepository } from './EscalationHistoryRepository';
 import { sessionRepository } from './SessionRepository';
 import { passwordResetTokenRepository } from './PasswordResetTokenRepository';
 import { caseNoteRepository } from './CaseNoteRepository';
+import { investigationNoteRepository } from './InvestigationNoteRepository';
 import { agentPresenceRepository } from './AgentPresenceRepository';
 import { responseTemplateRepository } from './ResponseTemplateRepository';
 import { attachmentRepository } from './AttachmentRepository';
@@ -78,6 +80,7 @@ export const repositories = {
     session: sessionRepository,
     passwordResetToken: passwordResetTokenRepository,
     caseNote: caseNoteRepository,
+    investigationNote: investigationNoteRepository,
     agentPresence: agentPresenceRepository,
     responseTemplate: responseTemplateRepository,
     attachment: attachmentRepository,

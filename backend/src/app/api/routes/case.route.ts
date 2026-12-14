@@ -19,6 +19,10 @@ import {
     withdrawCaseSchema,
     escalateCaseSchema,
     addNoteSchema,
+    addInvestigationNoteSchema,
+    updateInvestigationNoteSchema,
+    investigationNoteIdParamSchema,
+    approveInvestigationNoteSchema,
 } from '../validators/caseValidators';
 import { UserRole } from '../../models';
 
@@ -180,7 +184,7 @@ router.post(
 router.post(
     '/:id/reopen',
     requireAuth,
-    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.SUPERVISOR, UserRole.AGENT),
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(reopenCaseSchema),
     caseController.reopenCase.bind(caseController)
 );
@@ -267,6 +271,66 @@ router.get(
     requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
     validate(caseIdParamSchema),
     attachmentController.listAttachments.bind(attachmentController)
+);
+
+// ─── Investigation Notes ─────────────────────────────────────────────────────
+// Structured investigation trail for audit, regulatory reporting, and case reopening
+
+router.post(
+    '/:id/investigation-notes',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(addInvestigationNoteSchema),
+    caseController.addInvestigationNote.bind(caseController)
+);
+
+router.get(
+    '/:id/investigation-notes',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.getInvestigationNotes.bind(caseController)
+);
+
+router.get(
+    '/:id/investigation-notes/summary',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.getInvestigationNoteSummary.bind(caseController)
+);
+
+router.patch(
+    '/:id/investigation-notes/:noteId',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(updateInvestigationNoteSchema),
+    caseController.updateInvestigationNote.bind(caseController)
+);
+
+router.post(
+    '/:id/investigation-notes/:noteId/approve',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO),
+    validate(approveInvestigationNoteSchema),
+    caseController.approveInvestigationNote.bind(caseController)
+);
+
+router.delete(
+    '/:id/investigation-notes/:noteId',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(investigationNoteIdParamSchema),
+    caseController.deleteInvestigationNote.bind(caseController)
+);
+
+// Resolution Suggestions (AI-Powered Resolution Assistant)
+router.get(
+    '/:id/resolution-suggestions',
+    requireAuth,
+    requireRole(UserRole.ADMIN, UserRole.GRO, UserRole.AGENT),
+    validate(caseIdParamSchema),
+    caseController.getResolutionSuggestions.bind(caseController)
 );
 
 export default router;

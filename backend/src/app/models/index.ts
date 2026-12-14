@@ -26,6 +26,7 @@ export * from './CustomerSession';
 export * from './Session';
 export * from './PasswordResetToken';
 export * from './CaseNote';
+export * from './InvestigationNote';
 export * from './AgentPresence';
 export * from './ResponseTemplate';
 export * from './Customer';
@@ -60,6 +61,7 @@ import { CustomerSession } from './CustomerSession';
 import { Session } from './Session';
 import { PasswordResetToken } from './PasswordResetToken';
 import { CaseNote } from './CaseNote';
+import { InvestigationNote } from './InvestigationNote';
 import { AgentPresence } from './AgentPresence';
 import { ResponseTemplate } from './ResponseTemplate';
 import { Customer } from './Customer';
@@ -93,6 +95,7 @@ export const models = {
     Session,
     PasswordResetToken,
     CaseNote,
+    InvestigationNote,
     AgentPresence,
     ResponseTemplate,
     Customer,

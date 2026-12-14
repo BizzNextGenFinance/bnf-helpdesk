@@ -708,6 +708,206 @@ class CaseController {
             next(error);
         }
     }
+
+    // ─── Investigation Notes ─────────────────────────────────────────────────────
+
+    async addInvestigationNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const dto = req.body;
+            const createdBy = req.user!.id;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const note = await caseService.addInvestigationNote(id, dto, createdBy);
+
+            res.status(201).json({
+                success: true,
+                data: note,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getInvestigationNotes(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { findingType, grouped } = req.query;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const notes = await caseService.getInvestigationNotes(id, {
+                findingType: findingType as string | undefined,
+                grouped: grouped === 'true',
+            });
+
+            res.status(200).json({
+                success: true,
+                data: notes,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getInvestigationNoteSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const summary = await caseService.getInvestigationNoteSummary(id);
+
+            res.status(200).json({
+                success: true,
+                data: summary,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async updateInvestigationNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, noteId } = req.params;
+            const dto = req.body;
+            const updatedBy = req.user!.id;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const note = await caseService.updateInvestigationNote(id, noteId, dto, updatedBy);
+
+            res.status(200).json({
+                success: true,
+                data: note,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async approveInvestigationNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, noteId } = req.params;
+            const { status } = req.body;
+            const approvedBy = req.user!.id;
+
+            const note = await caseService.approveInvestigationNote(id, noteId, approvedBy, status);
+
+            res.status(200).json({
+                success: true,
+                data: note,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async deleteInvestigationNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id, noteId } = req.params;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Only allow deletion by admin/GRO or the creator
+            const note = await caseService.getInvestigationNoteById(noteId);
+            if (viewerRole === UserRole.AGENT) {
+                if (note.createdBy !== viewerId) {
+                    throw new Forbidden('You can only delete your own notes', 'AE-CASE005');
+                }
+            }
+
+            await caseService.deleteInvestigationNote(id, noteId);
+
+            res.status(200).json({
+                success: true,
+                data: { deleted: true },
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    // ─── Resolution Suggestions ──────────────────────────────────────────────────
+
+    async getResolutionSuggestions(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const viewerRole = req.user?.role;
+            const viewerId = req.user?.id;
+
+            // Check access for agents - must be assigned to case
+            if (viewerRole === UserRole.AGENT) {
+                const caseData = await caseService.getCaseById(id);
+                if (caseData.assignedAgent?.id !== viewerId) {
+                    throw new Forbidden('Case not assigned to you', 'AE-CASE004');
+                }
+            }
+
+            const suggestions = await caseService.getResolutionSuggestions(id);
+
+            res.status(200).json({
+                success: true,
+                data: suggestions,
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const caseController = new CaseController();

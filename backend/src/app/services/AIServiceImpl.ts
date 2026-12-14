@@ -13,12 +13,15 @@ import {
     UrgencyLevel,
     ConversationSummaryInput,
     ConversationSummaryResult,
+    ResolutionSuggestionsInput,
+    ResolutionSuggestionsResult,
     AIEngineClassifyIntentResponse,
     AIEngineGenerateResponseResponse,
     AIEngineSuggestCategoryResponse,
     AIEngineAnalyzeSentimentResponse,
     AIEngineSearchResponse,
     AIEngineHealthResponse,
+    AIEngineResolutionSuggestionsResponse,
 } from '../types/ai';
 import { env } from '../common/config';
 import { ServiceUnavailable, BadGateway } from '../common/error';
@@ -440,6 +443,49 @@ class AIServiceImpl implements AIService {
         } catch (error) {
             logger.error({ error }, 'Conversation summarization failed');
             throw error;
+        }
+    }
+
+    async getResolutionSuggestions(input: ResolutionSuggestionsInput): Promise<ResolutionSuggestionsResult> {
+        try {
+            logger.info({ caseId: input.caseId }, 'Getting AI resolution suggestions');
+
+            const response = await this.makeRequest<AIEngineResolutionSuggestionsResponse>(
+                'resolution-suggestions',
+                'POST',
+                {
+                    case_id: input.caseId,
+                    case_number: input.caseNumber,
+                    category: input.category,
+                    messages: input.messages,
+                    similar_cases: input.similarCases.map((c) => ({
+                        case_number: c.caseNumber,
+                        root_cause: c.rootCause,
+                        action_taken: c.actionTaken,
+                        category: c.category,
+                        resolution_days: c.resolutionDays,
+                    })),
+                }
+            );
+
+            return {
+                suggestedRootCause: response.suggested_root_cause,
+                rootCauseConfidence: response.root_cause_confidence,
+                suggestedAction: response.suggested_action,
+                suggestedResolution: response.suggested_resolution,
+                reasoning: response.reasoning,
+                similarCaseReference: response.similar_case_reference,
+            };
+        } catch (error) {
+            logger.error({ error }, 'Resolution suggestions failed');
+            // Return fallback instead of throwing
+            return {
+                suggestedRootCause: 'AI suggestion unavailable',
+                rootCauseConfidence: 0,
+                suggestedAction: 'Please investigate manually',
+                suggestedResolution: 'We are working on resolving your concern.',
+                reasoning: 'AI suggestion service temporarily unavailable',
+            };
         }
     }
 }

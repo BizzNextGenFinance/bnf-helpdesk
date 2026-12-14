@@ -124,6 +124,37 @@ export const CaseService = {
   deleteAttachment: (attachmentId) => {
     return ApiService.delete(URLS.attachment(attachmentId));
   },
+
+  // Investigation Notes
+  getInvestigationNotes: (caseId, params = {}) => {
+    const queryString = params.grouped ? "?grouped=true" : "";
+    return ApiService.get(`${URLS.caseInvestigationNotes(caseId)}${queryString}`);
+  },
+
+  getInvestigationNoteSummary: (caseId) => {
+    return ApiService.get(URLS.caseInvestigationNoteSummary(caseId));
+  },
+
+  addInvestigationNote: (caseId, noteData) => {
+    return ApiService.post(URLS.caseInvestigationNotes(caseId), { data: noteData });
+  },
+
+  updateInvestigationNote: (caseId, noteId, noteData) => {
+    return ApiService.patch(URLS.caseInvestigationNote(caseId, noteId), { data: noteData });
+  },
+
+  approveInvestigationNote: (caseId, noteId, status) => {
+    return ApiService.post(URLS.caseInvestigationNoteApprove(caseId, noteId), { data: { status } });
+  },
+
+  deleteInvestigationNote: (caseId, noteId) => {
+    return ApiService.delete(URLS.caseInvestigationNote(caseId, noteId));
+  },
+
+  // Resolution Suggestions (AI-Powered Resolution Assistant)
+  getResolutionSuggestions: (caseId) => {
+    return ApiService.get(URLS.caseResolutionSuggestions(caseId));
+  },
 };
 
 export default CaseService;

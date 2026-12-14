@@ -10,6 +10,7 @@ import CustomerPanel from "../AgentDashboard/CustomerPanel";
 import RegulatoryStats from "./RegulatoryStats";
 import TeamStats from "./TeamStats";
 import SLAMonitor from "./SLAMonitor";
+import ComplaintPatterns from "./ComplaintPatterns";
 import { DashboardContainer, Overlay } from "../AgentDashboard/styles";
 import styled from "styled-components";
 
@@ -183,6 +184,10 @@ export const GRODashboard = () => {
           breachedCases={cases.filter(c => c.slaDeadline && new Date() > new Date(c.slaDeadline)).slice(0, 5)}
           onCaseClick={handleCaseSelect}
         />
+      </StatsRow>
+
+      <StatsRow>
+        <ComplaintPatterns onCaseClick={handleCaseSelect} />
       </StatsRow>
 
       <MainContent>

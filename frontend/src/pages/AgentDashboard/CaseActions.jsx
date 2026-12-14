@@ -10,11 +10,22 @@ import {
   MoreHorizontal,
   UserCheck,
   LogOut,
+  Search,
+  FileText,
+  DollarSign,
+  Users,
+  Hash,
+  Sparkles,
+  Loader2,
+  Check,
+  RefreshCw,
 } from "lucide-react";
 import Button from "../../common/components/Button";
 import Modal from "../../common/components/Modal";
 import Select from "../../common/components/Select";
+import { Input } from "../../common/components/Input";
 import { Textarea, Label, FormField } from "../../common/components/global-styled-components";
+import CaseService from "../../services/case.service";
 
 const ActionsContainer = styled.div`
   display: flex;
@@ -70,7 +81,245 @@ const DropdownItem = styled.button`
 const ModalContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: var(--Space-4);
+`;
+
+const ResolveSection = styled.div`
+  background: var(--Color-Background-Primary);
+  border: 1px solid var(--Color-Border-Primary);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 20px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+`;
+
+const ResolveSectionHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--Color-Background-Secondary);
+  border-bottom: 1px solid var(--Color-Border-Primary);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--Color-Text-Primary);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: var(--Color-Primary);
+    flex-shrink: 0;
+  }
+`;
+
+const ResolveSectionBody = styled.div`
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--Color-Background-Primary);
+`;
+
+const ResolveFormRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const ResolveFormLabel = styled.label`
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--Color-Text-Secondary);
+  margin-bottom: 8px;
+`;
+
+const RequiredStar = styled.span`
+  color: var(--Color-Danger);
+  margin-left: 2px;
+`;
+
+// AI Suggestions Styles
+const AISuggestionsSection = styled.div`
+  background: linear-gradient(135deg, #f0f7ff 0%, #e8f4ff 100%);
+  border: 1px solid #bcd4f5;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  overflow: hidden;
+`;
+
+const AISuggestionsHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #e3effa 0%, #d0e3f5 100%);
+  border-bottom: 1px solid #bcd4f5;
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #1a56db;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .confidence {
+    font-size: 12px;
+    color: #4b5563;
+    background: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    border: 1px solid #d1d5db;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: #1a56db;
+  }
+`;
+
+const AISuggestionsBody = styled.div`
+  padding: 16px;
+`;
+
+const SuggestionItem = styled.div`
+  margin-bottom: 12px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .value {
+    font-size: 13px;
+    color: #1f2937;
+    line-height: 1.5;
+    background: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+  }
+`;
+
+const SuggestionActions = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #d1dbe8;
+`;
+
+const ApplyButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: white;
+  background: #1a56db;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #1e40af;
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
+const RefreshButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+  background: white;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
+const LoadingState = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: #1a56db;
+  font-size: 14px;
+
+  svg {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+`;
+
+const SimilarCaseRef = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #6b7280;
+  background: #f3f4f6;
+  padding: 4px 8px;
+  border-radius: 4px;
+  margin-top: 8px;
 `;
 
 export const CaseActions = ({
@@ -93,12 +342,58 @@ export const CaseActions = ({
     escalateTo: "",
     reason: "",
     resolution: "",
+    // Investigation fields for resolve
+    rootCause: "",
+    actionTaken: "",
+    relatedAmount: "",
+    internalTeam: "",
+    transactionIds: "",
+    evidenceLinks: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState(null);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const dropdownRef = useRef(null);
 
   const user = useSelector((state) => state.auth.user);
   const userRole = user?.role?.toUpperCase();
+
+  // Fetch AI suggestions when resolve modal opens
+  useEffect(() => {
+    if (modalType === "resolve" && caseData?.id) {
+      fetchAISuggestions();
+    }
+  }, [modalType, caseData?.id]);
+
+  const fetchAISuggestions = async () => {
+    if (!caseData?.id) return;
+
+    setSuggestionsLoading(true);
+    setAiSuggestions(null);
+
+    try {
+      const response = await CaseService.getResolutionSuggestions(caseData.id);
+      if (response?.data) {
+        setAiSuggestions(response.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch AI suggestions:", error);
+    } finally {
+      setSuggestionsLoading(false);
+    }
+  };
+
+  const applyAISuggestions = () => {
+    if (!aiSuggestions?.suggestions) return;
+
+    const { suggestions } = aiSuggestions;
+    setFormData((prev) => ({
+      ...prev,
+      rootCause: suggestions.suggestedRootCause || prev.rootCause,
+      actionTaken: suggestions.suggestedAction || prev.actionTaken,
+      resolution: suggestions.suggestedResolution || prev.resolution,
+    }));
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -118,15 +413,29 @@ export const CaseActions = ({
   const isClosed = status === "CLOSED";
   const isResolved = status === "RESOLVED";
 
+  const resetFormData = () => ({
+    assigneeId: "",
+    escalateTo: "",
+    reason: "",
+    resolution: "",
+    rootCause: "",
+    actionTaken: "",
+    relatedAmount: "",
+    internalTeam: "",
+    transactionIds: "",
+    evidenceLinks: "",
+  });
+
   const openModal = (type) => {
     setModalType(type);
     setShowDropdown(false);
-    setFormData({ assigneeId: "", escalateTo: "", reason: "", resolution: "" });
+    setFormData(resetFormData());
   };
 
   const closeModal = () => {
     setModalType(null);
-    setFormData({ assigneeId: "", escalateTo: "", reason: "", resolution: "" });
+    setFormData(resetFormData());
+    setAiSuggestions(null);
   };
 
   const handleSubmit = async () => {
@@ -140,6 +449,44 @@ export const CaseActions = ({
           await onEscalate?.(caseData.id, formData.reason, formData.escalateTo);
           break;
         case "resolve":
+          // Save investigation notes before resolving
+          const investigationPromises = [];
+
+          // Root Cause (required)
+          if (formData.rootCause.trim()) {
+            investigationPromises.push(
+              CaseService.addInvestigationNote(caseData.id, {
+                findingType: "ROOT_CAUSE",
+                title: "Root Cause Analysis",
+                content: formData.rootCause,
+                relatedAmount: formData.relatedAmount ? parseFloat(formData.relatedAmount) : undefined,
+                internalTeam: formData.internalTeam || undefined,
+                relatedTransactionIds: formData.transactionIds
+                  ? formData.transactionIds.split(",").map(s => s.trim()).filter(Boolean)
+                  : undefined,
+                evidenceLinks: formData.evidenceLinks
+                  ? formData.evidenceLinks.split(",").map(s => s.trim()).filter(Boolean)
+                  : undefined,
+              })
+            );
+          }
+
+          // Action Taken
+          if (formData.actionTaken.trim()) {
+            investigationPromises.push(
+              CaseService.addInvestigationNote(caseData.id, {
+                findingType: "ACTION_TAKEN",
+                title: "Action Taken",
+                content: formData.actionTaken,
+                relatedAmount: formData.relatedAmount ? parseFloat(formData.relatedAmount) : undefined,
+              })
+            );
+          }
+
+          // Wait for all investigation notes to be saved
+          await Promise.all(investigationPromises);
+
+          // Now resolve the case
           await onResolve?.(caseData.id, formData.resolution);
           break;
         case "close":
@@ -198,20 +545,172 @@ export const CaseActions = ({
         };
       case "resolve":
         return {
-          title: "Resolve Case",
-          submitLabel: "Resolve",
+          title: "Resolve Case - Investigation Details",
+          submitLabel: "Resolve Case",
+          size: "lg",
           content: (
-            <FormField>
-              <Label>Resolution summary</Label>
-              <Textarea
-                value={formData.resolution}
-                onChange={(e) => setFormData({ ...formData, resolution: e.target.value })}
-                placeholder="Describe how the issue was resolved..."
-                minHeight="120px"
-              />
-            </FormField>
+            <ModalContent>
+              {/* AI Suggestions Section */}
+              <AISuggestionsSection>
+                <AISuggestionsHeader>
+                  <div className="header-left">
+                    <div className="title">
+                      <Sparkles />
+                      AI Resolution Assistant
+                    </div>
+                    {aiSuggestions?.suggestions?.rootCauseConfidence > 0 && (
+                      <span className="confidence">
+                        {Math.round(aiSuggestions.suggestions.rootCauseConfidence * 100)}% confidence
+                      </span>
+                    )}
+                  </div>
+                </AISuggestionsHeader>
+                <AISuggestionsBody>
+                  {suggestionsLoading ? (
+                    <LoadingState>
+                      <Loader2 />
+                      Analyzing case and finding similar resolutions...
+                    </LoadingState>
+                  ) : aiSuggestions?.suggestions ? (
+                    <>
+                      <SuggestionItem>
+                        <div className="label">Suggested Root Cause</div>
+                        <div className="value">{aiSuggestions.suggestions.suggestedRootCause}</div>
+                      </SuggestionItem>
+                      <SuggestionItem>
+                        <div className="label">Suggested Action</div>
+                        <div className="value">{aiSuggestions.suggestions.suggestedAction}</div>
+                      </SuggestionItem>
+                      <SuggestionItem>
+                        <div className="label">Suggested Resolution</div>
+                        <div className="value">{aiSuggestions.suggestions.suggestedResolution}</div>
+                      </SuggestionItem>
+                      {aiSuggestions.suggestions.similarCaseReference && (
+                        <SimilarCaseRef>
+                          Based on: {aiSuggestions.suggestions.similarCaseReference}
+                        </SimilarCaseRef>
+                      )}
+                      <SuggestionActions>
+                        <ApplyButton onClick={applyAISuggestions}>
+                          <Check />
+                          Apply Suggestions
+                        </ApplyButton>
+                        <RefreshButton onClick={fetchAISuggestions} disabled={suggestionsLoading}>
+                          <RefreshCw />
+                          Refresh
+                        </RefreshButton>
+                      </SuggestionActions>
+                    </>
+                  ) : (
+                    <LoadingState style={{ color: "#6b7280" }}>
+                      No suggestions available. Fill in details manually.
+                    </LoadingState>
+                  )}
+                </AISuggestionsBody>
+              </AISuggestionsSection>
+
+              {/* Root Cause Section */}
+              <ResolveSection>
+                <ResolveSectionHeader>
+                  <Search />
+                  Root Cause Analysis
+                </ResolveSectionHeader>
+                <ResolveSectionBody>
+                  <div>
+                    <ResolveFormLabel>
+                      What caused this issue?<RequiredStar>*</RequiredStar>
+                    </ResolveFormLabel>
+                    <Textarea
+                      value={formData.rootCause}
+                      onChange={(e) => setFormData({ ...formData, rootCause: e.target.value })}
+                      placeholder="e.g., NACH returned on 5th, re-presented on 7th, both debited due to bank reconciliation delay"
+                      minHeight="80px"
+                    />
+                  </div>
+                  <ResolveFormRow>
+                    <div>
+                      <ResolveFormLabel>Internal Team Involved</ResolveFormLabel>
+                      <Input
+                        value={formData.internalTeam}
+                        onChange={(e) => setFormData({ ...formData, internalTeam: e.target.value })}
+                        placeholder="e.g., Operations, Finance"
+                      />
+                    </div>
+                    <div>
+                      <ResolveFormLabel>Related Amount</ResolveFormLabel>
+                      <Input
+                        type="number"
+                        value={formData.relatedAmount}
+                        onChange={(e) => setFormData({ ...formData, relatedAmount: e.target.value })}
+                        placeholder="e.g., 15000"
+                      />
+                    </div>
+                  </ResolveFormRow>
+                </ResolveSectionBody>
+              </ResolveSection>
+
+              {/* Evidence Section */}
+              <ResolveSection>
+                <ResolveSectionHeader>
+                  <FileText />
+                  Evidence & References
+                </ResolveSectionHeader>
+                <ResolveSectionBody>
+                  <ResolveFormRow>
+                    <div>
+                      <ResolveFormLabel>Transaction IDs (comma-separated)</ResolveFormLabel>
+                      <Input
+                        value={formData.transactionIds}
+                        onChange={(e) => setFormData({ ...formData, transactionIds: e.target.value })}
+                        placeholder="e.g., TXN123, TXN456"
+                      />
+                    </div>
+                    <div>
+                      <ResolveFormLabel>Evidence Links (comma-separated)</ResolveFormLabel>
+                      <Input
+                        value={formData.evidenceLinks}
+                        onChange={(e) => setFormData({ ...formData, evidenceLinks: e.target.value })}
+                        placeholder="e.g., Screenshot URL, Document link"
+                      />
+                    </div>
+                  </ResolveFormRow>
+                </ResolveSectionBody>
+              </ResolveSection>
+
+              {/* Action & Resolution Section */}
+              <ResolveSection>
+                <ResolveSectionHeader>
+                  <CheckCircle />
+                  Action & Resolution
+                </ResolveSectionHeader>
+                <ResolveSectionBody>
+                  <div>
+                    <ResolveFormLabel>
+                      What action was taken?<RequiredStar>*</RequiredStar>
+                    </ResolveFormLabel>
+                    <Textarea
+                      value={formData.actionTaken}
+                      onChange={(e) => setFormData({ ...formData, actionTaken: e.target.value })}
+                      placeholder="e.g., Refund initiated for TXN456, amount Rs. 15,000 will reflect in 3-5 days"
+                      minHeight="60px"
+                    />
+                  </div>
+                  <div>
+                    <ResolveFormLabel>
+                      Resolution Summary (for customer)<RequiredStar>*</RequiredStar>
+                    </ResolveFormLabel>
+                    <Textarea
+                      value={formData.resolution}
+                      onChange={(e) => setFormData({ ...formData, resolution: e.target.value })}
+                      placeholder="Brief summary of the resolution that will be shared with customer..."
+                      minHeight="60px"
+                    />
+                  </div>
+                </ResolveSectionBody>
+              </ResolveSection>
+            </ModalContent>
           ),
-          isValid: !!formData.resolution.trim(),
+          isValid: !!formData.rootCause.trim() && !!formData.actionTaken.trim() && !!formData.resolution.trim(),
         };
       case "close":
         return {
@@ -347,6 +846,7 @@ export const CaseActions = ({
           isOpen={!!modalType}
           onClose={closeModal}
           title={modalConfig.title}
+          size={modalConfig.size || "md"}
           footer={
             <>
               <Button variant="secondary" onClick={closeModal}>

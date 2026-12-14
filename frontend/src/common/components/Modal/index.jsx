@@ -50,6 +50,14 @@ const ModalBody = styled.div`
   padding: var(--Space-5);
   overflow-y: auto;
   flex: 1;
+
+  /* Hide scrollbar but keep functionality */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
 `;
 
 const ModalFooter = styled.div`

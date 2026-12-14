@@ -158,3 +158,18 @@ export enum AttachmentSourceChannel {
     EMAIL = 'EMAIL',
     EMPLOYEE_PORTAL = 'EMPLOYEE_PORTAL',
 }
+
+/**
+ * Investigation Finding Types for structured investigation notes
+ * Used for audit trail and regulatory reporting
+ */
+export enum InvestigationFindingType {
+    ROOT_CAUSE = 'ROOT_CAUSE',           // What caused the issue
+    EVIDENCE = 'EVIDENCE',               // Evidence collected (transaction IDs, screenshots, etc.)
+    ACTION_TAKEN = 'ACTION_TAKEN',       // What action was taken to resolve
+    INTERNAL_COORDINATION = 'INTERNAL_COORDINATION', // Which internal team helped
+    CUSTOMER_COMMUNICATION = 'CUSTOMER_COMMUNICATION', // Communication with customer
+    APPROVAL = 'APPROVAL',               // Approval from supervisor/manager
+    FOLLOW_UP = 'FOLLOW_UP',             // Follow-up notes
+    GENERAL = 'GENERAL',                 // General investigation notes
+}
