@@ -120,6 +120,19 @@ const mockUserRepository = {
     findById: jest.fn(),
 };
 
+const mockCategoryMemberRepository = {
+    isMember: jest.fn(),
+    findAgentsForCategoryOrParent: jest.fn(),
+};
+
+const mockConversationRepository = {
+    findByCaseIds: jest.fn(),
+};
+
+const mockMessageRepository = {
+    countUnreadByConversations: jest.fn(),
+};
+
 jest.mock('../../app/repositories', () => ({
     caseRepository: mockCaseRepository,
     categoryRepository: mockCategoryRepository,
@@ -130,6 +143,9 @@ jest.mock('../../app/repositories', () => ({
     escalationHistoryRepository: mockEscalationHistoryRepository,
     caseNoteRepository: mockCaseNoteRepository,
     userRepository: mockUserRepository,
+    categoryMemberRepository: mockCategoryMemberRepository,
+    conversationRepository: mockConversationRepository,
+    messageRepository: mockMessageRepository,
 }));
 
 const mockTransaction = {
@@ -343,7 +359,8 @@ describe('CaseService', () => {
             };
             mockCaseRepository.findById.mockResolvedValue(acknowledgedCase);
             mockUserRepository.findById.mockResolvedValue(mockAgent);
-            mockQueueMemberRepository.isMember.mockResolvedValue(true);
+            mockCategoryRepository.findById.mockResolvedValue(mockCategory);
+            mockCategoryMemberRepository.isMember.mockResolvedValue(true);
             mockCaseRepository.update.mockResolvedValue(undefined);
             mockCaseStatusHistoryRepository.createEntry.mockResolvedValue({});
             mockCaseAssignmentHistoryRepository.createEntry.mockResolvedValue({});
@@ -359,7 +376,7 @@ describe('CaseService', () => {
             expect(mockTransaction.commit).toHaveBeenCalled();
         });
 
-        it('should throw error when agent not in queue', async () => {
+        it('should throw error when agent not in category', async () => {
             const caseData = {
                 ...mockCase,
                 status: CaseStatus.ACKNOWLEDGED,
@@ -367,18 +384,19 @@ describe('CaseService', () => {
             };
             mockCaseRepository.findById.mockResolvedValue(caseData);
             mockUserRepository.findById.mockResolvedValue(mockAgent);
-            mockQueueMemberRepository.isMember.mockResolvedValue(false);
+            mockCategoryRepository.findById.mockResolvedValue(mockCategory);
+            mockCategoryMemberRepository.isMember.mockResolvedValue(false);
 
             await expect(
                 caseService.assignCase('case-123', 'agent-123', 'admin-123')
             ).rejects.toThrow(BusinessError);
         });
 
-        it('should throw error when queue not assigned to case', async () => {
+        it('should throw error when category not assigned to case', async () => {
             const caseData = {
                 ...mockCase,
                 status: CaseStatus.ACKNOWLEDGED,
-                assignedQueueId: null,
+                categoryId: null,
             };
             mockCaseRepository.findById.mockResolvedValue(caseData);
             mockUserRepository.findById.mockResolvedValue(mockAgent);
@@ -673,6 +691,12 @@ describe('CaseService', () => {
                 },
             };
             mockCaseRepository.findWithFilters.mockResolvedValue(paginatedResult);
+            mockConversationRepository.findByCaseIds.mockResolvedValue(
+                new Map([['case-123', 'conv-123']])
+            );
+            mockMessageRepository.countUnreadByConversations.mockResolvedValue(
+                new Map([['conv-123', 0]])
+            );
 
             const result = await caseService.listCases(
                 { status: CaseStatus.NEW },
@@ -713,16 +737,20 @@ describe('CaseService', () => {
                 assignedQueueId: 'queue-123',
                 assignedTo: null,
             };
-            const agents = [
-                { ...mockAgent, id: 'agent-1' },
-                { ...mockAgent, id: 'agent-2' },
+            const categoryMembers = [
+                { ...mockAgent, id: 'agent-1', status: UserStatus.ACTIVE, role: UserRole.AGENT },
+                { ...mockAgent, id: 'agent-2', status: UserStatus.ACTIVE, role: UserRole.AGENT },
             ];
 
             mockCaseRepository.findById.mockResolvedValue(unassignedCase);
-            mockQueueMemberRepository.findMembersByQueue.mockResolvedValue(agents);
+            mockCategoryMemberRepository.findAgentsForCategoryOrParent.mockResolvedValue(
+                categoryMembers
+            );
             mockCaseRepository.countByAssignedUser.mockImplementation((agentId: string) =>
                 agentId === 'agent-1' ? Promise.resolve(5) : Promise.resolve(2)
             );
+            mockCategoryRepository.findById.mockResolvedValue(mockCategory);
+            mockCategoryMemberRepository.isMember.mockResolvedValue(true);
             mockCaseRepository.update.mockResolvedValue(undefined);
             mockCaseStatusHistoryRepository.createEntry.mockResolvedValue({});
             mockCaseAssignmentHistoryRepository.createEntry.mockResolvedValue({});
@@ -746,7 +774,7 @@ describe('CaseService', () => {
             };
 
             mockCaseRepository.findById.mockResolvedValue(unassignedCase);
-            mockQueueMemberRepository.findMembersByQueue.mockResolvedValue([]);
+            mockCategoryMemberRepository.findAgentsForCategoryOrParent.mockResolvedValue([]);
 
             await expect(caseService.autoAssignCase('case-123')).rejects.toThrow(BusinessError);
         });

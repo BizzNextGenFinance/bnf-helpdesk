@@ -451,11 +451,9 @@ describe('UserService', () => {
             expect(result).toBe(true);
         });
 
-        it('should allow GRO to manage their queue', async () => {
-            mockQueueMemberRepository.isMember.mockResolvedValue(true);
-
+        it('should not allow GRO to manage queues (only Admin can)', async () => {
             const result = await userService.canManageQueue(UserRole.GRO, 'gro-123', 'queue-123');
-            expect(result).toBe(true);
+            expect(result).toBe(false);
         });
 
         it('should deny agent from managing queues', async () => {
