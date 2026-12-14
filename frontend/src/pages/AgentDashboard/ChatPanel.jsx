@@ -92,11 +92,9 @@ export const ChatPanel = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Filter out internal notes for Chat tab (they appear in Notes tab only)
-  const chatMessages = useMemo(
-    () => messages.filter((m) => !m.isInternal && !m.isInternalNote),
-    [messages]
-  );
+  // Include all messages including internal notes (displayed centered in chat)
+  // Internal notes are shown with a distinct style so agents see the full context
+  const chatMessages = useMemo(() => messages, [messages]);
 
   // Group messages by date
   const groupedMessages = useMemo(() => groupMessagesByDate(chatMessages), [chatMessages]);
@@ -122,7 +120,8 @@ export const ChatPanel = ({
   }, []);
 
   const getMessageType = (message) => {
-    if (message.isInternal) return "internal";
+    // Check both isInternal and isInternalNote (backend may send either)
+    if (message.isInternal || message.isInternalNote) return "internal";
     if (message.type === "system") return "system";
     if (message.senderType === "CUSTOMER") return "customer";
     return "agent";
@@ -176,8 +175,9 @@ export const ChatPanel = ({
                     attachment={message.attachment}
                     sender={message.sender}
                     timestamp={message.createdAt}
-                    isInternal={message.isInternal}
+                    isInternal={message.isInternal || message.isInternalNote}
                     isRead={message.isRead}
+                    metadata={message.metadata}
                   />
                 ))}
               </div>

@@ -1486,11 +1486,12 @@ class CaseService {
     }
 
     async getPendingApprovals(): Promise<CaseResponse[]> {
-        const cases = await caseRepository.findAll({
-            status: [CaseStatus.PENDING_APPROVAL],
-        });
+        const result = await caseRepository.findWithFilters(
+            { status: [CaseStatus.PENDING_APPROVAL] },
+            { page: 1, pageSize: 100 }
+        );
 
-        return Promise.all(cases.map((c) => this.getCaseById(c.id)));
+        return Promise.all(result.data.map((c) => this.getCaseById(c.id)));
     }
 
     async closeCase(
@@ -2133,6 +2134,7 @@ class CaseService {
             mediaUrl: string | null;
             mediaMimeType: string | null;
             mediaSizeBytes: number | null;
+            metadata: { sources?: string[]; confidence?: number; intent?: string } | null;
             createdAt: Date;
         }[]
     > {
@@ -2208,6 +2210,7 @@ class CaseService {
                 mediaUrl: msg.mediaUrl,
                 mediaMimeType: msg.mediaMimeType,
                 mediaSizeBytes: msg.mediaSizeBytes,
+                metadata: msg.metadata,
                 createdAt: msg.createdAt,
             };
         });

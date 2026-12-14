@@ -686,6 +686,20 @@ export const NoteContent = styled.div`
     border: none;
     border-top: 1px solid var(--Color-Status-Warning-Border, #fbbf24);
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    margin: 0.5em 0 0.25em 0;
+    font-weight: 600;
+    line-height: 1.3;
+    font-size: var(--Font-Size-SM);
+  }
+
+  blockquote {
+    margin: 0.5em 0;
+    padding-left: 0.75em;
+    border-left: 3px solid var(--Color-Status-Warning-Border, #fbbf24);
+    opacity: 0.9;
+  }
 `;
 
 // History User Info

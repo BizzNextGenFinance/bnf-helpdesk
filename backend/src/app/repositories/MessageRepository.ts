@@ -4,6 +4,7 @@ import {
     Message,
     MessageAttributes,
     MessageCreationAttributes,
+    MessageMetadata,
     SenderType,
     MessageType,
     User,
@@ -85,6 +86,7 @@ export class MessageRepository extends BaseRepository<
             externalId?: string;
             templateId?: string;
             templateData?: Record<string, unknown>;
+            metadata?: MessageMetadata;
             transaction?: BaseRepositoryOptions['transaction'];
         }
     ): Promise<Message> {
@@ -99,6 +101,7 @@ export class MessageRepository extends BaseRepository<
                 externalId: options?.externalId,
                 templateId: options?.templateId,
                 templateData: options?.templateData,
+                metadata: options?.metadata || null,
             } as MessageCreationAttributes,
             { transaction: options?.transaction }
         );

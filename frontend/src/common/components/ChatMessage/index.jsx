@@ -1,7 +1,8 @@
 import styled, { css } from "styled-components";
-import { Lock, Check, CheckCheck, FileText, Download, Image as ImageIcon } from "lucide-react";
+import { Check, CheckCheck, FileText, Download, Image as ImageIcon, BookOpen } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import Avatar from "../Avatar";
+import PrivateNoteCard from "../PrivateNoteCard";
 import { formatDate, formatFileSize } from "../../utils/helpers";
 import { toApiUrl } from "../../utils/apiUrls";
 
@@ -93,13 +94,13 @@ const MessageWrapper = styled.div`
   margin-bottom: var(--Space-3);
 
   ${({ $type }) =>
-    ($type === MESSAGE_TYPES.AGENT || $type === MESSAGE_TYPES.INTERNAL) &&
+    $type === MESSAGE_TYPES.AGENT &&
     css`
       justify-content: flex-end;
     `}
 
   ${({ $type }) =>
-    $type === MESSAGE_TYPES.SYSTEM &&
+    ($type === MESSAGE_TYPES.SYSTEM || $type === MESSAGE_TYPES.INTERNAL) &&
     css`
       justify-content: center;
     `}
@@ -111,16 +112,16 @@ const MessageContent = styled.div`
   flex-direction: column;
 
   ${({ $type }) =>
-    ($type === MESSAGE_TYPES.AGENT || $type === MESSAGE_TYPES.INTERNAL) &&
+    $type === MESSAGE_TYPES.AGENT &&
     css`
       align-items: flex-end;
     `}
 
   ${({ $type }) =>
-    $type === MESSAGE_TYPES.SYSTEM &&
+    ($type === MESSAGE_TYPES.SYSTEM || $type === MESSAGE_TYPES.INTERNAL) &&
     css`
       align-items: center;
-      max-width: 100%;
+      max-width: 85%;
     `}
 `;
 
@@ -155,10 +156,11 @@ const Bubble = styled.div`
         `;
       case MESSAGE_TYPES.INTERNAL:
         return css`
-          background: var(--Color-Status-Warning-Light);
+          background: var(--Color-Status-Warning-Light, #fef9c3);
           color: var(--Color-Text-Default);
-          border: 1px dashed var(--Color-Status-Warning-Border);
-          border-top-right-radius: var(--Radius-SM);
+          border: 1px dashed var(--Color-Status-Warning-Border, #fbbf24);
+          border-radius: var(--Radius-LG);
+          font-size: var(--Font-Size-SM);
         `;
       default:
         return css`
@@ -185,6 +187,38 @@ const MessageMeta = styled.div`
   margin-top: var(--Space-1);
   font-size: var(--Font-Size-XS);
   color: var(--Color-Text-Muted);
+`;
+
+const SourcesContainer = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: var(--Space-1);
+  margin-top: var(--Space-2);
+  padding: var(--Space-2);
+  background: rgba(37, 99, 235, 0.08);
+  border-radius: var(--Radius-SM);
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Subtle);
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--Color-Action-Primary);
+  }
+`;
+
+const SourcesList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--Space-1);
+`;
+
+const SourceTag = styled.span`
+  padding: 2px 6px;
+  background: var(--Color-Background-Default);
+  border-radius: var(--Radius-XS);
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Action-Primary);
 `;
 
 const SenderName = styled.span`
@@ -469,6 +503,7 @@ export const ChatMessage = ({
   isInternal = false,
   isRead = false,
   showAvatar = true,
+  metadata = null,
 }) => {
   const messageType = isInternal ? MESSAGE_TYPES.INTERNAL : type;
   const isAgent = type === MESSAGE_TYPES.AGENT;
@@ -478,6 +513,22 @@ export const ChatMessage = ({
       <SystemDivider>
         <SystemText>{content}</SystemText>
       </SystemDivider>
+    );
+  }
+
+  // Render internal/private notes using the shared PrivateNoteCard component
+  if (isInternal) {
+    return (
+      <MessageWrapper $type={MESSAGE_TYPES.INTERNAL}>
+        <MessageContent $type={MESSAGE_TYPES.INTERNAL}>
+          <PrivateNoteCard
+            content={content}
+            sender={sender}
+            timestamp={timestamp}
+            showHeader={true}
+          />
+        </MessageContent>
+      </MessageWrapper>
     );
   }
 
@@ -569,6 +620,16 @@ export const ChatMessage = ({
             renderContent()
           )}
         </Bubble>
+        {metadata?.sources?.length > 0 && (
+          <SourcesContainer>
+            <BookOpen size={12} />
+            <SourcesList>
+              {metadata.sources.map((source, idx) => (
+                <SourceTag key={idx}>{source}</SourceTag>
+              ))}
+            </SourcesList>
+          </SourcesContainer>
+        )}
         <MessageMeta>
           {sender?.name && <SenderName>{sender.name}</SenderName>}
           <span>{formatDate(timestamp, "relative")}</span>
@@ -579,7 +640,7 @@ export const ChatMessage = ({
           )}
         </MessageMeta>
       </MessageContent>
-      {showAvatar && (type === MESSAGE_TYPES.AGENT || isInternal) && (
+      {showAvatar && type === MESSAGE_TYPES.AGENT && !isInternal && (
         <Avatar name={sender?.name} size="sm" />
       )}
     </MessageWrapper>

@@ -2,6 +2,13 @@ import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../connections/database';
 import { SenderType, MessageType } from './enums';
 
+export interface MessageMetadata {
+    sources?: string[];
+    confidence?: number;
+    intent?: string;
+    toolsCalled?: string[];
+}
+
 export interface MessageAttributes {
     id: string;
     conversationId: string;
@@ -14,6 +21,7 @@ export interface MessageAttributes {
     mediaSizeBytes: number | null;
     templateId: string | null;
     templateData: Record<string, unknown> | null;
+    metadata: MessageMetadata | null;
     isInternalNote: boolean;
     isDelivered: boolean | null;
     deliveredAt: Date | null;
@@ -33,6 +41,7 @@ export interface MessageCreationAttributes extends Optional<
     | 'mediaSizeBytes'
     | 'templateId'
     | 'templateData'
+    | 'metadata'
     | 'isInternalNote'
     | 'isDelivered'
     | 'deliveredAt'
@@ -57,6 +66,7 @@ export class Message
     declare mediaSizeBytes: number | null;
     declare templateId: string | null;
     declare templateData: Record<string, unknown> | null;
+    declare metadata: MessageMetadata | null;
     declare isInternalNote: boolean;
     declare isDelivered: boolean | null;
     declare deliveredAt: Date | null;
@@ -134,6 +144,11 @@ Message.init(
             type: DataTypes.JSONB,
             allowNull: true,
             field: 'template_data',
+        },
+        metadata: {
+            type: DataTypes.JSONB,
+            allowNull: true,
+            defaultValue: null,
         },
         isInternalNote: {
             type: DataTypes.BOOLEAN,

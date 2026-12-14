@@ -212,6 +212,11 @@ class ConversationChannelService {
                         content: aiResponse.content,
                         senderType: SenderType.AI,
                         senderName: 'AI Assistant',
+                        metadata: {
+                            sources: aiResponse.sources,
+                            confidence: aiResponse.confidence,
+                            intent: aiResponse.intent,
+                        },
                     });
                 }
             } catch (error) {
@@ -245,6 +250,7 @@ class ConversationChannelService {
             {
                 senderId: options.senderId,
                 messageType: options.messageType || MessageType.TEXT,
+                metadata: options.metadata as import('../../models').MessageMetadata,
             }
         );
 
@@ -377,6 +383,9 @@ class ConversationChannelService {
               senderType: SenderType;
               requiresHandover: boolean;
               handoverReason?: string;
+              sources?: string[];
+              confidence?: number;
+              intent?: string;
           }
         | undefined
     > {
@@ -462,6 +471,9 @@ class ConversationChannelService {
                 handoverReason: aiResult.requiresHumanReview
                     ? 'AI confidence below threshold'
                     : undefined,
+                sources: aiResult.sources,
+                confidence: aiResult.confidence,
+                intent: aiResult.intent,
             };
         } catch (error) {
             logger.error({ error, conversationId }, 'AI response generation failed');
