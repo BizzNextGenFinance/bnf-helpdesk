@@ -533,6 +533,18 @@ class CaseService {
             const response = await this.getCaseById(newCase.id);
             this.emitCaseCreated(response);
 
+            // Send acknowledgement SMS/Email to customer
+            emitNotificationEvent('case:created', {
+                caseId: response.id,
+                caseNumber: response.caseNumber,
+                customerId: response.customerId,
+                customerName: response.customerName,
+                customerMobile: response.customerMobile,
+                customerEmail: response.customerEmail || undefined,
+                categoryName: response.category?.name || 'General',
+                status: response.status,
+            });
+
             if (assignedQueueId) {
                 try {
                     return await this.autoAssignCase(newCase.id);
@@ -1327,7 +1339,23 @@ class CaseService {
 
             logger.info({ caseId, resolvedBy }, 'Case resolved');
 
-            return this.getCaseById(caseId);
+            const response = await this.getCaseById(caseId);
+
+            // Send resolution SMS/Email to customer
+            emitNotificationEvent('case:resolved', {
+                caseId: response.id,
+                caseNumber: response.caseNumber,
+                customerId: response.customerId,
+                customerName: response.customerName,
+                customerMobile: response.customerMobile,
+                customerEmail: response.customerEmail || undefined,
+                resolutionSummary: dto.resolutionSummary,
+                agentName: response.assignedAgent
+                    ? `${response.assignedAgent.firstName} ${response.assignedAgent.lastName}`
+                    : 'Support Team',
+            });
+
+            return response;
         } catch (error) {
             await transaction.rollback();
             throw error;
