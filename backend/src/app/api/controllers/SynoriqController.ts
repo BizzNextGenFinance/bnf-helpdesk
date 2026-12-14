@@ -39,7 +39,7 @@ class SynoriqController {
             const loans = await synoriqService.getLoansByMobile(customerId);
 
             // Map to expected format for AI Engine
-            const mappedLoans = loans.map(loan => ({
+            const mappedLoans = loans.map((loan) => ({
                 loanId: loan.loanApplicationNumber,
                 loanAccountNumber: loan.loanApplicationNumber,
                 status: loan.status,
@@ -118,15 +118,20 @@ class SynoriqController {
             const schedule = await synoriqService.getEMISchedule(loanId);
 
             // Map to expected format
-            const mappedSchedule = schedule.schedule.map(item => ({
+            const mappedSchedule = schedule.schedule.map((item) => ({
                 emiNumber: item.installmentNumber,
                 dueDate: item.dueDate,
                 emiAmount: item.amount,
                 principal: item.principal,
                 interest: item.interest,
-                status: item.status === 'Paid' ? 'PAID' :
-                        item.delayDays > 0 ? 'OVERDUE' :
-                        item.status === 'Outstanding' ? 'DUE' : 'UPCOMING',
+                status:
+                    item.status === 'Paid'
+                        ? 'PAID'
+                        : item.delayDays > 0
+                          ? 'OVERDUE'
+                          : item.status === 'Outstanding'
+                            ? 'DUE'
+                            : 'UPCOMING',
                 pendingAmount: item.pendingAmount,
                 delayDays: item.delayDays,
                 isPEMI: item.isPEMI,
@@ -207,7 +212,7 @@ class SynoriqController {
                     loanId as string,
                     limit ? parseInt(limit as string, 10) : 10
                 );
-                receipts = loanReceipts.map(r => ({
+                receipts = loanReceipts.map((r) => ({
                     paymentId: r.receiptId,
                     loanId: loanId as string,
                     amount: r.amount,
@@ -219,33 +224,36 @@ class SynoriqController {
             } else {
                 // Get loans first, then receipts for each
                 const loans = await synoriqService.getLoansByMobile(customerId);
-                for (const loan of loans.slice(0, 3)) { // Limit to first 3 loans
+                for (const loan of loans.slice(0, 3)) {
+                    // Limit to first 3 loans
                     const loanReceipts = await synoriqService.getPaymentReceipts(
                         loan.loanApplicationNumber,
                         5
                     );
-                    receipts.push(...loanReceipts.map(r => ({
-                        paymentId: r.receiptId,
-                        loanId: loan.loanApplicationNumber,
-                        amount: r.amount,
-                        paymentDate: r.paymentDate,
-                        paymentMode: r.paymentMode,
-                        status: r.status,
-                        referenceNumber: r.referenceNumber,
-                    })));
+                    receipts.push(
+                        ...loanReceipts.map((r) => ({
+                            paymentId: r.receiptId,
+                            loanId: loan.loanApplicationNumber,
+                            amount: r.amount,
+                            paymentDate: r.paymentDate,
+                            paymentMode: r.paymentMode,
+                            status: r.status,
+                            referenceNumber: r.referenceNumber,
+                        }))
+                    );
                 }
             }
 
             // Sort by date descending and limit
-            receipts.sort((a, b) =>
-                new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime()
+            receipts.sort(
+                (a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime()
             );
 
             const maxLimit = limit ? parseInt(limit as string, 10) : 10;
             receipts = receipts.slice(0, maxLimit);
 
             const totalPaid = receipts
-                .filter(r => r.status === 'SUCCESS')
+                .filter((r) => r.status === 'SUCCESS')
                 .reduce((sum, r) => sum + r.amount, 0);
 
             successResponse(res, {

@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import { caseService } from '../../services/CaseService';
-import { userService } from '../../services/UserService';
 import { queueRepository } from '../../repositories';
 import { UserRole, CaseStatus } from '../../models';
 import { Forbidden } from '../../common/error';
@@ -96,11 +95,14 @@ class CaseController {
             } = req.query;
 
             let effectiveAgentId = agentId as string | undefined;
-            let effectiveQueueId = queueId as string | undefined;
+            const effectiveQueueId = queueId as string | undefined;
             let orUnassignedEscalatedInQueue: string | undefined;
 
             // Filter by current user's ID only when assignee=mine is passed
-            if (assignee === 'mine' && (viewerRole === UserRole.AGENT || viewerRole === UserRole.GRO)) {
+            if (
+                assignee === 'mine' &&
+                (viewerRole === UserRole.AGENT || viewerRole === UserRole.GRO)
+            ) {
                 effectiveAgentId = viewerId;
 
                 // For GRO: also include unassigned escalated cases in GRO queue
@@ -188,7 +190,11 @@ class CaseController {
             const { id } = req.params;
             const agentId = req.user!.id;
             const result = await caseService.takeoverCase(id, agentId);
-            res.status(200).json({ success: true, data: result, meta: { timestamp: new Date().toISOString() } });
+            res.status(200).json({
+                success: true,
+                data: result,
+                meta: { timestamp: new Date().toISOString() },
+            });
         } catch (error) {
             next(error);
         }
@@ -199,7 +205,11 @@ class CaseController {
             const { id } = req.params;
             const agentId = req.user!.id;
             const result = await caseService.leaveCaseHandover(id, agentId);
-            res.status(200).json({ success: true, data: result, meta: { timestamp: new Date().toISOString() } });
+            res.status(200).json({
+                success: true,
+                data: result,
+                meta: { timestamp: new Date().toISOString() },
+            });
         } catch (error) {
             next(error);
         }
@@ -773,7 +783,11 @@ class CaseController {
         }
     }
 
-    async getInvestigationNoteSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+    async getInvestigationNoteSummary(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> {
         try {
             const { id } = req.params;
             const viewerRole = req.user?.role;

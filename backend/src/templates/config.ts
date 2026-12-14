@@ -8,7 +8,14 @@ export const emailTemplates: Record<string, TemplateConfig> = {
     CASE_ASSIGNED_INTERNAL: {
         file: 'case-assigned.html',
         subject: '[{{caseNumber}}] New Case Assigned - {{customerName}}',
-        variables: ['caseNumber', 'customerName', 'categoryName', 'priority', 'channel', 'customerQuery'],
+        variables: [
+            'caseNumber',
+            'customerName',
+            'categoryName',
+            'priority',
+            'channel',
+            'customerQuery',
+        ],
     },
     CUSTOMER_MESSAGE_TO_AGENT: {
         file: 'customer-message.html',

@@ -1,11 +1,6 @@
 import { Op } from 'sequelize';
 import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
-import {
-    Attachment,
-    AttachmentAttributes,
-    AttachmentCreationAttributes,
-    User,
-} from '../models';
+import { Attachment, AttachmentAttributes, AttachmentCreationAttributes, User } from '../models';
 
 export class AttachmentRepository extends BaseRepository<
     Attachment,
@@ -39,7 +34,10 @@ export class AttachmentRepository extends BaseRepository<
         });
     }
 
-    async findByConversation(conversationId: string, options?: BaseRepositoryOptions): Promise<Attachment[]> {
+    async findByConversation(
+        conversationId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<Attachment[]> {
         const { Message } = await import('../models');
 
         const messages = await Message.findAll({
@@ -48,7 +46,7 @@ export class AttachmentRepository extends BaseRepository<
             transaction: options?.transaction,
         });
 
-        const messageIds = messages.map(m => m.id);
+        const messageIds = messages.map((m) => m.id);
 
         if (messageIds.length === 0) return [];
 
@@ -73,7 +71,11 @@ export class AttachmentRepository extends BaseRepository<
         );
     }
 
-    async update(id: string, data: Partial<AttachmentAttributes>, options?: BaseRepositoryOptions): Promise<Attachment> {
+    async update(
+        id: string,
+        data: Partial<AttachmentAttributes>,
+        options?: BaseRepositoryOptions
+    ): Promise<Attachment> {
         await Attachment.update(data, {
             where: { id },
             transaction: options?.transaction,

@@ -23,7 +23,16 @@ export interface UserAttributes {
 
 export interface UserCreationAttributes extends Optional<
     UserAttributes,
-    'id' | 'mobile' | 'avatarUrl' | 'passwordHash' | 'invitationToken' | 'invitationExpiresAt' | 'lastLoginAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
+    | 'id'
+    | 'mobile'
+    | 'avatarUrl'
+    | 'passwordHash'
+    | 'invitationToken'
+    | 'invitationExpiresAt'
+    | 'lastLoginAt'
+    | 'createdAt'
+    | 'updatedAt'
+    | 'deletedAt'
 > {}
 
 export class User extends Model<UserAttributes, UserCreationAttributes> implements UserAttributes {

@@ -33,9 +33,6 @@ export const getHistoryValidator = z.object({
 export const verifyOtpValidator = z.object({
     body: z.object({
         sessionId: z.string().max(100),
-        otp: z
-            .string()
-            .length(6, 'OTP must be 6 digits')
-            .regex(/^\d+$/, 'OTP must be 6 digits'),
+        otp: z.string().length(6, 'OTP must be 6 digits').regex(/^\d+$/, 'OTP must be 6 digits'),
     }),
 });

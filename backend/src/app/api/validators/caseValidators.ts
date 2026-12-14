@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { CaseStatus, CasePriority, ChannelType, InvestigationFindingType } from '../../models/enums';
+import {
+    CaseStatus,
+    CasePriority,
+    ChannelType,
+    InvestigationFindingType,
+} from '../../models/enums';
 
 const phoneRegex = /^[6-9]\d{9}$/;
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

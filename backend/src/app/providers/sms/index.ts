@@ -83,7 +83,9 @@ export function getSmsProvider(): ISmsProvider {
     primaryProvider = createProvider(configuredPrimary);
 
     if (primaryProvider) {
-        providerLogger.info(`Using ${configuredPrimary.toUpperCase()} as primary SMS provider (configured)`);
+        providerLogger.info(
+            `Using ${configuredPrimary.toUpperCase()} as primary SMS provider (configured)`
+        );
         return primaryProvider;
     }
 

@@ -254,12 +254,15 @@ class AIServiceImpl implements AIService {
 
             // Log if implicit complaint detected (for monitoring/analytics)
             if (response.complaint_detected) {
-                logger.info({
-                    complaintDetected: true,
-                    signals: response.complaint_signals,
-                    intent: response.intent,
-                    caseCreated: response.case_created,
-                }, 'Implicit complaint detected by AI');
+                logger.info(
+                    {
+                        complaintDetected: true,
+                        signals: response.complaint_signals,
+                        intent: response.intent,
+                        caseCreated: response.case_created,
+                    },
+                    'Implicit complaint detected by AI'
+                );
             }
 
             return {
@@ -420,7 +423,9 @@ class AIServiceImpl implements AIService {
         }
     }
 
-    async summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult> {
+    async summarizeConversation(
+        input: ConversationSummaryInput
+    ): Promise<ConversationSummaryResult> {
         try {
             const response = await this.makeRequest<{
                 summary: string;
@@ -446,7 +451,9 @@ class AIServiceImpl implements AIService {
         }
     }
 
-    async getResolutionSuggestions(input: ResolutionSuggestionsInput): Promise<ResolutionSuggestionsResult> {
+    async getResolutionSuggestions(
+        input: ResolutionSuggestionsInput
+    ): Promise<ResolutionSuggestionsResult> {
         try {
             logger.info({ caseId: input.caseId }, 'Getting AI resolution suggestions');
 

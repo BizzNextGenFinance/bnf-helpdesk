@@ -65,9 +65,7 @@ Customer.init(
         tableName: 'customers',
         timestamps: true,
         underscored: true,
-        indexes: [
-            { fields: ['mobile'], unique: true },
-        ],
+        indexes: [{ fields: ['mobile'], unique: true }],
     }
 );
 

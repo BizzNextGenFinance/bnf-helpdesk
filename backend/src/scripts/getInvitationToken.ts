@@ -23,7 +23,9 @@ async function main() {
                 console.log(`Name: ${user.first_name} ${user.last_name}`);
                 console.log(`Email: ${user.email}`);
                 console.log(`Token: ${user.invitation_token}`);
-                console.log(`URL: http://localhost:5173/set-password?token=${user.invitation_token}`);
+                console.log(
+                    `URL: http://localhost:5173/set-password?token=${user.invitation_token}`
+                );
                 console.log('---');
             });
         }

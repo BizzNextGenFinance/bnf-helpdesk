@@ -3,18 +3,14 @@ import { ClientSecretCredential } from '@azure/identity';
 import { TokenCredentialAuthenticationProvider } from '@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials';
 import logger from '../common/logger';
 import { env } from '../common/config';
-import {
-    Case,
-    Conversation,
-    Message,
-    SenderType,
-    MessageType,
-    CaseStatus,
-} from '../models';
+import { Case, Conversation, Message, SenderType, MessageType, CaseStatus } from '../models';
 import { UploaderType, AttachmentSourceChannel } from '../models/enums';
 import { channelRouter } from '../channels';
 import { caseService, EscalateCaseDto } from './CaseService';
-import { attachmentIngestionService, AttachmentIngestionResult } from './AttachmentIngestionService';
+import {
+    attachmentIngestionService,
+    AttachmentIngestionResult,
+} from './AttachmentIngestionService';
 import { caseRepository } from '../repositories';
 
 const serviceLogger = logger.child({ context: 'email-ingestion-service' });
@@ -91,11 +87,7 @@ class EmailIngestionService {
 
         const { clientId, clientSecret, tenantId } = env.notification.email.graph;
 
-        const credential = new ClientSecretCredential(
-            tenantId!,
-            clientId!,
-            clientSecret!
-        );
+        const credential = new ClientSecretCredential(tenantId!, clientId!, clientSecret!);
 
         const authProvider = new TokenCredentialAuthenticationProvider(credential, {
             scopes: ['https://graph.microsoft.com/.default'],
@@ -366,7 +358,7 @@ class EmailIngestionService {
                 return this.fallbackExtraction(rawBody);
             }
 
-            const result = await response.json() as AIEmailProcessingResponse;
+            const result = (await response.json()) as AIEmailProcessingResponse;
             return result;
         } catch (error) {
             serviceLogger.error({ error }, 'Failed to call AI Engine for email processing');
@@ -492,7 +484,10 @@ class EmailIngestionService {
                 }
 
                 if (!att.contentBytes) {
-                    serviceLogger.warn({ attachmentId: att.id, name: att.name }, 'Attachment has no content');
+                    serviceLogger.warn(
+                        { attachmentId: att.id, name: att.name },
+                        'Attachment has no content'
+                    );
                     continue;
                 }
 
@@ -609,9 +604,7 @@ class EmailIngestionService {
 
     private async markAsRead(client: Client, userEmail: string, messageId: string): Promise<void> {
         try {
-            await client
-                .api(`/users/${userEmail}/messages/${messageId}`)
-                .patch({ isRead: true });
+            await client.api(`/users/${userEmail}/messages/${messageId}`).patch({ isRead: true });
         } catch (error) {
             serviceLogger.error({ error, messageId }, 'Failed to mark email as read');
         }
@@ -633,7 +626,7 @@ class EmailIngestionService {
         try {
             const hasAttachments = attachments.length > 0;
             const outboundAttachments = hasAttachments
-                ? attachments.map(a => ({
+                ? attachments.map((a) => ({
                       type: 'document' as const,
                       url: a.downloadUrl,
                       fileName: a.fileName,
@@ -647,7 +640,11 @@ class EmailIngestionService {
                     channel: caseData.channel,
                     conversationId: conversation.id,
                     attachmentCount: attachments.length,
-                    attachmentDetails: attachments.map(a => ({ id: a.id, fileName: a.fileName, url: a.downloadUrl })),
+                    attachmentDetails: attachments.map((a) => ({
+                        id: a.id,
+                        fileName: a.fileName,
+                        url: a.downloadUrl,
+                    })),
                     outboundAttachments,
                 },
                 'Routing reply to customer with attachments'

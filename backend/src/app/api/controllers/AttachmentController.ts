@@ -67,15 +67,14 @@ class AttachmentController {
         try {
             const { id: attachmentId } = req.params;
 
-            const { filePath, originalName, mimeType } = await attachmentService.getFilePathAsync(attachmentId);
+            const { filePath, originalName, mimeType } =
+                await attachmentService.getFilePathAsync(attachmentId);
 
             const isImage = mimeType.startsWith('image/');
             res.setHeader('Content-Type', mimeType);
             res.setHeader(
                 'Content-Disposition',
-                isImage
-                    ? 'inline'
-                    : `attachment; ${safeContentDispositionFilename(originalName)}`
+                isImage ? 'inline' : `attachment; ${safeContentDispositionFilename(originalName)}`
             );
             res.sendFile(filePath);
         } catch (error) {

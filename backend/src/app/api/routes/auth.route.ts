@@ -13,7 +13,10 @@ import {
 const router = Router();
 
 // Customer OTP auth — public, no middleware
-router.post('/customer/request-otp', customerAuthController.requestOtp.bind(customerAuthController));
+router.post(
+    '/customer/request-otp',
+    customerAuthController.requestOtp.bind(customerAuthController)
+);
 router.post('/customer/verify-otp', customerAuthController.verifyOtp.bind(customerAuthController));
 
 router.post('/login', validate(loginSchema), authController.login.bind(authController));

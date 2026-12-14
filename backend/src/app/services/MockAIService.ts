@@ -32,9 +32,21 @@ const INTENT_KEYWORDS: Record<CustomerIntent, string[]> = {
     ],
     [CustomerIntent.COMPLAINT]: ['complaint', 'issue', 'problem', 'not working', 'wrong', 'error'],
     [CustomerIntent.IMPLICIT_COMPLAINT]: [
-        'frustrated', 'angry', 'bakwas', 'galat', 'cheated', 'fraud',
-        'harassment', 'unfair', 'pathetic', 'worst', 'double charge',
-        'duplicate', 'overcharged', 'do baar cut', 'paisa kata',
+        'frustrated',
+        'angry',
+        'bakwas',
+        'galat',
+        'cheated',
+        'fraud',
+        'harassment',
+        'unfair',
+        'pathetic',
+        'worst',
+        'double charge',
+        'duplicate',
+        'overcharged',
+        'do baar cut',
+        'paisa kata',
     ],
     [CustomerIntent.ESCALATION_REQUEST]: [
         'escalate',
@@ -445,9 +457,14 @@ class MockAIService implements AIService {
         };
     }
 
-    async summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult> {
+    async summarizeConversation(
+        input: ConversationSummaryInput
+    ): Promise<ConversationSummaryResult> {
         await this.simulateLatency();
-        logger.debug({ messageCount: input.messages.length }, 'MockAIService: summarizing conversation');
+        logger.debug(
+            { messageCount: input.messages.length },
+            'MockAIService: summarizing conversation'
+        );
 
         const customerMessages = input.messages.filter((m) => m.role === 'user');
         const firstMessage = customerMessages[0]?.content || 'No customer message found';
@@ -468,7 +485,9 @@ class MockAIService implements AIService {
         };
     }
 
-    async getResolutionSuggestions(input: ResolutionSuggestionsInput): Promise<ResolutionSuggestionsResult> {
+    async getResolutionSuggestions(
+        input: ResolutionSuggestionsInput
+    ): Promise<ResolutionSuggestionsResult> {
         await this.simulateLatency();
         logger.debug({ caseId: input.caseId }, 'MockAIService: generating resolution suggestions');
 
@@ -492,8 +511,10 @@ class MockAIService implements AIService {
             return {
                 suggestedRootCause: 'Payment reconciliation delay between bank and system',
                 rootCauseConfidence: 0.75,
-                suggestedAction: 'Verify payment status in banking system, initiate reconciliation if needed, process refund if duplicate payment detected',
-                suggestedResolution: 'We have verified your payment and updated our records. The discrepancy has been resolved.',
+                suggestedAction:
+                    'Verify payment status in banking system, initiate reconciliation if needed, process refund if duplicate payment detected',
+                suggestedResolution:
+                    'We have verified your payment and updated our records. The discrepancy has been resolved.',
                 reasoning: 'Based on category and common payment-related issues',
             };
         }
@@ -501,18 +522,22 @@ class MockAIService implements AIService {
         if (categoryLower.includes('loan') || categoryLower.includes('account')) {
             return {
                 suggestedRootCause: 'Documentation or system update pending',
-                rootCauseConfidence: 0.70,
-                suggestedAction: 'Review loan documentation, verify system records, update customer information as needed',
-                suggestedResolution: 'We have reviewed your loan account and addressed the concern. Your records have been updated.',
+                rootCauseConfidence: 0.7,
+                suggestedAction:
+                    'Review loan documentation, verify system records, update customer information as needed',
+                suggestedResolution:
+                    'We have reviewed your loan account and addressed the concern. Your records have been updated.',
                 reasoning: 'Based on category and common loan account issues',
             };
         }
 
         return {
             suggestedRootCause: 'Customer service process gap',
-            rootCauseConfidence: 0.60,
-            suggestedAction: 'Investigate customer query, coordinate with relevant team, provide resolution',
-            suggestedResolution: 'We have reviewed your concern and taken necessary action to resolve it.',
+            rootCauseConfidence: 0.6,
+            suggestedAction:
+                'Investigate customer query, coordinate with relevant team, provide resolution',
+            suggestedResolution:
+                'We have reviewed your concern and taken necessary action to resolve it.',
             reasoning: 'Generic suggestion - manual review recommended for accurate resolution',
         };
     }

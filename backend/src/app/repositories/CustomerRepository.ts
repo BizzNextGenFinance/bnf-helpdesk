@@ -1,7 +1,11 @@
 import { Customer, CustomerAttributes, CustomerCreationAttributes } from '../models/Customer';
 import { BaseRepository } from './BaseRepository';
 
-class CustomerRepository extends BaseRepository<Customer, CustomerAttributes, CustomerCreationAttributes> {
+class CustomerRepository extends BaseRepository<
+    Customer,
+    CustomerAttributes,
+    CustomerCreationAttributes
+> {
     constructor() {
         super(Customer);
     }

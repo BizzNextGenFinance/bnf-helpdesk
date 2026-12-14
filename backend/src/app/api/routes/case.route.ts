@@ -29,11 +29,7 @@ import { UserRole } from '../../models';
 const router = Router();
 
 // PROTOTYPE: public case creation — in production this will require OTP-verified customer session
-router.post(
-    '/',
-    validate(createCaseSchema),
-    caseController.createCase.bind(caseController)
-);
+router.post('/', validate(createCaseSchema), caseController.createCase.bind(caseController));
 
 router.get(
     '/',

@@ -45,7 +45,11 @@ router.get('/history', validate(getHistoryValidator), customerChatController.get
  * @desc    Validate customer mobile with Synoriq - first step in auth flow
  * @access  Public (requires valid sessionId)
  */
-router.post('/validate-customer', validate(initSessionValidator), customerChatController.validateCustomer);
+router.post(
+    '/validate-customer',
+    validate(initSessionValidator),
+    customerChatController.validateCustomer
+);
 
 /**
  * @route   POST /api/v1/customer/chat/request-otp

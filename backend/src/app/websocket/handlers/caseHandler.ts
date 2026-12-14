@@ -31,7 +31,6 @@ const canAccessCase = async (socket: AuthenticatedSocket, caseId: string): Promi
         return true;
     }
 
-
     if (user.role === UserRole.AGENT) {
         return caseData.assignedTo === user.id;
     }
@@ -234,7 +233,10 @@ export const registerCaseHandlers = (socket: AuthenticatedSocket): void => {
                 const hasAccess = await canAccessCase(socket, caseId);
                 if (!hasAccess) {
                     if (callback) {
-                        callback({ success: false, error: 'Not authorized to upload to this case' });
+                        callback({
+                            success: false,
+                            error: 'Not authorized to upload to this case',
+                        });
                     }
                     return;
                 }
@@ -280,7 +282,10 @@ export const registerCaseHandlers = (socket: AuthenticatedSocket): void => {
                 });
 
                 if (result.attachmentId) {
-                    await attachmentIngestionService.linkToMessage(result.attachmentId, newMessage.id);
+                    await attachmentIngestionService.linkToMessage(
+                        result.attachmentId,
+                        newMessage.id
+                    );
                 }
 
                 logger.info(
@@ -349,10 +354,7 @@ export const registerCaseHandlers = (socket: AuthenticatedSocket): void => {
                     createdAt: newMessage.createdAt,
                 });
             } catch (error) {
-                logger.error(
-                    { error, userId: socket.data.user.id },
-                    'Error uploading attachment'
-                );
+                logger.error({ error, userId: socket.data.user.id }, 'Error uploading attachment');
                 if (callback) {
                     callback({ success: false, error: 'Failed to upload attachment' });
                 }

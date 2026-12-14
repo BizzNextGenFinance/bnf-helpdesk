@@ -38,19 +38,18 @@ export interface DocumentAttributes {
     processedAt: Date | null;
 }
 
-export interface DocumentCreationAttributes
-    extends Optional<
-        DocumentAttributes,
-        | 'id'
-        | 'category'
-        | 'tags'
-        | 'status'
-        | 'errorMessage'
-        | 'chunkCount'
-        | 'createdAt'
-        | 'updatedAt'
-        | 'processedAt'
-    > {}
+export interface DocumentCreationAttributes extends Optional<
+    DocumentAttributes,
+    | 'id'
+    | 'category'
+    | 'tags'
+    | 'status'
+    | 'errorMessage'
+    | 'chunkCount'
+    | 'createdAt'
+    | 'updatedAt'
+    | 'processedAt'
+> {}
 
 export class Document
     extends Model<DocumentAttributes, DocumentCreationAttributes>

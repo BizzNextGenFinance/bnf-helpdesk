@@ -217,12 +217,14 @@ export const env = {
             retryDelayMs: parseInt(parsed.data.NOTIFICATION_RETRY_DELAY_MS, 10),
         },
         useMock: parsed.data.NOTIFICATION_USE_MOCK === 'true',
-        smsUseMock: parsed.data.NOTIFICATION_SMS_USE_MOCK !== undefined
-            ? parsed.data.NOTIFICATION_SMS_USE_MOCK === 'true'
-            : parsed.data.NOTIFICATION_USE_MOCK === 'true',
-        emailUseMock: parsed.data.NOTIFICATION_EMAIL_USE_MOCK !== undefined
-            ? parsed.data.NOTIFICATION_EMAIL_USE_MOCK === 'true'
-            : parsed.data.NOTIFICATION_USE_MOCK === 'true',
+        smsUseMock:
+            parsed.data.NOTIFICATION_SMS_USE_MOCK !== undefined
+                ? parsed.data.NOTIFICATION_SMS_USE_MOCK === 'true'
+                : parsed.data.NOTIFICATION_USE_MOCK === 'true',
+        emailUseMock:
+            parsed.data.NOTIFICATION_EMAIL_USE_MOCK !== undefined
+                ? parsed.data.NOTIFICATION_EMAIL_USE_MOCK === 'true'
+                : parsed.data.NOTIFICATION_USE_MOCK === 'true',
     },
 
     aws: {
@@ -251,8 +253,10 @@ export const env = {
 
     attachments: {
         maxSizeBytes: parseInt(parsed.data.ATTACHMENT_MAX_SIZE_BYTES, 10),
-        allowedMimeTypes: parsed.data.ATTACHMENT_ALLOWED_MIME_TYPES.split(',').map(s => s.trim()),
-        allowedExtensions: parsed.data.ATTACHMENT_ALLOWED_EXTENSIONS.split(',').map(s => s.trim()),
+        allowedMimeTypes: parsed.data.ATTACHMENT_ALLOWED_MIME_TYPES.split(',').map((s) => s.trim()),
+        allowedExtensions: parsed.data.ATTACHMENT_ALLOWED_EXTENSIONS.split(',').map((s) =>
+            s.trim()
+        ),
         storage: {
             type: parsed.data.ATTACHMENT_STORAGE_TYPE as 'local' | 's3',
             local: {

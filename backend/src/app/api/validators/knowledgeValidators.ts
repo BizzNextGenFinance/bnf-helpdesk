@@ -8,9 +8,7 @@ export const uploadDocumentSchema = z.object({
             .min(3, 'Title must be at least 3 characters')
             .max(255, 'Title must be less than 255 characters')
             .trim(),
-        category: z
-            .nativeEnum(DocumentCategory)
-            .optional(),
+        category: z.nativeEnum(DocumentCategory).optional(),
         tags: z
             .union([
                 z.array(z.string().trim()).max(10, 'Maximum 10 tags allowed'),

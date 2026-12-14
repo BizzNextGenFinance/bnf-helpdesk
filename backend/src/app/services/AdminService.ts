@@ -76,19 +76,15 @@ export interface AdminDashboardStats {
 
 class AdminService {
     async getDashboardStats(): Promise<AdminDashboardStats> {
-        const [
-            systemHealth,
-            userStats,
-            caseStats,
-            configStats,
-            recentActivity,
-        ] = await Promise.all([
-            this.getSystemHealth(),
-            this.getUserStats(),
-            this.getCaseStats(),
-            this.getConfigStats(),
-            this.getRecentActivity(),
-        ]);
+        const [systemHealth, userStats, caseStats, configStats, recentActivity] = await Promise.all(
+            [
+                this.getSystemHealth(),
+                this.getUserStats(),
+                this.getCaseStats(),
+                this.getConfigStats(),
+                this.getRecentActivity(),
+            ]
+        );
 
         return {
             systemHealth,
@@ -99,7 +95,10 @@ class AdminService {
         };
     }
 
-    private async getSystemHealth(): Promise<{ overall: 'healthy' | 'degraded' | 'unhealthy'; services: ServiceHealth[] }> {
+    private async getSystemHealth(): Promise<{
+        overall: 'healthy' | 'degraded' | 'unhealthy';
+        services: ServiceHealth[];
+    }> {
         const services: ServiceHealth[] = [];
 
         // Check Database
@@ -155,8 +154,8 @@ class AdminService {
         }
 
         // Determine overall health
-        const downCount = services.filter(s => s.status === 'down').length;
-        const degradedCount = services.filter(s => s.status === 'degraded').length;
+        const downCount = services.filter((s) => s.status === 'down').length;
+        const degradedCount = services.filter((s) => s.status === 'degraded').length;
 
         let overall: 'healthy' | 'degraded' | 'unhealthy' = 'healthy';
         if (downCount > 0) {
@@ -174,7 +173,7 @@ class AdminService {
         });
 
         const total = users.length;
-        const active = users.filter(u => u.status === UserStatus.ACTIVE).length;
+        const active = users.filter((u) => u.status === UserStatus.ACTIVE).length;
 
         const byRole = {
             ADMIN: 0,
@@ -191,7 +190,11 @@ class AdminService {
         return { total, active, byRole };
     }
 
-    private async getCaseStats(): Promise<{ totalActive: number; todayCreated: number; todayResolved: number }> {
+    private async getCaseStats(): Promise<{
+        totalActive: number;
+        todayCreated: number;
+        todayResolved: number;
+    }> {
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -248,7 +251,7 @@ class AdminService {
                 limit: 10,
             });
 
-            return logs.map(log => {
+            return logs.map((log) => {
                 const user = (log as AuditLog & { user?: User }).user;
                 return {
                     id: log.id,

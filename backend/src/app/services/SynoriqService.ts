@@ -248,7 +248,10 @@ export interface ISynoriqService {
     getLoanDetails(loanApplicationNumber: string): Promise<LoanDetails>;
     getEMISchedule(loanApplicationNumber: string): Promise<EMISchedule>;
     getOverdueDetails(loanApplicationNumber: string): Promise<OverdueDetails>;
-    getPaymentReceipts(loanApplicationNumber: string, maxReceipts?: number): Promise<PaymentReceipt[]>;
+    getPaymentReceipts(
+        loanApplicationNumber: string,
+        maxReceipts?: number
+    ): Promise<PaymentReceipt[]>;
     healthCheck(): Promise<{ status: string; latencyMs: number }>;
 }
 
@@ -264,16 +267,19 @@ class SynoriqService implements ISynoriqService {
             baseURL: env.synoriq.baseUrl,
             timeout: 30000,
             headers: {
-                'Accept': 'application/json',
+                Accept: 'application/json',
                 'Content-Type': 'application/json',
             },
         });
 
-        logger.info({
-            baseUrl: env.synoriq.baseUrl,
-            source: env.synoriq.source,
-            useMock: env.synoriq.useMock,
-        }, 'SynoriqService initialized');
+        logger.info(
+            {
+                baseUrl: env.synoriq.baseUrl,
+                source: env.synoriq.source,
+                useMock: env.synoriq.useMock,
+            },
+            'SynoriqService initialized'
+        );
     }
 
     /**
@@ -320,9 +326,9 @@ class SynoriqService implements ISynoriqService {
                 null,
                 {
                     headers: {
-                        'key': env.synoriq.apiKey,
-                        'secret': env.synoriq.apiSecret,
-                        'source': env.synoriq.source,
+                        key: env.synoriq.apiKey,
+                        secret: env.synoriq.apiSecret,
+                        source: env.synoriq.source,
                     },
                 }
             );
@@ -340,18 +346,24 @@ class SynoriqService implements ISynoriqService {
                 expiresAt,
             };
 
-            logger.info({
-                expiresIn: authData.expires_in,
-                expiresAt: expiresAt.toISOString(),
-            }, 'Synoriq token refreshed');
+            logger.info(
+                {
+                    expiresIn: authData.expires_in,
+                    expiresAt: expiresAt.toISOString(),
+                },
+                'Synoriq token refreshed'
+            );
 
             return authData.access_token;
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                logger.error({
-                    status: error.response?.status,
-                    data: error.response?.data,
-                }, 'Synoriq auth failed');
+                logger.error(
+                    {
+                        status: error.response?.status,
+                        data: error.response?.data,
+                    },
+                    'Synoriq auth failed'
+                );
             }
             throw new ServiceUnavailable('Failed to authenticate with Synoriq');
         }
@@ -374,7 +386,7 @@ class SynoriqService implements ISynoriqService {
                 params: options?.params,
                 data: options?.data,
                 headers: {
-                    'Authorization': `Bearer ${token}`,
+                    Authorization: `Bearer ${token}`,
                 },
             });
 
@@ -397,7 +409,7 @@ class SynoriqService implements ISynoriqService {
                         params: options?.params,
                         data: options?.data,
                         headers: {
-                            'Authorization': `Bearer ${newToken}`,
+                            Authorization: `Bearer ${newToken}`,
                         },
                     });
                     return retryResponse.data.data;
@@ -406,15 +418,22 @@ class SynoriqService implements ISynoriqService {
                     throw new NotFound('Resource not found in Synoriq');
                 }
                 if (axiosError.response?.status === 400) {
-                    const errorData = axiosError.response?.data as { detail?: string; message?: string };
-                    const errorMsg = errorData?.detail || errorData?.message || 'Invalid request to Synoriq';
+                    const errorData = axiosError.response?.data as {
+                        detail?: string;
+                        message?: string;
+                    };
+                    const errorMsg =
+                        errorData?.detail || errorData?.message || 'Invalid request to Synoriq';
                     throw new BadRequest(errorMsg);
                 }
-                logger.error({
-                    path,
-                    status: axiosError.response?.status,
-                    data: axiosError.response?.data,
-                }, 'Synoriq API request failed');
+                logger.error(
+                    {
+                        path,
+                        status: axiosError.response?.status,
+                        data: axiosError.response?.data,
+                    },
+                    'Synoriq API request failed'
+                );
             }
             throw new ServiceUnavailable('Synoriq service unavailable');
         }
@@ -433,7 +452,7 @@ class SynoriqService implements ISynoriqService {
             `/loan-detail/getLoanApplicationsByMobile/${normalizedMobile}`
         );
 
-        return data.map(item => ({
+        return data.map((item) => ({
             loanApplicationNumber: item.loan_application_number,
             mobileNumber: item.mobile_number,
             status: item.loan_status,
@@ -478,7 +497,7 @@ class SynoriqService implements ISynoriqService {
             `/loan-detail/${loanApplicationNumber}/repayment`
         );
 
-        const schedule = data.actual_repayment_data.map(item => ({
+        const schedule = data.actual_repayment_data.map((item) => ({
             installmentNumber: item.installment_number_int,
             dueDate: item.due_date,
             amount: item.installment_amount,
@@ -490,8 +509,8 @@ class SynoriqService implements ISynoriqService {
             isPEMI: item.pemi_flag || item.installment_number.includes('PEMI'),
         }));
 
-        const paidCount = schedule.filter(s => s.status === 'Paid').length;
-        const pendingCount = schedule.filter(s => s.status !== 'Paid').length;
+        const paidCount = schedule.filter((s) => s.status === 'Paid').length;
+        const pendingCount = schedule.filter((s) => s.status !== 'Paid').length;
 
         return {
             loanApplicationNumber,
@@ -527,7 +546,10 @@ class SynoriqService implements ISynoriqService {
         };
     }
 
-    async getPaymentReceipts(loanApplicationNumber: string, maxReceipts: number = 10): Promise<PaymentReceipt[]> {
+    async getPaymentReceipts(
+        loanApplicationNumber: string,
+        maxReceipts: number = 10
+    ): Promise<PaymentReceipt[]> {
         logger.debug({ loanApplicationNumber, maxReceipts }, 'Fetching payment receipts');
 
         const data = await this.request<SynoriqReceiptItem[]>(
@@ -536,7 +558,7 @@ class SynoriqService implements ISynoriqService {
             { params: { maxReceipts } }
         );
 
-        return data.map(item => ({
+        return data.map((item) => ({
             receiptId: item.receipt_id,
             amount: item.amount,
             paymentDate: item.payment_date,
@@ -662,7 +684,10 @@ class MockSynoriqService implements ISynoriqService {
         };
     }
 
-    async getPaymentReceipts(loanApplicationNumber: string, maxReceipts?: number): Promise<PaymentReceipt[]> {
+    async getPaymentReceipts(
+        loanApplicationNumber: string,
+        maxReceipts?: number
+    ): Promise<PaymentReceipt[]> {
         logger.debug({ loanApplicationNumber, maxReceipts }, '[MOCK] Getting payment receipts');
         return [
             {

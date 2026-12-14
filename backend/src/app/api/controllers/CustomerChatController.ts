@@ -1,10 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { ChannelType, MessageType, SenderType } from '../../models/enums';
-import {
-    webChatAdapter,
-    conversationChannelService,
-} from '../../channels';
+import { webChatAdapter, conversationChannelService } from '../../channels';
 import { conversationRepository, messageRepository } from '../../repositories';
 import { otpService } from '../../services/OtpService';
 import { synoriqService } from '../../services/SynoriqService';
@@ -94,7 +91,10 @@ class CustomerChatController {
             const conversation = await conversationRepository.findBySessionId(sessionId);
 
             if (!conversation) {
-                throw new NotFound('Chat session not found. Please initialize a session first.', 'AE-CH003');
+                throw new NotFound(
+                    'Chat session not found. Please initialize a session first.',
+                    'AE-CH003'
+                );
             }
 
             if (!conversation.isActive) {
@@ -147,9 +147,7 @@ class CustomerChatController {
         try {
             const { sessionId, beforeId, limit } = req.query;
 
-            const conversation = await conversationRepository.findBySessionId(
-                sessionId as string
-            );
+            const conversation = await conversationRepository.findBySessionId(sessionId as string);
 
             if (!conversation) {
                 throw new NotFound('Chat session not found.', 'AE-CH003');
@@ -231,13 +229,19 @@ class CustomerChatController {
             } as never);
 
             // Call Synoriq to get loans for this mobile
-            logger.info({ sessionId, mobile: normalizedMobile }, 'Validating customer with Synoriq');
+            logger.info(
+                { sessionId, mobile: normalizedMobile },
+                'Validating customer with Synoriq'
+            );
 
             let loans: Array<{ loanApplicationNumber: string; status: string }> = [];
             try {
                 loans = await synoriqService.getLoansByMobile(normalizedMobile);
             } catch (error) {
-                logger.warn({ error, mobile: normalizedMobile }, 'Synoriq lookup failed, allowing flow to continue');
+                logger.warn(
+                    { error, mobile: normalizedMobile },
+                    'Synoriq lookup failed, allowing flow to continue'
+                );
                 // Don't block the flow if Synoriq is unavailable
             }
 
@@ -262,7 +266,7 @@ class CustomerChatController {
 
             // Store loan IDs in Redis for validation during OTP request
             const redisKey = `session:${sessionId}:synoriq:loans`;
-            const loanIds = loans.map(l => l.loanApplicationNumber);
+            const loanIds = loans.map((l) => l.loanApplicationNumber);
             await redis.setex(redisKey, SYNORIQ_LOANS_TTL, JSON.stringify(loanIds));
 
             logger.info(
@@ -355,7 +359,10 @@ class CustomerChatController {
                     normalizedLoanId
                 );
 
-                logger.info({ sessionId, loanId: normalizedLoanId }, 'Loan ID validated successfully');
+                logger.info(
+                    { sessionId, loanId: normalizedLoanId },
+                    'Loan ID validated successfully'
+                );
             }
 
             // Send OTP via OTP service
@@ -365,7 +372,10 @@ class CustomerChatController {
                 throw new BusinessError(otpResult.error || 'Failed to send OTP', 'AE-CH008');
             }
 
-            logger.info({ sessionId, customerMobile: mobileToUse }, 'OTP requested for chat session');
+            logger.info(
+                { sessionId, customerMobile: mobileToUse },
+                'OTP requested for chat session'
+            );
 
             res.status(200).json({
                 success: true,
@@ -401,10 +411,7 @@ class CustomerChatController {
             }
 
             // Verify OTP
-            const verificationResult = await otpService.verifyOtp(
-                conversation.customerMobile,
-                otp
-            );
+            const verificationResult = await otpService.verifyOtp(conversation.customerMobile, otp);
 
             if (!verificationResult.valid) {
                 throw new BusinessError(verificationResult.reason || 'Invalid OTP', 'AE-CH006');
@@ -421,7 +428,10 @@ class CustomerChatController {
                 customerName
             );
 
-            logger.info({ sessionId, conversationId: conversation.id }, 'Chat session authenticated');
+            logger.info(
+                { sessionId, conversationId: conversation.id },
+                'Chat session authenticated'
+            );
 
             res.status(200).json({
                 success: true,
@@ -529,7 +539,10 @@ class CustomerChatController {
 
             await conversationRepository.linkToCase(conversation.id, caseId);
 
-            logger.info({ sessionId, conversationId: conversation.id, caseId }, 'Case linked to conversation');
+            logger.info(
+                { sessionId, conversationId: conversation.id, caseId },
+                'Case linked to conversation'
+            );
 
             res.status(200).json({
                 success: true,

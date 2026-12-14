@@ -109,7 +109,7 @@ class AttachmentIngestionService {
     }
 
     async ingestBatch(inputs: AttachmentIngestionInput[]): Promise<AttachmentIngestionResult[]> {
-        return Promise.all(inputs.map(input => this.ingest(input)));
+        return Promise.all(inputs.map((input) => this.ingest(input)));
     }
 
     async linkToMessage(attachmentId: string, messageId: string): Promise<void> {
@@ -125,10 +125,7 @@ class AttachmentIngestionService {
 
         if (input.sizeBytes > maxSizeBytes) {
             const maxMB = Math.round(maxSizeBytes / (1024 * 1024));
-            throw new BusinessError(
-                `File size exceeds maximum allowed (${maxMB}MB)`,
-                'AE-ATT001'
-            );
+            throw new BusinessError(`File size exceeds maximum allowed (${maxMB}MB)`, 'AE-ATT001');
         }
 
         const ext = path.extname(input.fileName).toLowerCase();

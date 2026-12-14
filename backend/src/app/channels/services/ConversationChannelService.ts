@@ -1,9 +1,5 @@
 import { MessageType, SenderType, ChannelType } from '../../models/enums';
-import {
-    UnifiedInboundMessage,
-    OutboundMessage,
-    DeliveryResult,
-} from '../interfaces';
+import { UnifiedInboundMessage, OutboundMessage, DeliveryResult } from '../interfaces';
 import { channelRouter } from '../router';
 import {
     conversationRepository,
@@ -137,7 +133,8 @@ class ConversationChannelService {
                             caseId: caseData.id,
                             caseNumber: caseData.caseNumber,
                             customerId: conversation.customerId || undefined,
-                            customerName: conversation.customerName || message.customerName || 'Customer',
+                            customerName:
+                                conversation.customerName || message.customerName || 'Customer',
                             customerMessage: message.content,
                             agentId: caseData.assignedTo,
                             agentEmail: agent.email,
@@ -303,11 +300,7 @@ class ConversationChannelService {
     /**
      * Handover conversation from AI to human agent
      */
-    async handoverToAgent(
-        conversationId: string,
-        reason: string,
-        agentId?: string
-    ): Promise<void> {
+    async handoverToAgent(conversationId: string, reason: string, agentId?: string): Promise<void> {
         const conversation = await conversationRepository.findById(conversationId);
 
         if (!conversation) {
@@ -326,11 +319,7 @@ class ConversationChannelService {
         }
 
         // Mark handover in conversation
-        await conversationRepository.markHandoverToAgent(
-            conversationId,
-            agentId || '',
-            reason
-        );
+        await conversationRepository.markHandoverToAgent(conversationId, agentId || '', reason);
 
         // Notify customer about handover
         await this.sendMessage({
@@ -340,10 +329,7 @@ class ConversationChannelService {
             senderName: 'System',
         });
 
-        logger.info(
-            { conversationId, reason, agentId },
-            'Conversation handed over to agent'
-        );
+        logger.info({ conversationId, reason, agentId }, 'Conversation handed over to agent');
     }
 
     /**
@@ -352,12 +338,15 @@ class ConversationChannelService {
     private async generateAIResponse(
         conversationId: string,
         message: UnifiedInboundMessage
-    ): Promise<{
-        content: string;
-        senderType: SenderType;
-        requiresHandover: boolean;
-        handoverReason?: string;
-    } | undefined> {
+    ): Promise<
+        | {
+              content: string;
+              senderType: SenderType;
+              requiresHandover: boolean;
+              handoverReason?: string;
+          }
+        | undefined
+    > {
         const conversation = await conversationRepository.findWithMessages(conversationId);
 
         if (!conversation) {
@@ -381,7 +370,12 @@ class ConversationChannelService {
         }));
 
         logger.debug(
-            { conversationHistory: conversationHistory.map(m => ({ role: m.role, content: m.content.substring(0, 50) })) },
+            {
+                conversationHistory: conversationHistory.map((m) => ({
+                    role: m.role,
+                    content: m.content.substring(0, 50),
+                })),
+            },
             'Conversation history being sent to AI'
         );
 
@@ -400,22 +394,28 @@ class ConversationChannelService {
 
             // Log implicit complaint detection (RBI compliance - audit trail)
             if (aiResult.complaintDetected) {
-                logger.info({
-                    conversationId,
-                    intent: aiResult.intent,
-                    complaintDetected: true,
-                    complaintSignals: aiResult.complaintSignals,
-                    caseCreated: aiResult.caseCreated,
-                    isAuthenticated: conversation.isAuthenticated,
-                }, 'Implicit complaint detected - RBI compliance logging');
+                logger.info(
+                    {
+                        conversationId,
+                        intent: aiResult.intent,
+                        complaintDetected: true,
+                        complaintSignals: aiResult.complaintSignals,
+                        caseCreated: aiResult.caseCreated,
+                        isAuthenticated: conversation.isAuthenticated,
+                    },
+                    'Implicit complaint detected - RBI compliance logging'
+                );
 
                 // If complaint detected but no case created (e.g., customer not authenticated)
                 // This is tracked for follow-up - authentication flow should complete first
                 if (!aiResult.caseCreated && !conversation.isAuthenticated) {
-                    logger.warn({
-                        conversationId,
-                        complaintSignals: aiResult.complaintSignals,
-                    }, 'Implicit complaint detected but customer not authenticated - case creation pending');
+                    logger.warn(
+                        {
+                            conversationId,
+                            complaintSignals: aiResult.complaintSignals,
+                        },
+                        'Implicit complaint detected but customer not authenticated - case creation pending'
+                    );
                 }
             }
 
@@ -433,7 +433,8 @@ class ConversationChannelService {
         } catch (error) {
             logger.error({ error, conversationId }, 'AI response generation failed');
             return {
-                content: 'I apologize, but I am having trouble processing your request. Let me connect you with a support agent.',
+                content:
+                    'I apologize, but I am having trouble processing your request. Let me connect you with a support agent.',
                 senderType: SenderType.AI,
                 requiresHandover: true,
                 handoverReason: 'AI service error',
@@ -458,10 +459,7 @@ class ConversationChannelService {
     /**
      * Get conversation messages
      */
-    async getMessages(
-        conversationId: string,
-        options?: { limit?: number; before?: string }
-    ) {
+    async getMessages(conversationId: string, options?: { limit?: number; before?: string }) {
         return messageRepository.findByConversation(conversationId, {
             limit: options?.limit || 50,
             before: options?.before,

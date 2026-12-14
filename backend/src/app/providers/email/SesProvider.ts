@@ -36,7 +36,12 @@ export class SesProvider implements IEmailProvider {
             const fromAddress = `${this.fromName} <${this.fromEmail}>`;
 
             // Use raw email for attachments, email threading, or custom Message-ID
-            if (payload.attachments?.length || payload.inReplyTo || payload.references || payload.messageId) {
+            if (
+                payload.attachments?.length ||
+                payload.inReplyTo ||
+                payload.references ||
+                payload.messageId
+            ) {
                 return this.sendRawEmail(payload, fromAddress);
             }
 

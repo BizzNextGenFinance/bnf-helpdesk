@@ -4,7 +4,7 @@ const sequelize = new Sequelize('bnf_helpdesk', 'postgres', 'Bnfl12348888', {
     host: 'bnf-helpdesk-db.cj486e0ciut0.ap-south-1.rds.amazonaws.com',
     dialect: 'postgres',
     dialectOptions: { ssl: { require: true, rejectUnauthorized: false } },
-    logging: false
+    logging: false,
 });
 
 async function main() {

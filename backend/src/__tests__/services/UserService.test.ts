@@ -440,11 +440,7 @@ describe('UserService', () => {
             mockUserRepository.findById.mockResolvedValue(mockUser);
             mockUserRepository.findQueuesByUser.mockResolvedValue([mockQueue]);
 
-            const result = await userService.canViewUser(
-                'gro-123',
-                UserRole.GRO,
-                'user-123'
-            );
+            const result = await userService.canViewUser('gro-123', UserRole.GRO, 'user-123');
             expect(result).toBe(true);
         });
     });
@@ -462,11 +458,7 @@ describe('UserService', () => {
         it('should allow GRO to manage their queue', async () => {
             mockQueueMemberRepository.isMember.mockResolvedValue(true);
 
-            const result = await userService.canManageQueue(
-                UserRole.GRO,
-                'gro-123',
-                'queue-123'
-            );
+            const result = await userService.canManageQueue(UserRole.GRO, 'gro-123', 'queue-123');
             expect(result).toBe(true);
         });
 

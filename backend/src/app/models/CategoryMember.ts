@@ -87,10 +87,7 @@ CategoryMember.init(
         tableName: 'category_members',
         timestamps: true,
         underscored: true,
-        indexes: [
-            { fields: ['category_id', 'user_id'], unique: true },
-            { fields: ['user_id'] },
-        ],
+        indexes: [{ fields: ['category_id', 'user_id'], unique: true }, { fields: ['user_id'] }],
     }
 );
 

@@ -17,11 +17,7 @@ const router = Router();
 // Configure multer for document upload
 const storage = multer.memoryStorage();
 
-const fileFilter = (
-    _req: Request,
-    file: Express.Multer.File,
-    cb: FileFilterCallback
-): void => {
+const fileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback): void => {
     if (KNOWLEDGE_UPLOAD_CONFIG.allowedMimeTypes.includes(file.mimetype)) {
         cb(null, true);
     } else {

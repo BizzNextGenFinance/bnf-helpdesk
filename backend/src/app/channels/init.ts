@@ -59,7 +59,10 @@ export const initializeChannels = (io: SocketServer): void => {
     }
 
     if (notReadyChannels.length > 0) {
-        logger.info({ channels: notReadyChannels }, 'Registered but not ready channels (placeholders)');
+        logger.info(
+            { channels: notReadyChannels },
+            'Registered but not ready channels (placeholders)'
+        );
     }
 };
 

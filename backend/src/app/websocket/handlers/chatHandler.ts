@@ -47,7 +47,10 @@ export const registerChatHandlers = (socket: AuthenticatedSocket): void => {
     logger.info({ socketId: socket.id, userId: socket.data.user.id }, 'Registering chat handlers');
 
     socket.on('chat:join', async (data: { caseId: string }) => {
-        logger.info({ socketId: socket.id, userId: socket.data.user.id, data }, 'Received chat:join event');
+        logger.info(
+            { socketId: socket.id, userId: socket.data.user.id, data },
+            'Received chat:join event'
+        );
         try {
             const { caseId } = data;
 
@@ -61,10 +64,16 @@ export const registerChatHandlers = (socket: AuthenticatedSocket): void => {
             }
 
             const hasAccess = await canAccessCase(socket, caseId);
-            logger.info({ socketId: socket.id, caseId, hasAccess, userRole: socket.data.user.role }, 'Access check result');
+            logger.info(
+                { socketId: socket.id, caseId, hasAccess, userRole: socket.data.user.role },
+                'Access check result'
+            );
 
             if (!hasAccess) {
-                logger.warn({ socketId: socket.id, caseId, userId: socket.data.user.id }, 'Access denied to case room');
+                logger.warn(
+                    { socketId: socket.id, caseId, userId: socket.data.user.id },
+                    'Access denied to case room'
+                );
                 socketService.emitError(socket.id, {
                     code: 'AE-WS002',
                     message: 'Not authorized to join this case room',
@@ -75,7 +84,10 @@ export const registerChatHandlers = (socket: AuthenticatedSocket): void => {
             const room = `${ROOM_PREFIX.CASE}${caseId}`;
             socketService.joinRoom(socket, room);
 
-            logger.info({ userId: socket.data.user.id, caseId, room }, 'User joined case chat room');
+            logger.info(
+                { userId: socket.data.user.id, caseId, room },
+                'User joined case chat room'
+            );
         } catch (error) {
             logger.error({ error, userId: socket.data.user.id }, 'Error joining chat room');
             socketService.emitError(socket.id, {

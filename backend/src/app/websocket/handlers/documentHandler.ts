@@ -51,15 +51,9 @@ export const registerDocumentHandlers = (socket: AuthenticatedSocket): void => {
 
             socketService.joinDocumentRoom(socket, documentId);
 
-            logger.info(
-                { userId: socket.data.user.id, documentId },
-                'User joined document room'
-            );
+            logger.info({ userId: socket.data.user.id, documentId }, 'User joined document room');
         } catch (error) {
-            logger.error(
-                { error, userId: socket.data.user.id },
-                'Error joining document room'
-            );
+            logger.error({ error, userId: socket.data.user.id }, 'Error joining document room');
             socketService.emitError(socket.id, {
                 code: 'AE-WS005',
                 message: 'Failed to join document room',
@@ -74,9 +68,6 @@ export const registerDocumentHandlers = (socket: AuthenticatedSocket): void => {
 
         socketService.leaveDocumentRoom(socket, documentId);
 
-        logger.info(
-            { userId: socket.data.user.id, documentId },
-            'User left document room'
-        );
+        logger.info({ userId: socket.data.user.id, documentId }, 'User left document room');
     });
 };

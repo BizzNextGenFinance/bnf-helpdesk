@@ -35,7 +35,10 @@ class OtpService {
         return `otp:rl:${type}:${value}`;
     }
 
-    async checkRateLimit(mobile: string, ip: string): Promise<{ allowed: boolean; reason?: string }> {
+    async checkRateLimit(
+        mobile: string,
+        ip: string
+    ): Promise<{ allowed: boolean; reason?: string }> {
         const mobileKey = this.rateLimitKey('mobile', mobile);
         const ipKey = this.rateLimitKey('ip', ip);
 
@@ -49,10 +52,16 @@ class OtpService {
         if (ipCount === 1) await redis.expire(ipKey, this.RATE_WINDOW_SECONDS);
 
         if (mobileCount > this.MOBILE_RATE_LIMIT) {
-            return { allowed: false, reason: 'Too many OTP requests for this mobile. Please wait 10 minutes.' };
+            return {
+                allowed: false,
+                reason: 'Too many OTP requests for this mobile. Please wait 10 minutes.',
+            };
         }
         if (ipCount > this.IP_RATE_LIMIT) {
-            return { allowed: false, reason: 'Too many OTP requests from this IP. Please wait 10 minutes.' };
+            return {
+                allowed: false,
+                reason: 'Too many OTP requests from this IP. Please wait 10 minutes.',
+            };
         }
 
         return { allowed: true };
@@ -112,7 +121,10 @@ class OtpService {
                 );
                 return { success: true };
             } catch (error) {
-                otpLogger.error({ error, mobile: this.maskMobile(mobile) }, 'Error sending OTP SMS');
+                otpLogger.error(
+                    { error, mobile: this.maskMobile(mobile) },
+                    'Error sending OTP SMS'
+                );
                 return { success: false, error: 'Failed to send OTP. Please try again.' };
             }
         } else {
@@ -130,7 +142,10 @@ class OtpService {
         return mobile.substring(0, 2) + '****' + mobile.substring(mobile.length - 2);
     }
 
-    async verifyOtp(mobile: string, otp: string): Promise<{ valid: boolean; name?: string; reason?: string }> {
+    async verifyOtp(
+        mobile: string,
+        otp: string
+    ): Promise<{ valid: boolean; name?: string; reason?: string }> {
         const key = this.otpKey(mobile);
         const raw = await redis.get(key);
 

@@ -30,13 +30,14 @@ class S3Service implements IS3Service {
         this.endpoint = env.aws.s3Endpoint;
         this.client = new S3Client({
             region: env.aws.region,
-            credentials: env.aws.accessKeyId && env.aws.secretAccessKey
-                ? {
-                      accessKeyId: env.aws.accessKeyId,
-                      secretAccessKey: env.aws.secretAccessKey,
-                      ...(env.aws.sessionToken && { sessionToken: env.aws.sessionToken }),
-                  }
-                : undefined,
+            credentials:
+                env.aws.accessKeyId && env.aws.secretAccessKey
+                    ? {
+                          accessKeyId: env.aws.accessKeyId,
+                          secretAccessKey: env.aws.secretAccessKey,
+                          ...(env.aws.sessionToken && { sessionToken: env.aws.sessionToken }),
+                      }
+                    : undefined,
             // LocalStack/MinIO support
             ...(this.endpoint && {
                 endpoint: this.endpoint,
@@ -46,15 +47,14 @@ class S3Service implements IS3Service {
         this.bucket = env.knowledge.s3Bucket;
 
         if (this.endpoint) {
-            s3Logger.info({ endpoint: this.endpoint }, 'Using custom S3 endpoint (LocalStack/MinIO)');
+            s3Logger.info(
+                { endpoint: this.endpoint },
+                'Using custom S3 endpoint (LocalStack/MinIO)'
+            );
         }
     }
 
-    async uploadFile(
-        fileBuffer: Buffer,
-        key: string,
-        contentType: string
-    ): Promise<UploadResult> {
+    async uploadFile(fileBuffer: Buffer, key: string, contentType: string): Promise<UploadResult> {
         const command = new PutObjectCommand({
             Bucket: this.bucket,
             Key: key,
@@ -74,10 +74,7 @@ class S3Service implements IS3Service {
                 ? `${this.endpoint}/${this.bucket}/${key}`
                 : `https://${this.bucket}.s3.${env.aws.region}.amazonaws.com/${key}`;
 
-            s3Logger.info(
-                { key, bucket: this.bucket, eTag: response.ETag },
-                'File uploaded to S3'
-            );
+            s3Logger.info({ key, bucket: this.bucket, eTag: response.ETag }, 'File uploaded to S3');
 
             return { key, url };
         } catch (error) {

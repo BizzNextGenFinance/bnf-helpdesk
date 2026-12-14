@@ -7,8 +7,20 @@ import {
     WebChatMessageEvent,
     WebChatHistoryResponse,
 } from '../../channels';
-import { conversationRepository, messageRepository, attachmentRepository, caseRepository, userRepository } from '../../repositories';
-import { ChannelType, MessageType, SenderType, UploaderType, AttachmentSourceChannel } from '../../models/enums';
+import {
+    conversationRepository,
+    messageRepository,
+    attachmentRepository,
+    caseRepository,
+    userRepository,
+} from '../../repositories';
+import {
+    ChannelType,
+    MessageType,
+    SenderType,
+    UploaderType,
+    AttachmentSourceChannel,
+} from '../../models/enums';
 import { Message } from '../../models';
 import { attachmentIngestionService, socketService } from '../../services';
 import { emitNotificationEvent } from '../../events/notificationEvents';
@@ -37,10 +49,7 @@ interface WebChatConnectionData {
 export const registerWebChatHandlers = (socket: Socket): void => {
     const data = socket.data as WebChatConnectionData;
 
-    logger.info(
-        { socketId: socket.id, sessionId: data?.sessionId },
-        'WebChat socket connected'
-    );
+    logger.info({ socketId: socket.id, sessionId: data?.sessionId }, 'WebChat socket connected');
 
     /**
      * Initialize chat session
@@ -49,7 +58,11 @@ export const registerWebChatHandlers = (socket: Socket): void => {
         'widget:init',
         async (
             payload: { customerMobile: string; customerName?: string; sessionId?: string },
-            callback?: (response: { sessionId: string; conversationId?: string; error?: string }) => void
+            callback?: (response: {
+                sessionId: string;
+                conversationId?: string;
+                error?: string;
+            }) => void
         ) => {
             try {
                 const sessionId = payload.sessionId || `webchat_${uuidv4()}`;
@@ -92,7 +105,12 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                 );
 
                 logger.info(
-                    { socketId: socket.id, sessionId, conversationId: conversation.id, room: roomName },
+                    {
+                        socketId: socket.id,
+                        sessionId,
+                        conversationId: conversation.id,
+                        room: roomName,
+                    },
                     'WebChat session initialized - customer joined room'
                 );
 
@@ -219,7 +237,14 @@ export const registerWebChatHandlers = (socket: Socket): void => {
         'widget:attachment',
         async (
             payload: { file: string; fileName: string; mimeType: string; message?: string },
-            callback?: (response: { success: boolean; attachmentId?: string; messageId?: string; downloadUrl?: string; error?: string; errorCode?: string }) => void
+            callback?: (response: {
+                success: boolean;
+                attachmentId?: string;
+                messageId?: string;
+                downloadUrl?: string;
+                error?: string;
+                errorCode?: string;
+            }) => void
         ) => {
             logger.info(
                 { socketId: socket.id, fileName: payload.fileName, hasMessage: !!payload.message },
@@ -230,22 +255,39 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                 const socketData = socket.data as WebChatConnectionData;
 
                 if (!socketData?.sessionId || !socketData?.conversationId) {
-                    logger.warn({ socketId: socket.id }, 'Session not initialized for attachment upload');
+                    logger.warn(
+                        { socketId: socket.id },
+                        'Session not initialized for attachment upload'
+                    );
                     if (callback) {
                         callback({ success: false, error: 'Session not initialized' });
                     }
                     return;
                 }
 
-                logger.info({ socketId: socket.id, sessionId: socketData.sessionId }, 'Step 1: Parsing file data');
+                logger.info(
+                    { socketId: socket.id, sessionId: socketData.sessionId },
+                    'Step 1: Parsing file data'
+                );
                 const base64Data = payload.file.replace(/^data:[^;]+;base64,/, '');
                 const fileBuffer = Buffer.from(base64Data, 'base64');
-                logger.info({ socketId: socket.id, fileSize: fileBuffer.length }, 'Step 2: File parsed');
+                logger.info(
+                    { socketId: socket.id, fileSize: fileBuffer.length },
+                    'Step 2: File parsed'
+                );
 
                 // Get conversation to check for caseId
-                logger.info({ socketId: socket.id, conversationId: socketData.conversationId }, 'Step 3: Looking up conversation');
-                const conversation = await conversationRepository.findById(socketData.conversationId);
-                logger.info({ socketId: socket.id, hasCaseId: !!conversation?.caseId }, 'Step 4: Conversation lookup complete');
+                logger.info(
+                    { socketId: socket.id, conversationId: socketData.conversationId },
+                    'Step 3: Looking up conversation'
+                );
+                const conversation = await conversationRepository.findById(
+                    socketData.conversationId
+                );
+                logger.info(
+                    { socketId: socket.id, hasCaseId: !!conversation?.caseId },
+                    'Step 4: Conversation lookup complete'
+                );
 
                 const result = await attachmentIngestionService.ingest({
                     file: fileBuffer,
@@ -300,22 +342,26 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                 );
 
                 // Build attachment preview for WebChat (uses array format)
-                const attachmentPreview = result.attachmentId ? {
-                    id: result.attachmentId,
-                    fileName: payload.fileName,
-                    sizeBytes: fileBuffer.length,
-                    downloadUrl: result.downloadUrl || '',
-                } : null;
+                const attachmentPreview = result.attachmentId
+                    ? {
+                          id: result.attachmentId,
+                          fileName: payload.fileName,
+                          sizeBytes: fileBuffer.length,
+                          downloadUrl: result.downloadUrl || '',
+                      }
+                    : null;
 
                 // Build attachment info for agent dashboard (uses object format with more fields)
-                const attachmentInfo = result.attachmentId ? {
-                    id: result.attachmentId,
-                    fileName: payload.fileName,
-                    originalName: payload.fileName,
-                    mimeType: payload.mimeType,
-                    sizeBytes: fileBuffer.length,
-                    downloadUrl: result.downloadUrl || '',
-                } : null;
+                const attachmentInfo = result.attachmentId
+                    ? {
+                          id: result.attachmentId,
+                          fileName: payload.fileName,
+                          originalName: payload.fileName,
+                          mimeType: payload.mimeType,
+                          sizeBytes: fileBuffer.length,
+                          downloadUrl: result.downloadUrl || '',
+                      }
+                    : null;
 
                 if (callback) {
                     callback({
@@ -363,7 +409,11 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                     // Send email notification to agent (same as normal messages)
                     try {
                         const caseData = await caseRepository.findById(conversation.caseId);
-                        if (caseData?.emailThreadId && caseData.assignedTo && caseData.humanHandover) {
+                        if (
+                            caseData?.emailThreadId &&
+                            caseData.assignedTo &&
+                            caseData.humanHandover
+                        ) {
                             const agent = await userRepository.findById(caseData.assignedTo);
                             if (agent?.email) {
                                 // Build email attachments array with actual file content
@@ -391,7 +441,11 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                                 });
 
                                 logger.info(
-                                    { caseId: caseData.id, agentEmail: agent.email, hasAttachment: !!emailAttachments },
+                                    {
+                                        caseId: caseData.id,
+                                        agentEmail: agent.email,
+                                        hasAttachment: !!emailAttachments,
+                                    },
                                     'Customer attachment message notification sent to agent via email'
                                 );
                             }
@@ -446,27 +500,38 @@ export const registerWebChatHandlers = (socket: Socket): void => {
                 const resultMessages = hasMore ? messages.slice(0, limit) : messages;
 
                 // Reverse to get chronological order (oldest first) for display
-                const formattedMessages: WebChatMessageEvent[] = resultMessages.reverse().map((msg) => {
-                    // Format attachments for WebChat (uses fileName, not originalName)
-                    const msgWithAttachments = msg as Message & { attachments?: Array<{ id: string; fileName: string; originalName: string; mimeType: string; sizeBytes: number }> };
-                    const attachments = msgWithAttachments.attachments?.map((att) => ({
-                        id: att.id,
-                        fileName: att.originalName || att.fileName,
-                        sizeBytes: att.sizeBytes,
-                        downloadUrl: `/api/v1/attachments/${att.id}/download`,
-                    })) || [];
+                const formattedMessages: WebChatMessageEvent[] = resultMessages
+                    .reverse()
+                    .map((msg) => {
+                        // Format attachments for WebChat (uses fileName, not originalName)
+                        const msgWithAttachments = msg as Message & {
+                            attachments?: Array<{
+                                id: string;
+                                fileName: string;
+                                originalName: string;
+                                mimeType: string;
+                                sizeBytes: number;
+                            }>;
+                        };
+                        const attachments =
+                            msgWithAttachments.attachments?.map((att) => ({
+                                id: att.id,
+                                fileName: att.originalName || att.fileName,
+                                sizeBytes: att.sizeBytes,
+                                downloadUrl: `/api/v1/attachments/${att.id}/download`,
+                            })) || [];
 
-                    return {
-                        id: msg.id,
-                        content: msg.content,
-                        messageType: msg.messageType,
-                        senderType: msg.senderType,
-                        senderName: getSenderDisplayName(msg.senderType),
-                        timestamp: msg.createdAt,
-                        isRead: msg.isRead || false,
-                        attachments,
-                    };
-                });
+                        return {
+                            id: msg.id,
+                            content: msg.content,
+                            messageType: msg.messageType,
+                            senderType: msg.senderType,
+                            senderName: getSenderDisplayName(msg.senderType),
+                            timestamp: msg.createdAt,
+                            isRead: msg.isRead || false,
+                            attachments,
+                        };
+                    });
 
                 if (callback) {
                     callback({

@@ -182,7 +182,9 @@ export interface AIService {
     suggestAgentResponse(caseId: string, context: string): Promise<AgentSuggestionResult>;
     searchKnowledgeBase(query: string, limit?: number): Promise<KnowledgeBaseResult[]>;
     summarizeConversation(input: ConversationSummaryInput): Promise<ConversationSummaryResult>;
-    getResolutionSuggestions(input: ResolutionSuggestionsInput): Promise<ResolutionSuggestionsResult>;
+    getResolutionSuggestions(
+        input: ResolutionSuggestionsInput
+    ): Promise<ResolutionSuggestionsResult>;
     checkHealth(): Promise<AIHealthStatus>;
 }
 

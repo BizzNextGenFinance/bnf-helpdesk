@@ -25,7 +25,10 @@ class CustomerAuthController {
                 return;
             }
 
-            const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || '0.0.0.0';
+            const ip =
+                (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+                req.ip ||
+                '0.0.0.0';
             const rateLimit = await otpService.checkRateLimit(mobile, ip);
 
             if (!rateLimit.allowed) {

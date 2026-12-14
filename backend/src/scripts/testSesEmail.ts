@@ -19,7 +19,11 @@ async function testSes() {
         },
         Message: {
             Subject: { Data: 'Test Email from BNF Helpdesk' },
-            Body: { Text: { Data: 'This is a test email from AWS SES. If you receive this, SES is working!' } },
+            Body: {
+                Text: {
+                    Data: 'This is a test email from AWS SES. If you receive this, SES is working!',
+                },
+            },
         },
     });
 

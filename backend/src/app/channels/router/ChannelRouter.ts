@@ -23,10 +23,7 @@ class ChannelRouter {
      */
     registerAdapter(adapter: IChannelAdapter): void {
         if (this.adapters.has(adapter.channel)) {
-            logger.warn(
-                { channel: adapter.channel },
-                'Overwriting existing channel adapter'
-            );
+            logger.warn({ channel: adapter.channel }, 'Overwriting existing channel adapter');
         }
 
         this.adapters.set(adapter.channel, adapter);
@@ -85,10 +82,7 @@ class ChannelRouter {
         }
 
         if (!adapter.isReady()) {
-            logger.error(
-                { channel: message.channel },
-                'Channel adapter is not ready'
-            );
+            logger.error({ channel: message.channel }, 'Channel adapter is not ready');
             return {
                 success: false,
                 error: {
@@ -193,9 +187,7 @@ class ChannelRouter {
     /**
      * Broadcast message to multiple channels (useful for notifications)
      */
-    async broadcast(
-        messages: OutboundMessage[]
-    ): Promise<Map<ChannelType, DeliveryResult>> {
+    async broadcast(messages: OutboundMessage[]): Promise<Map<ChannelType, DeliveryResult>> {
         const results = new Map<ChannelType, DeliveryResult>();
 
         await Promise.all(
@@ -215,10 +207,7 @@ class ChannelRouter {
         const adapter = this.adapters.get(channel);
 
         if (!adapter) {
-            throw new BusinessError(
-                `No adapter registered for channel: ${channel}`,
-                'AE-CH001'
-            );
+            throw new BusinessError(`No adapter registered for channel: ${channel}`, 'AE-CH001');
         }
 
         return adapter.parseInbound(rawPayload);
@@ -242,10 +231,7 @@ class ChannelRouter {
      */
     markInitialized(): void {
         this.initialized = true;
-        logger.info(
-            { channels: this.getRegisteredChannels() },
-            'ChannelRouter initialized'
-        );
+        logger.info({ channels: this.getRegisteredChannels() }, 'ChannelRouter initialized');
     }
 
     /**

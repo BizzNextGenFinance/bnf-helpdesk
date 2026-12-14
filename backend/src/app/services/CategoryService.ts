@@ -392,7 +392,10 @@ class CategoryService {
         }
 
         if (user.role !== UserRole.AGENT && user.role !== UserRole.GRO) {
-            throw new BusinessError('Only agents and GROs can be assigned to categories', 'AE-CAT011');
+            throw new BusinessError(
+                'Only agents and GROs can be assigned to categories',
+                'AE-CAT011'
+            );
         }
 
         const isAlreadyMember = await categoryMemberRepository.isMember(categoryId, userId);

@@ -5,11 +5,7 @@ import { Attachment, User } from '../models';
 import { UploaderType, AttachmentSourceChannel } from '../models/enums';
 import { attachmentRepository, caseRepository } from '../repositories';
 import { NotFound } from '../common/error';
-import {
-    UPLOAD_DIR,
-    UploadedFile,
-    validateUploadedFile,
-} from '../common/utils/fileUtils';
+import { UPLOAD_DIR, UploadedFile, validateUploadedFile } from '../common/utils/fileUtils';
 import logger from '../common/logger';
 
 export type { UploadedFile };
@@ -110,7 +106,9 @@ class AttachmentService {
         });
     }
 
-    async getFilePathAsync(attachmentId: string): Promise<{ filePath: string; originalName: string; mimeType: string }> {
+    async getFilePathAsync(
+        attachmentId: string
+    ): Promise<{ filePath: string; originalName: string; mimeType: string }> {
         const attachment = await attachmentRepository.findById(attachmentId);
         if (!attachment) {
             throw new NotFound('Attachment not found', 'AE-ATT004');

@@ -1,10 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import {
-    Document,
-    DocumentStatus,
-    DocumentFileType,
-    DocumentCategory,
-} from '../models/Document';
+import { Document, DocumentStatus, DocumentFileType, DocumentCategory } from '../models/Document';
 import {
     documentRepository,
     DocumentFilterDto,
@@ -34,7 +29,8 @@ export interface UploadedFile {
 
 const MIME_TO_FILE_TYPE: Record<string, DocumentFileType> = {
     'application/pdf': DocumentFileType.PDF,
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': DocumentFileType.DOCX,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+        DocumentFileType.DOCX,
 };
 
 interface QueueJobParams {
@@ -87,10 +83,7 @@ class KnowledgeService {
     ): Promise<Document> {
         const fileType = MIME_TO_FILE_TYPE[file.mimetype];
         if (!fileType) {
-            throw new BusinessError(
-                'Invalid file type. Only PDF and DOCX allowed',
-                'AE-KB002'
-            );
+            throw new BusinessError('Invalid file type. Only PDF and DOCX allowed', 'AE-KB002');
         }
 
         if (file.size > env.knowledge.maxFileSize) {
@@ -168,7 +161,10 @@ class KnowledgeService {
         try {
             await s3Service.deleteFile(document.s3Key);
         } catch (error) {
-            serviceLogger.error({ error, documentId: id, s3Key: document.s3Key }, 'S3 delete failed');
+            serviceLogger.error(
+                { error, documentId: id, s3Key: document.s3Key },
+                'S3 delete failed'
+            );
             // Continue with database deletion even if S3 fails
         }
 
@@ -219,9 +215,10 @@ class KnowledgeService {
             status,
             errorMessage: extras?.errorMessage || null,
             chunkCount: extras?.chunkCount || null,
-            processedAt: status === DocumentStatus.COMPLETED || status === DocumentStatus.FAILED
-                ? new Date()
-                : null,
+            processedAt:
+                status === DocumentStatus.COMPLETED || status === DocumentStatus.FAILED
+                    ? new Date()
+                    : null,
         };
 
         const document = await documentRepository.updateStatus(documentId, updateData);

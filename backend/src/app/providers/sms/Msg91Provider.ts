@@ -199,7 +199,10 @@ export class Msg91Provider implements ISmsProvider {
 
             const balance = parseFloat(response.data);
             if (isNaN(balance)) {
-                providerLogger.warn({ response: response.data }, 'Invalid balance response from MSG91');
+                providerLogger.warn(
+                    { response: response.data },
+                    'Invalid balance response from MSG91'
+                );
                 return -1;
             }
 

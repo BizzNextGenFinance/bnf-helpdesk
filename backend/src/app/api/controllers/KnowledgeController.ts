@@ -44,12 +44,7 @@ class KnowledgeController {
 
     async list(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const {
-                status,
-                category,
-                page = '1',
-                limit = '20',
-            } = req.query;
+            const { status, category, page = '1', limit = '20' } = req.query;
 
             const result = await knowledgeService.listDocuments(
                 {
@@ -161,7 +156,10 @@ class KnowledgeController {
                 data: {
                     url: presignedUrl,
                     filename: document.originalFilename,
-                    contentType: document.fileType === 'PDF' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    contentType:
+                        document.fileType === 'PDF'
+                            ? 'application/pdf'
+                            : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                     expiresIn: 900,
                 },
                 meta: {

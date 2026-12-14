@@ -122,7 +122,8 @@ const htmlTemplate = `<!DOCTYPE html>
 async function updateTemplate() {
     try {
         // Update both subject (with case number for IMAP identification) and body
-        const [result] = await sequelize.query(`
+        const [result] = await sequelize.query(
+            `
             UPDATE notification_templates
             SET
                 subject = '[{{caseNumber}}] New Case Assigned - {{customerName}}',
@@ -130,9 +131,11 @@ async function updateTemplate() {
                 updated_at = NOW()
             WHERE code = 'CASE_ASSIGNED_INTERNAL'
             RETURNING code, name, subject
-        `, {
-            bind: [htmlTemplate],
-        });
+        `,
+            {
+                bind: [htmlTemplate],
+            }
+        );
 
         console.log('Template updated successfully:', result);
     } catch (error) {

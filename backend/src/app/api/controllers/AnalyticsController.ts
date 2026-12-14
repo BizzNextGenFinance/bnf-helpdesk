@@ -11,7 +11,10 @@ class AnalyticsController {
 
             // Only GRO and ADMIN can view patterns
             if (viewerRole !== UserRole.GRO && viewerRole !== UserRole.ADMIN) {
-                throw new Forbidden('Only GRO and Admin can view complaint patterns', 'AE-ANALYTICS001');
+                throw new Forbidden(
+                    'Only GRO and Admin can view complaint patterns',
+                    'AE-ANALYTICS001'
+                );
             }
 
             const forceRefresh = req.query.refresh === 'true';

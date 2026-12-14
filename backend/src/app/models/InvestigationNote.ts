@@ -22,10 +22,10 @@ export interface InvestigationNoteAttributes {
     title: string;
     content: string;
     evidenceLinks: string[] | null; // Transaction IDs, file URLs, reference numbers
-    relatedAmount: number | null;   // If investigation involves money (refund, charge, etc.)
+    relatedAmount: number | null; // If investigation involves money (refund, charge, etc.)
     relatedTransactionIds: string[] | null; // Specific transaction references
-    internalTeam: string | null;    // Which internal team was involved
-    approvedBy: string | null;      // User ID who approved (for APPROVAL type)
+    internalTeam: string | null; // Which internal team was involved
+    approvedBy: string | null; // User ID who approved (for APPROVAL type)
     approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
     createdBy: string;
     updatedBy: string | null;

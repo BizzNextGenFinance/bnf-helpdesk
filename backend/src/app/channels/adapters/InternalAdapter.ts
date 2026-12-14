@@ -114,10 +114,7 @@ export class InternalAdapter extends BaseAdapter {
 
             return result;
         } catch (error) {
-            logger.error(
-                { error, conversationId: message.conversationId },
-                'Internal send failed'
-            );
+            logger.error({ error, conversationId: message.conversationId }, 'Internal send failed');
             return this.createErrorResult(
                 'INTERNAL_SEND_FAILED',
                 error instanceof Error ? error.message : 'Unknown error',

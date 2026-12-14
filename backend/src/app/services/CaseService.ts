@@ -57,11 +57,7 @@ import {
     isClosedStatus,
     ACTIVE_STATUSES,
 } from '../common/utils/caseStateMachine';
-import {
-    UPLOAD_DIR,
-    UploadedFile,
-    validateUploadedFile,
-} from '../common/utils/fileUtils';
+import { UPLOAD_DIR, UploadedFile, validateUploadedFile } from '../common/utils/fileUtils';
 import { Op } from 'sequelize';
 import { sequelize } from '../connections/database';
 import logger from '../common/logger';
@@ -322,11 +318,15 @@ class CaseService {
             if (!conversation) {
                 const caseData = await caseRepository.findById(caseId);
                 if (caseData?.customerMobile) {
-                    const conversations = await conversationRepository.findByCustomerMobile(caseData.customerMobile);
+                    const conversations = await conversationRepository.findByCustomerMobile(
+                        caseData.customerMobile
+                    );
                     // Get the most recent active conversation
-                    conversation = conversations.find(c => c.isActive) || conversations[0];
-                    logger.debug({ caseId, customerMobile: caseData.customerMobile, found: !!conversation },
-                        'Looking up conversation by customer mobile');
+                    conversation = conversations.find((c) => c.isActive) || conversations[0];
+                    logger.debug(
+                        { caseId, customerMobile: caseData.customerMobile, found: !!conversation },
+                        'Looking up conversation by customer mobile'
+                    );
                 }
             }
 
@@ -361,22 +361,33 @@ class CaseService {
                 let formattedSummary = summaryResult.summary;
 
                 if (summaryResult.keyIssues.length > 0) {
-                    formattedSummary += '\n\nKey Issues:\n• ' + summaryResult.keyIssues.join('\n• ');
+                    formattedSummary +=
+                        '\n\nKey Issues:\n• ' + summaryResult.keyIssues.join('\n• ');
                 }
 
-                if (summaryResult.customerSentiment && summaryResult.customerSentiment !== 'NEUTRAL') {
+                if (
+                    summaryResult.customerSentiment &&
+                    summaryResult.customerSentiment !== 'NEUTRAL'
+                ) {
                     formattedSummary += `\n\nCustomer Sentiment: ${summaryResult.customerSentiment}`;
                 }
 
                 if (summaryResult.recommendedActions.length > 0) {
-                    formattedSummary += '\n\nRecommended Actions:\n• ' + summaryResult.recommendedActions.join('\n• ');
+                    formattedSummary +=
+                        '\n\nRecommended Actions:\n• ' +
+                        summaryResult.recommendedActions.join('\n• ');
                 }
 
                 return formattedSummary;
             } catch (aiError) {
-                logger.warn({ aiError, caseId }, 'AI summarization failed, falling back to first message');
+                logger.warn(
+                    { aiError, caseId },
+                    'AI summarization failed, falling back to first message'
+                );
                 // Fallback to first customer message
-                const customerMessage = chronologicalMessages.find((m) => m.senderType === SenderType.CUSTOMER);
+                const customerMessage = chronologicalMessages.find(
+                    (m) => m.senderType === SenderType.CUSTOMER
+                );
                 return customerMessage?.content;
             }
         } catch (error) {
@@ -397,7 +408,10 @@ class CaseService {
         try {
             const noteContent = `**Case Assignment Summary**\n\n${conversationSummary}`;
 
-            logger.info({ caseId, createdBy, contentLength: noteContent.length }, 'Creating assignment summary note');
+            logger.info(
+                { caseId, createdBy, contentLength: noteContent.length },
+                'Creating assignment summary note'
+            );
 
             // Find the conversation for this case to add the note as an internal message
             const conversation = await conversationRepository.findByCaseId(caseId);
@@ -416,9 +430,15 @@ class CaseService {
                 isInternalNote: true,
             });
 
-            logger.info({ caseId, conversationId: conversation.id }, 'Added assignment summary note to case');
+            logger.info(
+                { caseId, conversationId: conversation.id },
+                'Added assignment summary note to case'
+            );
         } catch (error) {
-            logger.error({ error, caseId, stack: (error as Error).stack }, 'Failed to add assignment summary note');
+            logger.error(
+                { error, caseId, stack: (error as Error).stack },
+                'Failed to add assignment summary note'
+            );
         }
     }
 
@@ -492,13 +512,21 @@ class CaseService {
             // Link conversation to case BEFORE auto-assign so email notification has access to messages
             if (dto.sessionId) {
                 try {
-                    const conversation = await conversationRepository.findBySessionId(dto.sessionId);
+                    const conversation = await conversationRepository.findBySessionId(
+                        dto.sessionId
+                    );
                     if (conversation) {
                         await conversationRepository.linkToCase(conversation.id, newCase.id);
-                        logger.info({ sessionId: dto.sessionId, caseId: newCase.id }, 'Conversation linked to case before auto-assign');
+                        logger.info(
+                            { sessionId: dto.sessionId, caseId: newCase.id },
+                            'Conversation linked to case before auto-assign'
+                        );
                     }
                 } catch (linkError) {
-                    logger.warn({ error: linkError, sessionId: dto.sessionId }, 'Failed to link conversation during case creation');
+                    logger.warn(
+                        { error: linkError, sessionId: dto.sessionId },
+                        'Failed to link conversation during case creation'
+                    );
                 }
             }
 
@@ -510,7 +538,10 @@ class CaseService {
                     return await this.autoAssignCase(newCase.id);
                 } catch (assignError) {
                     // No agents available — case stays unassigned, GRO can assign manually
-                    logger.warn({ caseId: newCase.id, error: assignError }, 'Auto-assignment skipped — no agents available');
+                    logger.warn(
+                        { caseId: newCase.id, error: assignError },
+                        'Auto-assignment skipped — no agents available'
+                    );
                     return response;
                 }
             }
@@ -547,7 +578,10 @@ class CaseService {
         }
 
         const markedCount = await messageRepository.markAllAsReadByConversation(conversation.id);
-        logger.info({ caseId, conversationId: conversation.id, markedCount }, 'Messages marked as read');
+        logger.info(
+            { caseId, conversationId: conversation.id, markedCount },
+            'Messages marked as read'
+        );
 
         return { markedCount };
     }
@@ -654,7 +688,10 @@ class CaseService {
                 agentId,
                 'Agent took over conversation'
             );
-            logger.info({ caseId, conversationId: conversation.id, agentId }, 'AI handling disabled on conversation');
+            logger.info(
+                { caseId, conversationId: conversation.id, agentId },
+                'AI handling disabled on conversation'
+            );
         }
 
         logger.info({ caseId, agentId }, 'Human handover activated');
@@ -677,7 +714,10 @@ class CaseService {
                 isAiHandling: true,
                 handledBy: null,
             } as never);
-            logger.info({ caseId, conversationId: conversation.id, agentId }, 'AI handling re-enabled on conversation');
+            logger.info(
+                { caseId, conversationId: conversation.id, agentId },
+                'AI handling re-enabled on conversation'
+            );
         }
 
         logger.info({ caseId, agentId }, 'Human handover deactivated');
@@ -878,8 +918,7 @@ class CaseService {
             const activeAgents = categoryMembers.filter(
                 (m) =>
                     m.status === UserStatus.ACTIVE &&
-                    (m.role === UserRole.AGENT ||
-                        m.role === UserRole.GRO)
+                    (m.role === UserRole.AGENT || m.role === UserRole.GRO)
             );
 
             if (activeAgents.length === 0) {
@@ -887,9 +926,10 @@ class CaseService {
                     {
                         caseId,
                         categoryId: caseData.categoryId,
-                        reason: categoryMembers.length === 0
-                            ? 'No members in category'
-                            : 'No ACTIVE agents with AGENT/GRO role',
+                        reason:
+                            categoryMembers.length === 0
+                                ? 'No members in category'
+                                : 'No ACTIVE agents with AGENT/GRO role',
                     },
                     'Auto-assignment failed: no eligible agents'
                 );
@@ -956,9 +996,7 @@ class CaseService {
                     caseId,
                     caseNumber: response.caseNumber,
                     agentId: selectedAgent.agentId,
-                    agentName: agent
-                        ? `${agent.firstName} ${agent.lastName}`
-                        : 'Unknown',
+                    agentName: agent ? `${agent.firstName} ${agent.lastName}` : 'Unknown',
                     previousAgentId: null,
                     previousAgentName: null,
                     assignedBy: 'system',
@@ -981,7 +1019,14 @@ class CaseService {
                 );
 
                 // Add internal note with summary for the agent
-                logger.info({ caseId, hasCustomerQuery: !!customerQuery, queryLength: customerQuery?.length }, 'About to add assignment note');
+                logger.info(
+                    {
+                        caseId,
+                        hasCustomerQuery: !!customerQuery,
+                        queryLength: customerQuery?.length,
+                    },
+                    'About to add assignment note'
+                );
                 if (customerQuery) {
                     await this.addAssignmentSummaryNote(caseId, customerQuery);
                 } else {
@@ -1897,20 +1942,22 @@ class CaseService {
     async getMessages(
         caseId: string,
         options?: { includeInternal?: boolean }
-    ): Promise<{
-        id: string;
-        content: string;
-        senderType: string;
-        messageType: string;
-        sender: { id: string; name: string } | null;
-        isInternal: boolean;
-        isRead: boolean | null;
-        attachment: AttachmentInfo | null;
-        mediaUrl: string | null;
-        mediaMimeType: string | null;
-        mediaSizeBytes: number | null;
-        createdAt: Date;
-    }[]> {
+    ): Promise<
+        {
+            id: string;
+            content: string;
+            senderType: string;
+            messageType: string;
+            sender: { id: string; name: string } | null;
+            isInternal: boolean;
+            isRead: boolean | null;
+            attachment: AttachmentInfo | null;
+            mediaUrl: string | null;
+            mediaMimeType: string | null;
+            mediaSizeBytes: number | null;
+            createdAt: Date;
+        }[]
+    > {
         const caseExists = await caseRepository.findById(caseId);
         if (!caseExists) {
             throw new NotFound('Case not found', 'AE-CASE001');
@@ -2036,14 +2083,17 @@ class CaseService {
 
         const transaction = await sequelize.transaction();
         try {
-            const message = await Message.create({
-                conversationId: conversation.id,
-                senderType: data.senderId ? SenderType.AGENT : SenderType.CUSTOMER,
-                senderId: data.senderId || null,
-                messageType: MessageType.TEXT,
-                content: data.content,
-                isInternalNote: data.isInternal,
-            }, { transaction });
+            const message = await Message.create(
+                {
+                    conversationId: conversation.id,
+                    senderType: data.senderId ? SenderType.AGENT : SenderType.CUSTOMER,
+                    senderId: data.senderId || null,
+                    messageType: MessageType.TEXT,
+                    content: data.content,
+                    isInternalNote: data.isInternal,
+                },
+                { transaction }
+            );
 
             if (data.file) {
                 const ext = path.extname(data.file.originalname).toLowerCase();
@@ -2130,8 +2180,12 @@ class CaseService {
                             recipientName: conversation.customerName || undefined,
                             content: message.content,
                             senderType: message.senderType,
-                            senderName: sender ? `${sender.firstName} ${sender.lastName}` : 'Support Agent',
-                            messageType: attachmentInfo ? MessageType.DOCUMENT : message.messageType,
+                            senderName: sender
+                                ? `${sender.firstName} ${sender.lastName}`
+                                : 'Support Agent',
+                            messageType: attachmentInfo
+                                ? MessageType.DOCUMENT
+                                : message.messageType,
                             metadata: {
                                 caseId,
                                 attachments: attachmentInfo
@@ -2193,20 +2247,21 @@ class CaseService {
                 assignedTo: agentId,
                 status: { [Op.in]: ACTIVE_STATUSES },
             },
-            include: [
-                { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
-            ],
+            include: [{ model: Category, as: 'category', attributes: ['id', 'code', 'name'] }],
         });
 
         // Get SLA records for assigned cases
-        const caseIds = assignedCases.map(c => c.id);
-        const slaRecords = caseIds.length > 0 ? await CaseSlaRecord.findAll({
-            where: {
-                caseId: { [Op.in]: caseIds },
-                slaType: SlaType.RESOLUTION,
-                status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
-            },
-        }) : [];
+        const caseIds = assignedCases.map((c) => c.id);
+        const slaRecords =
+            caseIds.length > 0
+                ? await CaseSlaRecord.findAll({
+                      where: {
+                          caseId: { [Op.in]: caseIds },
+                          slaType: SlaType.RESOLUTION,
+                          status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
+                      },
+                  })
+                : [];
 
         // Map SLA records by caseId for quick lookup
         const slaMap = new Map<string, CaseSlaRecord>();
@@ -2226,14 +2281,17 @@ class CaseService {
             });
 
             if (messages.length > 0 && messages[0].senderType === SenderType.CUSTOMER) {
-                const waitingMinutes = Math.floor((now.getTime() - messages[0].createdAt.getTime()) / 60000);
+                const waitingMinutes = Math.floor(
+                    (now.getTime() - messages[0].createdAt.getTime()) / 60000
+                );
                 customersWaiting.push({
                     id: caseData.id,
                     caseNumber: caseData.caseNumber,
                     customerName: caseData.customerName,
                     priority: caseData.priority,
                     status: caseData.status,
-                    categoryName: (caseData as Case & { category?: Category }).category?.name || null,
+                    categoryName:
+                        (caseData as Case & { category?: Category }).category?.name || null,
                     waitingMinutes,
                 });
             }
@@ -2312,14 +2370,12 @@ class CaseService {
                     assignedTo: null,
                     status: { [Op.in]: [CaseStatus.NEW, CaseStatus.ACKNOWLEDGED] },
                 },
-                include: [
-                    { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
-                ],
+                include: [{ model: Category, as: 'category', attributes: ['id', 'code', 'name'] }],
                 limit: 10,
                 order: [['createdAt', 'ASC']],
             });
 
-            unassignedCases = unassigned.map(c => ({
+            unassignedCases = unassigned.map((c) => ({
                 id: c.id,
                 caseNumber: c.caseNumber,
                 customerName: c.customerName,
@@ -2379,9 +2435,7 @@ class CaseService {
                 isEscalated: true,
                 status: { [Op.in]: ACTIVE_STATUSES },
             },
-            include: [
-                { model: Category, as: 'category', attributes: ['id', 'code', 'name'] },
-            ],
+            include: [{ model: Category, as: 'category', attributes: ['id', 'code', 'name'] }],
             order: [['createdAt', 'DESC']],
         });
 
@@ -2425,7 +2479,7 @@ class CaseService {
                 },
             });
 
-            const agentCaseIds = agentCases.map(c => c.id);
+            const agentCaseIds = agentCases.map((c) => c.id);
             let breached = 0;
             let atRisk = 0;
             let pending = 0;
@@ -2452,12 +2506,14 @@ class CaseService {
                 }
             }
 
-            const compliance = agentCases.length > 0
-                ? Math.round(((agentCases.length - breached) / agentCases.length) * 100)
-                : 100;
+            const compliance =
+                agentCases.length > 0
+                    ? Math.round(((agentCases.length - breached) / agentCases.length) * 100)
+                    : 100;
 
             const presence = (agent as User & { presence?: AgentPresence }).presence;
-            const isOnline = presence?.socketId !== null && presence?.status !== AgentPresenceStatus.OFFLINE;
+            const isOnline =
+                presence?.socketId !== null && presence?.status !== AgentPresenceStatus.OFFLINE;
 
             teamMembers.push({
                 id: agent.id,
@@ -2479,9 +2535,12 @@ class CaseService {
         teamMembers.sort((a, b) => b.openCases - a.openCases);
 
         // Calculate team-wide SLA compliance
-        const teamSlaCompliance = totalTeamOpenCases > 0
-            ? Math.round(((totalTeamOpenCases - totalTeamSlaBreached) / totalTeamOpenCases) * 100)
-            : 100;
+        const teamSlaCompliance =
+            totalTeamOpenCases > 0
+                ? Math.round(
+                      ((totalTeamOpenCases - totalTeamSlaBreached) / totalTeamOpenCases) * 100
+                  )
+                : 100;
 
         // Get all team SLA at-risk cases
         const allActiveCases = await Case.findAll({
@@ -2495,14 +2554,17 @@ class CaseService {
             ],
         });
 
-        const activeCaseIds = allActiveCases.map(c => c.id);
-        const allSlaRecords = activeCaseIds.length > 0 ? await CaseSlaRecord.findAll({
-            where: {
-                caseId: { [Op.in]: activeCaseIds },
-                slaType: SlaType.RESOLUTION,
-                status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
-            },
-        }) : [];
+        const activeCaseIds = allActiveCases.map((c) => c.id);
+        const allSlaRecords =
+            activeCaseIds.length > 0
+                ? await CaseSlaRecord.findAll({
+                      where: {
+                          caseId: { [Op.in]: activeCaseIds },
+                          slaType: SlaType.RESOLUTION,
+                          status: { [Op.in]: [SlaStatus.PENDING, SlaStatus.BREACHED] },
+                      },
+                  })
+                : [];
 
         const slaMapAll = new Map<string, CaseSlaRecord>();
         for (const sla of allSlaRecords) {
@@ -2523,13 +2585,16 @@ class CaseService {
                     customerName: caseData.customerName,
                     priority: caseData.priority,
                     status: caseData.status,
-                    categoryName: (caseData as Case & { category?: Category }).category?.name || null,
+                    categoryName:
+                        (caseData as Case & { category?: Category }).category?.name || null,
                     slaMinutesRemaining: Math.floor(msRemaining / 60000),
                 });
             }
         }
 
-        teamSlaAtRiskCases.sort((a, b) => (a.slaMinutesRemaining || 0) - (b.slaMinutesRemaining || 0));
+        teamSlaAtRiskCases.sort(
+            (a, b) => (a.slaMinutesRemaining || 0) - (b.slaMinutesRemaining || 0)
+        );
 
         // Today's stats
         const escalationsHandledToday = await Case.count({
@@ -2577,7 +2642,7 @@ class CaseService {
         }
 
         // Map my escalated cases to CaseSummary
-        const myEscalationSummaries: CaseSummary[] = myEscalatedCases.map(c => ({
+        const myEscalationSummaries: CaseSummary[] = myEscalatedCases.map((c) => ({
             id: c.id,
             caseNumber: c.caseNumber,
             customerName: c.customerName,
@@ -2602,7 +2667,7 @@ class CaseService {
             },
             teamOverview: {
                 totalAgents: allAgents.length,
-                onlineAgents: allAgents.filter(a => {
+                onlineAgents: allAgents.filter((a) => {
                     const p = (a as User & { presence?: AgentPresence }).presence;
                     return p?.socketId !== null && p?.status !== AgentPresenceStatus.OFFLINE;
                 }).length,
@@ -2653,12 +2718,15 @@ class CaseService {
             createdBy,
         });
 
-        logger.info({
-            caseId,
-            noteId: note.id,
-            findingType: dto.findingType,
-            createdBy,
-        }, 'Investigation note added');
+        logger.info(
+            {
+                caseId,
+                noteId: note.id,
+                findingType: dto.findingType,
+                createdBy,
+            },
+            'Investigation note added'
+        );
 
         return this.formatInvestigationNote(note, createdBy);
     }
@@ -2681,7 +2749,7 @@ class CaseService {
             includeUser: true,
         });
 
-        return notes.map(note => this.formatInvestigationNoteWithUser(note));
+        return notes.map((note) => this.formatInvestigationNoteWithUser(note));
     }
 
     async getInvestigationNoteSummary(caseId: string) {
@@ -2724,11 +2792,14 @@ class CaseService {
             updatedBy,
         });
 
-        logger.info({
-            caseId,
-            noteId,
-            updatedBy,
-        }, 'Investigation note updated');
+        logger.info(
+            {
+                caseId,
+                noteId,
+                updatedBy,
+            },
+            'Investigation note updated'
+        );
 
         return updated ? this.formatInvestigationNote(updated, updatedBy) : null;
     }
@@ -2750,12 +2821,15 @@ class CaseService {
 
         const updated = await investigationNoteRepository.approveNote(noteId, approvedBy, status);
 
-        logger.info({
-            caseId,
-            noteId,
-            approvedBy,
-            status,
-        }, 'Investigation note approval updated');
+        logger.info(
+            {
+                caseId,
+                noteId,
+                approvedBy,
+                status,
+            },
+            'Investigation note approval updated'
+        );
 
         return updated ? this.formatInvestigationNote(updated, approvedBy) : null;
     }
@@ -2768,10 +2842,13 @@ class CaseService {
 
         await investigationNoteRepository.delete(noteId);
 
-        logger.info({
-            caseId,
-            noteId,
-        }, 'Investigation note deleted');
+        logger.info(
+            {
+                caseId,
+                noteId,
+            },
+            'Investigation note deleted'
+        );
 
         return { deleted: true };
     }
@@ -2800,18 +2877,22 @@ class CaseService {
         const formatted = this.formatInvestigationNote(note);
         return {
             ...formatted,
-            createdByUser: note.createdByUser ? {
-                id: note.createdByUser.id,
-                firstName: note.createdByUser.firstName,
-                lastName: note.createdByUser.lastName,
-                role: note.createdByUser.role,
-            } : null,
-            approvedByUser: note.approvedByUser ? {
-                id: note.approvedByUser.id,
-                firstName: note.approvedByUser.firstName,
-                lastName: note.approvedByUser.lastName,
-                role: note.approvedByUser.role,
-            } : null,
+            createdByUser: note.createdByUser
+                ? {
+                      id: note.createdByUser.id,
+                      firstName: note.createdByUser.firstName,
+                      lastName: note.createdByUser.lastName,
+                      role: note.createdByUser.role,
+                  }
+                : null,
+            approvedByUser: note.approvedByUser
+                ? {
+                      id: note.approvedByUser.id,
+                      firstName: note.approvedByUser.firstName,
+                      lastName: note.approvedByUser.lastName,
+                      role: note.approvedByUser.role,
+                  }
+                : null,
         };
     }
 
@@ -2829,9 +2910,12 @@ class CaseService {
         let messages: Array<{ role: string; content: string }> = [];
 
         if (conversation) {
-            const conversationMessages = await messageRepository.findByConversation(conversation.id, {
-                limit: 30,
-            });
+            const conversationMessages = await messageRepository.findByConversation(
+                conversation.id,
+                {
+                    limit: 30,
+                }
+            );
             // Messages come in DESC order, reverse for chronological
             messages = conversationMessages.reverse().map((msg: Message) => ({
                 role: msg.senderType === SenderType.CUSTOMER ? 'user' : 'assistant',
@@ -2901,13 +2985,22 @@ class CaseService {
             // Get investigation notes for this case
             const notes = await investigationNoteRepository.findByCase(resolvedCase.id);
 
-            const rootCauseNote = notes.find((n) => n.findingType === InvestigationFindingType.ROOT_CAUSE);
-            const actionNote = notes.find((n) => n.findingType === InvestigationFindingType.ACTION_TAKEN);
+            const rootCauseNote = notes.find(
+                (n) => n.findingType === InvestigationFindingType.ROOT_CAUSE
+            );
+            const actionNote = notes.find(
+                (n) => n.findingType === InvestigationFindingType.ACTION_TAKEN
+            );
 
             if (rootCauseNote || actionNote) {
-                const resolutionDays = resolvedCase.resolvedAt && resolvedCase.createdAt
-                    ? Math.ceil((resolvedCase.resolvedAt.getTime() - resolvedCase.createdAt.getTime()) / (1000 * 60 * 60 * 24))
-                    : undefined;
+                const resolutionDays =
+                    resolvedCase.resolvedAt && resolvedCase.createdAt
+                        ? Math.ceil(
+                              (resolvedCase.resolvedAt.getTime() -
+                                  resolvedCase.createdAt.getTime()) /
+                                  (1000 * 60 * 60 * 24)
+                          )
+                        : undefined;
 
                 similarCases.push({
                     caseNumber: resolvedCase.caseNumber,

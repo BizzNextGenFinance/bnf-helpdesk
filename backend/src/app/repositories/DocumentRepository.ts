@@ -87,10 +87,7 @@ class DocumentRepository extends BaseRepository<
         );
     }
 
-    async findByUploader(
-        userId: string,
-        options?: BaseRepositoryOptions
-    ): Promise<Document[]> {
+    async findByUploader(userId: string, options?: BaseRepositoryOptions): Promise<Document[]> {
         return Document.findAll({
             where: { uploadedBy: userId },
             order: [['createdAt', 'DESC']],

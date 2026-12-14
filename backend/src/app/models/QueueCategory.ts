@@ -8,8 +8,10 @@ export interface QueueCategoryAttributes {
     createdAt: Date;
 }
 
-export interface QueueCategoryCreationAttributes
-    extends Optional<QueueCategoryAttributes, 'id' | 'createdAt'> {}
+export interface QueueCategoryCreationAttributes extends Optional<
+    QueueCategoryAttributes,
+    'id' | 'createdAt'
+> {}
 
 export class QueueCategory
     extends Model<QueueCategoryAttributes, QueueCategoryCreationAttributes>

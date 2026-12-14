@@ -33,10 +33,26 @@ export interface WhatsAppWebhookPayload {
                     id: string;
                     from: string;
                     timestamp: string;
-                    type: 'text' | 'image' | 'document' | 'audio' | 'video' | 'sticker' | 'location' | 'contacts' | 'interactive' | 'button';
+                    type:
+                        | 'text'
+                        | 'image'
+                        | 'document'
+                        | 'audio'
+                        | 'video'
+                        | 'sticker'
+                        | 'location'
+                        | 'contacts'
+                        | 'interactive'
+                        | 'button';
                     text?: { body: string };
                     image?: { id: string; mime_type: string; sha256: string; caption?: string };
-                    document?: { id: string; mime_type: string; sha256: string; filename?: string; caption?: string };
+                    document?: {
+                        id: string;
+                        mime_type: string;
+                        sha256: string;
+                        filename?: string;
+                        caption?: string;
+                    };
                 }>;
                 statuses?: Array<{
                     id: string;
@@ -207,7 +223,17 @@ export class WhatsAppAdapter extends BaseAdapter {
     }
 
     private mapWhatsAppMessageType(
-        waType: 'text' | 'image' | 'document' | 'audio' | 'video' | 'sticker' | 'location' | 'contacts' | 'interactive' | 'button'
+        waType:
+            | 'text'
+            | 'image'
+            | 'document'
+            | 'audio'
+            | 'video'
+            | 'sticker'
+            | 'location'
+            | 'contacts'
+            | 'interactive'
+            | 'button'
     ): MessageType {
         switch (waType) {
             case 'image':

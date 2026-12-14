@@ -329,7 +329,9 @@ class QueueService {
         };
     }
 
-    async getQueueCategoriesAsync(queueId: string): Promise<Array<{ id: string; name: string; code: string }>> {
+    async getQueueCategoriesAsync(
+        queueId: string
+    ): Promise<Array<{ id: string; name: string; code: string }>> {
         const queue = await queueRepository.findById(queueId);
         if (!queue) {
             throw new NotFound('Queue not found', 'AE-QUEUE001');
@@ -381,10 +383,7 @@ class QueueService {
         }
 
         if (user.role !== UserRole.AGENT) {
-            throw new BusinessError(
-                'Only agents can be added to queues',
-                'AE-QUEUE008'
-            );
+            throw new BusinessError('Only agents can be added to queues', 'AE-QUEUE008');
         }
 
         const isMember = await queueMemberRepository.isMember(queueId, userId);

@@ -4,11 +4,7 @@ import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from '../../common/utils/fileUtils'
 
 const storage = multer.memoryStorage();
 
-const fileFilter = (
-    _req: Request,
-    file: Express.Multer.File,
-    cb: FileFilterCallback
-): void => {
+const fileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback): void => {
     if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
         cb(null, true);
     } else {

@@ -41,8 +41,19 @@ export class MessageRepository extends BaseRepository<
             }
         }
 
-        const include: Array<{ model: typeof User | typeof Attachment; as: string; attributes?: string[]; where?: Record<string, unknown>; required?: boolean }> = [
-            { model: User, as: 'sender', attributes: ['id', 'firstName', 'lastName'], required: false },
+        const include: Array<{
+            model: typeof User | typeof Attachment;
+            as: string;
+            attributes?: string[];
+            where?: Record<string, unknown>;
+            required?: boolean;
+        }> = [
+            {
+                model: User,
+                as: 'sender',
+                attributes: ['id', 'firstName', 'lastName'],
+                required: false,
+            },
         ];
 
         if (options?.includeAttachments !== false) {
@@ -115,17 +126,17 @@ export class MessageRepository extends BaseRepository<
         );
     }
 
-    async markAllAsReadByConversation(conversationId: string, options?: BaseRepositoryOptions): Promise<number> {
+    async markAllAsReadByConversation(
+        conversationId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<number> {
         const [affectedCount] = await Message.update(
             { isRead: true, readAt: new Date() },
             {
                 where: {
                     conversationId,
                     senderType: SenderType.CUSTOMER,
-                    [Op.or]: [
-                        { isRead: false },
-                        { isRead: null },
-                    ],
+                    [Op.or]: [{ isRead: false }, { isRead: null }],
                     isInternalNote: false,
                 },
                 transaction: options?.transaction,
@@ -152,10 +163,7 @@ export class MessageRepository extends BaseRepository<
         return this.count({
             conversationId,
             senderType: SenderType.CUSTOMER,
-            [Op.or as unknown as string]: [
-                { isRead: false },
-                { isRead: null },
-            ],
+            [Op.or as unknown as string]: [{ isRead: false }, { isRead: null }],
             isInternalNote: false,
         } as never);
     }
@@ -169,10 +177,7 @@ export class MessageRepository extends BaseRepository<
             where: {
                 conversationId: { [Op.in]: conversationIds },
                 senderType: SenderType.CUSTOMER,
-                [Op.or]: [
-                    { isRead: false },
-                    { isRead: null },
-                ],
+                [Op.or]: [{ isRead: false }, { isRead: null }],
                 isInternalNote: false,
             },
             attributes: [

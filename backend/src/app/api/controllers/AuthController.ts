@@ -27,7 +27,11 @@ class AuthController {
 
             // Set both tokens as HTTP-only cookies
             res.cookie(env.cookie.accessToken.name, result.accessToken, getCookieOptions('access'));
-            res.cookie(env.cookie.refreshToken.name, result.refreshToken, getCookieOptions('refresh'));
+            res.cookie(
+                env.cookie.refreshToken.name,
+                result.refreshToken,
+                getCookieOptions('refresh')
+            );
 
             res.status(200).json({
                 success: true,
@@ -46,7 +50,8 @@ class AuthController {
 
     async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const refreshToken = req.cookies?.[env.cookie.refreshToken.name] || req.body?.refreshToken;
+            const refreshToken =
+                req.cookies?.[env.cookie.refreshToken.name] || req.body?.refreshToken;
 
             if (!refreshToken) {
                 res.status(401).json({
@@ -69,7 +74,11 @@ class AuthController {
 
             // Set both tokens as HTTP-only cookies
             res.cookie(env.cookie.accessToken.name, result.accessToken, getCookieOptions('access'));
-            res.cookie(env.cookie.refreshToken.name, result.refreshToken, getCookieOptions('refresh'));
+            res.cookie(
+                env.cookie.refreshToken.name,
+                result.refreshToken,
+                getCookieOptions('refresh')
+            );
 
             res.status(200).json({
                 success: true,
@@ -87,7 +96,8 @@ class AuthController {
 
     async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const refreshToken = req.cookies?.[env.cookie.refreshToken.name] || req.body?.refreshToken;
+            const refreshToken =
+                req.cookies?.[env.cookie.refreshToken.name] || req.body?.refreshToken;
             const userId = req.user?.id;
 
             if (userId && refreshToken) {

@@ -32,10 +32,7 @@ router.get(
 router.get('/tree', requireAuth, categoryController.getCategoryTree.bind(categoryController));
 
 // Public endpoint for AI Engine to lookup category by code
-router.get(
-    '/by-code/:code',
-    categoryController.getCategoryByCode.bind(categoryController)
-);
+router.get('/by-code/:code', categoryController.getCategoryByCode.bind(categoryController));
 
 router.get(
     '/:id',

@@ -35,7 +35,10 @@ export class ResponseTemplateRepository extends BaseRepository<
     ): Promise<ResponseTemplate[]> {
         return ResponseTemplate.findAll({
             where: { type, isActive: true },
-            order: [['sortOrder', 'ASC'], ['name', 'ASC']],
+            order: [
+                ['sortOrder', 'ASC'],
+                ['name', 'ASC'],
+            ],
             transaction: options?.transaction,
         });
     }
@@ -46,7 +49,10 @@ export class ResponseTemplateRepository extends BaseRepository<
     ): Promise<ResponseTemplate[]> {
         return ResponseTemplate.findAll({
             where: { categoryId, isActive: true },
-            order: [['sortOrder', 'ASC'], ['name', 'ASC']],
+            order: [
+                ['sortOrder', 'ASC'],
+                ['name', 'ASC'],
+            ],
             transaction: options?.transaction,
         });
     }
@@ -54,7 +60,10 @@ export class ResponseTemplateRepository extends BaseRepository<
     async findActive(options?: BaseRepositoryOptions): Promise<ResponseTemplate[]> {
         return ResponseTemplate.findAll({
             where: { isActive: true },
-            order: [['sortOrder', 'ASC'], ['name', 'ASC']],
+            order: [
+                ['sortOrder', 'ASC'],
+                ['name', 'ASC'],
+            ],
             transaction: options?.transaction,
         });
     }
@@ -76,7 +85,10 @@ export class ResponseTemplateRepository extends BaseRepository<
 
         return ResponseTemplate.findAll({
             where,
-            order: [['sortOrder', 'ASC'], ['name', 'ASC']],
+            order: [
+                ['sortOrder', 'ASC'],
+                ['name', 'ASC'],
+            ],
         });
     }
 }

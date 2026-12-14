@@ -210,11 +210,7 @@ class NotificationService {
         };
     }
 
-    async sendEmailDirect(dto: {
-        to: string;
-        subject: string;
-        body: string;
-    }): Promise<void> {
+    async sendEmailDirect(dto: { to: string; subject: string; body: string }): Promise<void> {
         if (!env.notification.email.enabled) {
             serviceLogger.warn('Email notifications disabled, skipping direct email');
             return;

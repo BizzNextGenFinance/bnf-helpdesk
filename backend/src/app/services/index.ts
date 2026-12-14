@@ -65,10 +65,18 @@ export { emailIngestionService } from './EmailIngestionService';
 export type { EmailIngestionResult } from './EmailIngestionService';
 
 export { attachmentIngestionService } from './AttachmentIngestionService';
-export type { AttachmentIngestionInput, AttachmentIngestionResult } from './AttachmentIngestionService';
+export type {
+    AttachmentIngestionInput,
+    AttachmentIngestionResult,
+} from './AttachmentIngestionService';
 
 export { storageService } from './storage';
-export type { IStorageService, StorageMetadata, StorageUploadResult, PreSignedUrlResult } from './storage';
+export type {
+    IStorageService,
+    StorageMetadata,
+    StorageUploadResult,
+    PreSignedUrlResult,
+} from './storage';
 
 export { socketService } from './SocketService';
 

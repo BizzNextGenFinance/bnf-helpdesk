@@ -123,7 +123,8 @@ async function seedTestCase() {
                 senderType: SenderType.AI,
                 senderId: null,
                 messageType: MessageType.TEXT,
-                content: 'Hello! Welcome to BNF Helpdesk. I\'m your AI assistant. How can I help you today with your loan account?',
+                content:
+                    "Hello! Welcome to BNF Helpdesk. I'm your AI assistant. How can I help you today with your loan account?",
                 isInternalNote: false,
                 createdAt: new Date(Date.now() - 29 * 60 * 1000),
             },
@@ -141,7 +142,8 @@ async function seedTestCase() {
                 senderType: SenderType.AI,
                 senderId: null,
                 messageType: MessageType.TEXT,
-                content: 'I can help you with that. Let me verify your identity first. Could you please provide your registered mobile number?',
+                content:
+                    'I can help you with that. Let me verify your identity first. Could you please provide your registered mobile number?',
                 isInternalNote: false,
                 createdAt: new Date(Date.now() - 27 * 60 * 1000),
             },
@@ -177,7 +179,8 @@ async function seedTestCase() {
                 senderType: SenderType.AGENT,
                 senderId: assignee.id,
                 messageType: MessageType.TEXT,
-                content: 'I found your account LN2024001234. Your next EMI of ₹15,500 is due on December 5th, 2026. Your current outstanding balance is ₹4,25,000.',
+                content:
+                    'I found your account LN2024001234. Your next EMI of ₹15,500 is due on December 5th, 2026. Your current outstanding balance is ₹4,25,000.',
                 isInternalNote: false,
                 createdAt: new Date(Date.now() - 18 * 60 * 1000),
             },
@@ -195,7 +198,8 @@ async function seedTestCase() {
                 senderType: SenderType.AGENT,
                 senderId: assignee.id,
                 messageType: MessageType.TEXT,
-                content: 'Yes, absolutely! You have two options:\n\n1. **Part Prepayment** - Pay any amount above ₹10,000 to reduce your outstanding principal\n2. **Full Foreclosure** - Pay the entire outstanding amount to close the loan\n\nWould you like me to calculate the prepayment details for you?',
+                content:
+                    'Yes, absolutely! You have two options:\n\n1. **Part Prepayment** - Pay any amount above ₹10,000 to reduce your outstanding principal\n2. **Full Foreclosure** - Pay the entire outstanding amount to close the loan\n\nWould you like me to calculate the prepayment details for you?',
                 isInternalNote: false,
                 createdAt: new Date(Date.now() - 10 * 60 * 1000),
             },
@@ -204,7 +208,8 @@ async function seedTestCase() {
                 senderType: SenderType.AGENT,
                 senderId: assignee.id,
                 messageType: MessageType.TEXT,
-                content: '[Internal Note] Customer seems interested in prepayment. May need to escalate to loan operations team if they proceed.',
+                content:
+                    '[Internal Note] Customer seems interested in prepayment. May need to escalate to loan operations team if they proceed.',
                 isInternalNote: true,
                 createdAt: new Date(Date.now() - 9 * 60 * 1000),
             },

@@ -84,10 +84,7 @@ class TemplateService {
         );
 
         if (missingVariables.length > 0) {
-            serviceLogger.warn(
-                { templateCode, missingVariables },
-                'Missing template variables'
-            );
+            serviceLogger.warn({ templateCode, missingVariables }, 'Missing template variables');
         }
     }
 

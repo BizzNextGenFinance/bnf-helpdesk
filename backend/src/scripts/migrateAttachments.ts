@@ -20,7 +20,7 @@ async function migrateAttachments(): Promise<void> {
             AND column_name IN ('source_channel', 's3_bucket', 's3_key', 'uploaded_by_type', 'deleted_at')
         `);
 
-        const existingColumns = (columns as { column_name: string }[]).map(c => c.column_name);
+        const existingColumns = (columns as { column_name: string }[]).map((c) => c.column_name);
         migrationLogger.info({ existingColumns }, 'Existing columns found');
 
         // Add source_channel column

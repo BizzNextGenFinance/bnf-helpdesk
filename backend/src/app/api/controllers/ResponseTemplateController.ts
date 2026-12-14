@@ -15,7 +15,7 @@ class ResponseTemplateController {
 
             res.status(200).json({
                 success: true,
-                data: templates.map(t => ({
+                data: templates.map((t) => ({
                     id: t.id,
                     code: t.code,
                     name: t.name,
