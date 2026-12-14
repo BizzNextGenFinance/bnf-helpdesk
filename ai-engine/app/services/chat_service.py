@@ -23,6 +23,7 @@ from app.schemas.chat import (
 from app.services.rag_service import get_rag_service, IRAGService
 from app.services.llm_client import get_llm_client, ILLMClient
 from app.services.tool_executor import get_tool_executor, ToolExecutor
+from app.services.input_sanitizer import get_input_sanitizer, InputSanitizer, ThreatLevel
 from app.prompts.prompt_manager import get_prompt_manager, PromptManager, PromptContext
 from app.tools.definitions import get_tools_for_context
 from app.schemas.llm import Message
@@ -57,11 +58,13 @@ class ChatService:
         llm_client: Optional[ILLMClient] = None,
         tool_executor: Optional[ToolExecutor] = None,
         prompt_manager: Optional[PromptManager] = None,
+        input_sanitizer: Optional[InputSanitizer] = None,
     ):
         self._rag = rag_service or get_rag_service()
         self._llm = llm_client or get_llm_client()
         self._tool_executor = tool_executor or get_tool_executor()
         self._prompt_manager = prompt_manager or get_prompt_manager()
+        self._sanitizer = input_sanitizer or get_input_sanitizer()
 
     async def generate_response(self, context: ChatContext) -> ChatResponse:
         """
@@ -86,9 +89,23 @@ class ChatService:
         auth_state_changed = False
         case_created = None
 
+        # Step 0: Sanitize input for prompt injection protection
+        sanitization_result = self._sanitizer.sanitize(context.message)
+        if sanitization_result.threats_detected:
+            logger.warning(
+                f"Input sanitization detected threats: {sanitization_result.threats_detected}",
+                extra={
+                    "conversation_id": context.conversation_id,
+                    "threat_level": sanitization_result.threat_level.value,
+                    "was_modified": sanitization_result.was_modified
+                }
+            )
+        # Use sanitized input for processing
+        sanitized_message = sanitization_result.sanitized_input
+
         try:
-            # Step 1: Search knowledge base for relevant context
-            rag_context = await self._search_knowledge(context.message)
+            # Step 1: Search knowledge base for relevant context (use sanitized message)
+            rag_context = await self._search_knowledge(sanitized_message)
             if rag_context:
                 sources = [r["title"] for r in rag_context[:3]]
 
@@ -96,8 +113,8 @@ class ChatService:
             system_prompt = self._build_system_prompt(context, rag_context)
             logger.debug(f"System prompt (first 500 chars): {system_prompt[:500]}...")
 
-            # Step 3: Build conversation messages
-            messages = self._build_messages(context)
+            # Step 3: Build conversation messages (use sanitized message)
+            messages = self._build_messages(context, sanitized_message)
 
             # Step 4: Get available tools based on auth state
             tools = get_tools_for_context(context.is_authenticated)
@@ -238,7 +255,7 @@ class ChatService:
 
         return base_prompt
 
-    def _build_messages(self, context: ChatContext) -> List[Message]:
+    def _build_messages(self, context: ChatContext, sanitized_message: Optional[str] = None) -> List[Message]:
         """Build message list for LLM"""
         messages = []
 
@@ -253,8 +270,9 @@ class ChatService:
             role = "user" if msg.role == MessageRole.CUSTOMER else "assistant"
             messages.append(Message(role=role, content=msg.content))
 
-        # Add current message
-        messages.append(Message(role="user", content=context.message))
+        # Add current message (use sanitized version if provided)
+        current_message = sanitized_message if sanitized_message is not None else context.message
+        messages.append(Message(role="user", content=current_message))
 
         logger.info(f"Total messages for LLM: {len(messages)}")
 
