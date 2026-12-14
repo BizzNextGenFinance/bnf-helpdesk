@@ -198,14 +198,32 @@ class AnalyticsService {
                 throw new Error(`AI Engine error: ${response.status} - ${errorText}`);
             }
 
-            const aiResult = await response.json();
+            const aiResult = (await response.json()) as {
+                patterns?: Array<{
+                    id: string;
+                    title: string;
+                    summary: string;
+                    severity: string;
+                    case_count: number;
+                    category_code: string;
+                    category_name: string;
+                    keywords: string[];
+                    sample_case_ids: string[];
+                    sample_case_numbers: string[];
+                    time_range: string;
+                    suggested_team: string;
+                    suggested_action: string;
+                    trend: string;
+                }>;
+                total_complaints_analyzed?: number;
+            };
 
             // Transform AI response to our format
-            const patterns: DetectedPattern[] = (aiResult.patterns || []).map((p: any) => ({
+            const patterns: DetectedPattern[] = (aiResult.patterns || []).map((p) => ({
                 id: p.id,
                 title: p.title,
                 summary: p.summary,
-                severity: p.severity,
+                severity: p.severity as DetectedPattern['severity'],
                 caseCount: p.case_count,
                 categoryCode: p.category_code,
                 categoryName: p.category_name,
@@ -215,7 +233,7 @@ class AnalyticsService {
                 timeRange: p.time_range,
                 suggestedTeam: p.suggested_team,
                 suggestedAction: p.suggested_action,
-                trend: p.trend,
+                trend: p.trend as DetectedPattern['trend'],
             }));
 
             return {

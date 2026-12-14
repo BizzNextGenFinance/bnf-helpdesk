@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { knowledgeService, UploadedFile } from '../../services/KnowledgeService';
-import { DocumentCategory, DocumentStatus } from '../../models/Document';
+import { DocumentCategory, DocumentStatus, DocumentFileType } from '../../models/Document';
 import { BadRequest } from '../../common/error';
 import { s3Service } from '../../services/S3Service';
 
@@ -157,7 +157,7 @@ class KnowledgeController {
                     url: presignedUrl,
                     filename: document.originalFilename,
                     contentType:
-                        document.fileType === 'PDF'
+                        document.fileType === DocumentFileType.PDF
                             ? 'application/pdf'
                             : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                     expiresIn: 900,
