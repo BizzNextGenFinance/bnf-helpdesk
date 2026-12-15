@@ -1,5 +1,5 @@
 # ============================================
-# Dev Environment - Variables
+# BNF Helpdesk - Dev Environment Variables
 # ============================================
 # Copy this file to terraform.tfvars and fill in values
 # DO NOT commit terraform.tfvars to version control!
@@ -9,32 +9,34 @@ aws_region   = "ap-south-1"
 project_name = "bnf-helpdesk"
 environment  = "dev"
 
-# VPC
-vpc_cidr           = "10.0.0.0/16"
-enable_nat_gateway = true
+# ============================================
+# Existing VPC (Already created by your team)
+# ============================================
+existing_vpc_id = "vpc-0954f5ef8cfc0726d"
+existing_subnet_ids = [
+  "subnet-0a427d84ec50da904",  # ap-south-1a
+  "subnet-08942d3dc3ee87abf"   # ap-south-1c
+]
 
-# RDS
+# ============================================
+# RDS Database
+# ============================================
 rds_instance_class = "db.t3.small"
 database_name      = "bnf_helpdesk"
-database_username  = "bnf_admin"
-database_password  = "CHANGE_ME_SECURE_PASSWORD"
+database_username  = "postgres"
+database_password  = "CHANGE_ME_SECURE_PASSWORD"  # <-- CHANGE THIS!
 
-# ElastiCache
+# ============================================
+# ElastiCache (Redis)
+# ============================================
 elasticache_node_type = "cache.t3.micro"
 
-# Secrets
-jwt_secret = "CHANGE_ME_MIN_32_CHARS_SECURE_SECRET"
+# ============================================
+# JWT Secret
+# ============================================
+jwt_secret = "CHANGE_ME_MIN_32_CHARS"  # <-- CHANGE THIS!
 
-# Docker
-image_tag = "latest"
-
-# AI
+# ============================================
+# AI Model
+# ============================================
 bedrock_model_id = "anthropic.claude-3-sonnet-20240229-v1:0"
-
-# SSL/Domain (optional - leave null for HTTP only)
-certificate_arn            = null
-cloudfront_certificate_arn = null
-frontend_domain_names      = []
-
-# CORS
-allowed_origins = "*"

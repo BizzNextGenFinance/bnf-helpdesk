@@ -1,6 +1,8 @@
 # ============================================
 # BNF Helpdesk - Dev Environment
 # ============================================
+# Uses EXISTING VPC: vpc-0954f5ef8cfc0726d
+# Creates: RDS, ElastiCache, ECR, ECS, ALB, S3, CloudFront
 
 terraform {
   required_version = ">= 1.5.0"
@@ -12,18 +14,18 @@ terraform {
     }
   }
 
-  # Uncomment for remote state (recommended)
+  # Uncomment for remote state (recommended for team)
   # backend "s3" {
-  #   bucket         = "bnf-helpdesk-terraform-state"
-  #   key            = "dev/terraform.tfstate"
+  #   bucket         = "bnf-terraform-state"
+  #   key            = "helpdesk/dev/terraform.tfstate"
   #   region         = "ap-south-1"
   #   encrypt        = true
-  #   dynamodb_table = "bnf-helpdesk-terraform-locks"
   # }
 }
 
 provider "aws" {
-  region = var.aws_region
+  region  = var.aws_region
+  profile = "AdministratorAccess-912424954060"  # AWS SSO Profile
 
   default_tags {
     tags = {
@@ -34,12 +36,6 @@ provider "aws" {
   }
 }
 
-# Provider for CloudFront certificate (must be us-east-1)
-provider "aws" {
-  alias  = "us_east_1"
-  region = "us-east-1"
-}
-
 locals {
   tags = {
     Project     = var.project_name
@@ -48,154 +44,437 @@ locals {
 }
 
 # ============================================
-# VPC
+# Data Sources - Reference EXISTING VPC
 # ============================================
-module "vpc" {
-  source = "../../modules/vpc"
+data "aws_vpc" "existing" {
+  id = var.existing_vpc_id
+}
 
-  project_name       = var.project_name
-  environment        = var.environment
-  vpc_cidr           = var.vpc_cidr
-  enable_nat_gateway = var.enable_nat_gateway
-
-  tags = local.tags
+data "aws_subnets" "existing" {
+  filter {
+    name   = "vpc-id"
+    values = [var.existing_vpc_id]
+  }
 }
 
 # ============================================
-# ECR
+# Security Groups (in existing VPC)
 # ============================================
-module "ecr" {
-  source = "../../modules/ecr"
 
-  project_name          = var.project_name
-  environment           = var.environment
-  image_retention_count = 10
-  create_frontend_repo  = false
+# Security Group - ALB
+resource "aws_security_group" "alb" {
+  name        = "${var.project_name}-${var.environment}-alb-sg"
+  description = "Security group for Application Load Balancer"
+  vpc_id      = var.existing_vpc_id
 
-  tags = local.tags
-}
+  ingress {
+    description = "HTTP"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
-# ============================================
-# RDS
-# ============================================
-module "rds" {
-  source = "../../modules/rds"
+  ingress {
+    description = "HTTPS"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
-  project_name      = var.project_name
-  environment       = var.environment
-  subnet_ids        = module.vpc.private_subnet_ids
-  security_group_id = module.vpc.rds_security_group_id
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
-  engine_version    = "16"
-  instance_class    = var.rds_instance_class
-  allocated_storage = 20
-  database_name     = var.database_name
-  database_username = var.database_username
-  database_password = var.database_password
-
-  multi_az                    = false
-  backup_retention_days       = 7
-  enable_performance_insights = false
-  deletion_protection         = false
-
-  tags = local.tags
-}
-
-# ============================================
-# ElastiCache
-# ============================================
-module "elasticache" {
-  source = "../../modules/elasticache"
-
-  project_name      = var.project_name
-  environment       = var.environment
-  subnet_ids        = module.vpc.private_subnet_ids
-  security_group_id = module.vpc.elasticache_security_group_id
-
-  engine_version     = "7.1"
-  node_type          = var.elasticache_node_type
-  num_cache_clusters = 1
-
-  tags = local.tags
-}
-
-# ============================================
-# S3
-# ============================================
-module "s3" {
-  source = "../../modules/s3"
-
-  project_name    = var.project_name
-  environment     = var.environment
-  allowed_origins = ["*"]
-
-  # CloudFront policy handled separately below to avoid cycle
-  enable_cloudfront_policy = false
-
-  tags = local.tags
-}
-
-# S3 bucket policy for CloudFront (created separately to avoid cycle)
-resource "aws_s3_bucket_policy" "frontend_cloudfront" {
-  bucket = module.s3.frontend_bucket_id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "AllowCloudFrontServicePrincipal"
-        Effect = "Allow"
-        Principal = {
-          Service = "cloudfront.amazonaws.com"
-        }
-        Action   = "s3:GetObject"
-        Resource = "${module.s3.frontend_bucket_arn}/*"
-        Condition = {
-          StringEquals = {
-            "AWS:SourceArn" = module.cloudfront.distribution_arn
-          }
-        }
-      }
-    ]
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-alb-sg"
   })
+}
 
-  depends_on = [module.cloudfront, module.s3]
+# Security Group - ECS Tasks
+resource "aws_security_group" "ecs" {
+  name        = "${var.project_name}-${var.environment}-ecs-sg"
+  description = "Security group for ECS tasks"
+  vpc_id      = var.existing_vpc_id
+
+  ingress {
+    description     = "From ALB"
+    from_port       = 0
+    to_port         = 65535
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+
+  ingress {
+    description = "Internal communication"
+    from_port   = 0
+    to_port     = 65535
+    protocol    = "tcp"
+    self        = true
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-ecs-sg"
+  })
+}
+
+# Security Group - RDS
+resource "aws_security_group" "rds" {
+  name        = "${var.project_name}-${var.environment}-rds-sg"
+  description = "Security group for RDS"
+  vpc_id      = var.existing_vpc_id
+
+  ingress {
+    description     = "PostgreSQL from ECS"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ecs.id]
+  }
+
+  # Allow from your IP for development (optional)
+  ingress {
+    description = "PostgreSQL from anywhere (dev only)"
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  # Restrict this in production!
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-rds-sg"
+  })
+}
+
+# Security Group - ElastiCache
+resource "aws_security_group" "elasticache" {
+  name        = "${var.project_name}-${var.environment}-redis-sg"
+  description = "Security group for ElastiCache"
+  vpc_id      = var.existing_vpc_id
+
+  ingress {
+    description     = "Redis from ECS"
+    from_port       = 6379
+    to_port         = 6379
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ecs.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-redis-sg"
+  })
 }
 
 # ============================================
-# ALB
+# RDS - PostgreSQL Database
 # ============================================
-module "alb" {
-  source = "../../modules/alb"
+resource "aws_db_subnet_group" "main" {
+  name        = "${var.project_name}-${var.environment}-db-subnet"
+  description = "Database subnet group"
+  subnet_ids  = var.existing_subnet_ids
 
-  project_name      = var.project_name
-  environment       = var.environment
-  vpc_id            = module.vpc.vpc_id
-  subnet_ids        = module.vpc.public_subnet_ids
-  security_group_id = module.vpc.alb_security_group_id
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-db-subnet"
+  })
+}
 
-  certificate_arn     = var.certificate_arn
+resource "aws_db_instance" "main" {
+  identifier = "${var.project_name}-${var.environment}-db"
+
+  # Engine
+  engine               = "postgres"
+  engine_version       = "16"
+  instance_class       = var.rds_instance_class
+
+  # Storage
+  allocated_storage     = 20
+  max_allocated_storage = 100
+  storage_type          = "gp3"
+  storage_encrypted     = true
+
+  # Database
+  db_name  = var.database_name
+  username = var.database_username
+  password = var.database_password
+  port     = 5432
+
+  # Network
+  db_subnet_group_name   = aws_db_subnet_group.main.name
+  vpc_security_group_ids = [aws_security_group.rds.id]
+  publicly_accessible    = true  # Set to true for dev access
+
+  # Backup
+  backup_retention_period = 7
+  backup_window           = "03:00-04:00"
+  maintenance_window      = "Mon:04:00-Mon:05:00"
+
+  # Other
+  skip_final_snapshot = true
   deletion_protection = false
 
-  tags = local.tags
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-db"
+  })
 }
 
 # ============================================
-# CloudFront
+# ElastiCache - Redis
 # ============================================
-module "cloudfront" {
-  source = "../../modules/cloudfront"
+resource "aws_elasticache_subnet_group" "main" {
+  name        = "${var.project_name}-${var.environment}-redis-subnet"
+  description = "Redis subnet group"
+  subnet_ids  = var.existing_subnet_ids
 
-  project_name          = var.project_name
-  environment           = var.environment
-  s3_bucket_domain_name = module.s3.frontend_bucket_domain_name
-  s3_bucket_arn         = module.s3.frontend_bucket_arn
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-redis-subnet"
+  })
+}
 
-  certificate_arn = var.cloudfront_certificate_arn
-  domain_names    = var.frontend_domain_names
-  price_class     = "PriceClass_200"
+resource "aws_elasticache_cluster" "main" {
+  cluster_id           = "${var.project_name}-${var.environment}-redis"
+  engine               = "redis"
+  engine_version       = "7.1"
+  node_type            = var.elasticache_node_type
+  num_cache_nodes      = 1
+  port                 = 6379
+  parameter_group_name = "default.redis7"
 
-  tags = local.tags
+  subnet_group_name  = aws_elasticache_subnet_group.main.name
+  security_group_ids = [aws_security_group.elasticache.id]
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-redis"
+  })
+}
+
+# ============================================
+# ECR - Container Registries
+# ============================================
+resource "aws_ecr_repository" "backend" {
+  name                 = "${var.project_name}-${var.environment}-backend"
+  image_tag_mutability = "MUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-backend"
+  })
+}
+
+resource "aws_ecr_repository" "ai_engine" {
+  name                 = "${var.project_name}-${var.environment}-ai-engine"
+  image_tag_mutability = "MUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-ai-engine"
+  })
+}
+
+# Lifecycle policy - keep last 10 images
+resource "aws_ecr_lifecycle_policy" "backend" {
+  repository = aws_ecr_repository.backend.name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "Keep last 10 images"
+      selection = {
+        tagStatus   = "any"
+        countType   = "imageCountMoreThan"
+        countNumber = 10
+      }
+      action = { type = "expire" }
+    }]
+  })
+}
+
+resource "aws_ecr_lifecycle_policy" "ai_engine" {
+  repository = aws_ecr_repository.ai_engine.name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "Keep last 10 images"
+      selection = {
+        tagStatus   = "any"
+        countType   = "imageCountMoreThan"
+        countNumber = 10
+      }
+      action = { type = "expire" }
+    }]
+  })
+}
+
+# ============================================
+# S3 - Frontend & Attachments
+# ============================================
+resource "aws_s3_bucket" "frontend" {
+  bucket = "${var.project_name}-${var.environment}-frontend"
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-frontend"
+  })
+}
+
+resource "aws_s3_bucket_versioning" "frontend" {
+  bucket = aws_s3_bucket.frontend.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "frontend" {
+  bucket = aws_s3_bucket.frontend.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket" "attachments" {
+  bucket = "${var.project_name}-${var.environment}-attachments"
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-attachments"
+  })
+}
+
+resource "aws_s3_bucket_versioning" "attachments" {
+  bucket = aws_s3_bucket.attachments.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "attachments" {
+  bucket = aws_s3_bucket.attachments.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ============================================
+# ALB - Application Load Balancer
+# ============================================
+resource "aws_lb" "main" {
+  name               = "${var.project_name}-${var.environment}-alb"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb.id]
+  subnets            = var.existing_subnet_ids
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-alb"
+  })
+}
+
+# Target Group - Backend
+resource "aws_lb_target_group" "backend" {
+  name        = "${var.project_name}-${var.environment}-backend-tg"
+  port        = 3000
+  protocol    = "HTTP"
+  vpc_id      = var.existing_vpc_id
+  target_type = "ip"
+
+  health_check {
+    enabled             = true
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+    timeout             = 10
+    interval            = 30
+    path                = "/health"
+    protocol            = "HTTP"
+    matcher             = "200"
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-backend-tg"
+  })
+}
+
+# Target Group - AI Engine
+resource "aws_lb_target_group" "ai_engine" {
+  name        = "${var.project_name}-${var.environment}-ai-tg"
+  port        = 8000
+  protocol    = "HTTP"
+  vpc_id      = var.existing_vpc_id
+  target_type = "ip"
+
+  health_check {
+    enabled             = true
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+    timeout             = 10
+    interval            = 30
+    path                = "/health"
+    protocol            = "HTTP"
+    matcher             = "200"
+  }
+
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-ai-tg"
+  })
+}
+
+# HTTP Listener
+resource "aws_lb_listener" "http" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = "80"
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.backend.arn
+  }
+}
+
+# Listener Rule - AI Engine routes
+resource "aws_lb_listener_rule" "ai_engine" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 100
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.ai_engine.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/ai/*", "/chat/*", "/knowledge/*"]
+    }
+  }
 }
 
 # ============================================
@@ -203,7 +482,7 @@ module "cloudfront" {
 # ============================================
 resource "aws_secretsmanager_secret" "db_password" {
   name        = "${var.project_name}-${var.environment}-db-password"
-  description = "Database password for ${var.project_name}"
+  description = "Database password"
 
   tags = local.tags
 }
@@ -215,7 +494,7 @@ resource "aws_secretsmanager_secret_version" "db_password" {
 
 resource "aws_secretsmanager_secret" "jwt_secret" {
   name        = "${var.project_name}-${var.environment}-jwt-secret"
-  description = "JWT secret for ${var.project_name}"
+  description = "JWT secret"
 
   tags = local.tags
 }
@@ -226,65 +505,292 @@ resource "aws_secretsmanager_secret_version" "jwt_secret" {
 }
 
 # ============================================
-# ECS
+# ECS Cluster
 # ============================================
-module "ecs" {
-  source = "../../modules/ecs"
+resource "aws_ecs_cluster" "main" {
+  name = "${var.project_name}-${var.environment}-cluster"
 
-  project_name = var.project_name
-  environment  = var.environment
-  aws_region   = var.aws_region
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
 
-  # Network - use public subnets if no NAT Gateway
-  subnet_ids            = var.enable_nat_gateway ? module.vpc.private_subnet_ids : module.vpc.public_subnet_ids
-  ecs_security_group_id = module.vpc.ecs_security_group_id
-  assign_public_ip      = !var.enable_nat_gateway
+  tags = merge(local.tags, {
+    Name = "${var.project_name}-${var.environment}-cluster"
+  })
+}
 
-  # Target Groups
-  backend_target_group_arn   = module.alb.backend_target_group_arn
-  ai_engine_target_group_arn = module.alb.ai_engine_target_group_arn
+# CloudWatch Log Groups
+resource "aws_cloudwatch_log_group" "backend" {
+  name              = "/ecs/${var.project_name}-${var.environment}/backend"
+  retention_in_days = 30
+  tags              = local.tags
+}
 
-  # Images
-  backend_image   = module.ecr.backend_repository_url
-  ai_engine_image = module.ecr.ai_engine_repository_url
-  image_tag       = var.image_tag
+resource "aws_cloudwatch_log_group" "ai_engine" {
+  name              = "/ecs/${var.project_name}-${var.environment}/ai-engine"
+  retention_in_days = 30
+  tags              = local.tags
+}
 
-  # Resources
-  backend_cpu           = 512
-  backend_memory        = 1024
-  backend_desired_count = 1
-  backend_max_count     = 2
+# IAM Role - Task Execution
+resource "aws_iam_role" "ecs_task_execution" {
+  name = "${var.project_name}-${var.environment}-ecs-exec-role"
 
-  ai_engine_cpu           = 512
-  ai_engine_memory        = 1024
-  ai_engine_desired_count = 1
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+    }]
+  })
 
-  # Database
-  db_host                = module.rds.address
-  db_name                = var.database_name
-  db_username            = var.database_username
-  db_password_secret_arn = aws_secretsmanager_secret.db_password.arn
+  tags = local.tags
+}
 
-  # Redis
-  redis_host = module.elasticache.primary_endpoint
+resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
+  role       = aws_iam_role.ecs_task_execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
 
-  # Secrets
-  jwt_secret_arn = aws_secretsmanager_secret.jwt_secret.arn
+# Allow reading secrets
+resource "aws_iam_role_policy" "ecs_secrets" {
+  name = "${var.project_name}-${var.environment}-ecs-secrets"
+  role = aws_iam_role.ecs_task_execution.id
 
-  # S3
-  attachments_bucket_id  = module.s3.attachments_bucket_id
-  attachments_bucket_arn = module.s3.attachments_bucket_arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:GetSecretValue"
+      ]
+      Resource = [
+        aws_secretsmanager_secret.db_password.arn,
+        aws_secretsmanager_secret.jwt_secret.arn
+      ]
+    }]
+  })
+}
 
-  # AI
-  bedrock_model_id = var.bedrock_model_id
+# IAM Role - Task Role (app permissions)
+resource "aws_iam_role" "ecs_task" {
+  name = "${var.project_name}-${var.environment}-ecs-task-role"
 
-  # CORS
-  allowed_origins = var.allowed_origins
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action = "sts:AssumeRole"
+      Effect = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+    }]
+  })
 
-  # Scaling
-  enable_autoscaling        = false
-  enable_container_insights = true
-  log_retention_days        = 30
+  tags = local.tags
+}
+
+resource "aws_iam_role_policy" "ecs_task" {
+  name = "${var.project_name}-${var.environment}-ecs-task-policy"
+  role = aws_iam_role.ecs_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
+        Resource = [
+          aws_s3_bucket.attachments.arn,
+          "${aws_s3_bucket.attachments.arn}/*"
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ses:SendEmail", "ses:SendRawEmail"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# ============================================
+# ECS Task Definitions
+# ============================================
+
+# Backend Task Definition
+resource "aws_ecs_task_definition" "backend" {
+  family                   = "${var.project_name}-${var.environment}-backend"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+  task_role_arn            = aws_iam_role.ecs_task.arn
+
+  container_definitions = jsonencode([{
+    name  = "backend"
+    image = "${aws_ecr_repository.backend.repository_url}:latest"
+
+    portMappings = [{
+      containerPort = 3000
+      protocol      = "tcp"
+    }]
+
+    environment = [
+      { name = "NODE_ENV", value = "production" },
+      { name = "PORT", value = "3000" },
+      { name = "DB_HOST", value = aws_db_instance.main.address },
+      { name = "DB_PORT", value = "5432" },
+      { name = "DB_NAME", value = var.database_name },
+      { name = "DB_USER", value = var.database_username },
+      { name = "DB_SSL", value = "true" },
+      { name = "REDIS_HOST", value = aws_elasticache_cluster.main.cache_nodes[0].address },
+      { name = "REDIS_PORT", value = "6379" },
+      { name = "AI_ENGINE_URL", value = "http://localhost:8000" },
+      { name = "AWS_REGION", value = var.aws_region },
+      { name = "S3_BUCKET", value = aws_s3_bucket.attachments.id },
+      { name = "RUN_MIGRATIONS", value = "true" },
+      { name = "RUN_SEEDERS", value = "false" }
+    ]
+
+    secrets = [
+      { name = "DB_PASSWORD", valueFrom = aws_secretsmanager_secret.db_password.arn },
+      { name = "JWT_SECRET", valueFrom = aws_secretsmanager_secret.jwt_secret.arn }
+    ]
+
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = aws_cloudwatch_log_group.backend.name
+        "awslogs-region"        = var.aws_region
+        "awslogs-stream-prefix" = "backend"
+      }
+    }
+
+    healthCheck = {
+      command     = ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval    = 30
+      timeout     = 10
+      retries     = 3
+      startPeriod = 60
+    }
+  }])
+
+  tags = local.tags
+}
+
+# AI Engine Task Definition
+resource "aws_ecs_task_definition" "ai_engine" {
+  family                   = "${var.project_name}-${var.environment}-ai-engine"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+  task_role_arn            = aws_iam_role.ecs_task.arn
+
+  container_definitions = jsonencode([{
+    name  = "ai-engine"
+    image = "${aws_ecr_repository.ai_engine.repository_url}:latest"
+
+    portMappings = [{
+      containerPort = 8000
+      protocol      = "tcp"
+    }]
+
+    environment = [
+      { name = "ENV", value = "production" },
+      { name = "PORT", value = "8000" },
+      { name = "DB_HOST", value = aws_db_instance.main.address },
+      { name = "DB_PORT", value = "5432" },
+      { name = "DB_NAME", value = var.database_name },
+      { name = "DB_USER", value = var.database_username },
+      { name = "BACKEND_API_URL", value = "http://localhost:3000" },
+      { name = "AWS_REGION", value = var.aws_region },
+      { name = "BEDROCK_MODEL_ID", value = var.bedrock_model_id }
+    ]
+
+    secrets = [
+      { name = "DB_PASSWORD", valueFrom = aws_secretsmanager_secret.db_password.arn }
+    ]
+
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = aws_cloudwatch_log_group.ai_engine.name
+        "awslogs-region"        = var.aws_region
+        "awslogs-stream-prefix" = "ai-engine"
+      }
+    }
+
+    healthCheck = {
+      command     = ["CMD-SHELL", "curl --fail http://localhost:8000/health || exit 1"]
+      interval    = 30
+      timeout     = 10
+      retries     = 3
+      startPeriod = 60
+    }
+  }])
+
+  tags = local.tags
+}
+
+# ============================================
+# ECS Services
+# ============================================
+
+# Backend Service
+resource "aws_ecs_service" "backend" {
+  name            = "${var.project_name}-${var.environment}-backend"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.backend.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = var.existing_subnet_ids
+    security_groups  = [aws_security_group.ecs.id]
+    assign_public_ip = true  # Required if no NAT in private subnet
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.backend.arn
+    container_name   = "backend"
+    container_port   = 3000
+  }
+
+  depends_on = [aws_lb_listener.http]
+
+  tags = local.tags
+}
+
+# AI Engine Service
+resource "aws_ecs_service" "ai_engine" {
+  name            = "${var.project_name}-${var.environment}-ai-engine"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.ai_engine.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = var.existing_subnet_ids
+    security_groups  = [aws_security_group.ecs.id]
+    assign_public_ip = true
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.ai_engine.arn
+    container_name   = "ai-engine"
+    container_port   = 8000
+  }
+
+  depends_on = [aws_lb_listener.http]
 
   tags = local.tags
 }
