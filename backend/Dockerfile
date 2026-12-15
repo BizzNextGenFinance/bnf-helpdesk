@@ -42,9 +42,10 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 
-# Copy migrations and seeders
+# Copy migrations, seeders, and database config
 COPY --from=builder /app/src/database/migrations ./src/database/migrations
 COPY --from=builder /app/src/database/seeders ./src/database/seeders
+COPY --from=builder /app/src/database/config.js ./src/database/config.js
 COPY --from=builder /app/.sequelizerc ./.sequelizerc
 
 # Copy entrypoint script
