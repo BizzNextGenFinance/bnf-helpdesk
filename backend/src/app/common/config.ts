@@ -161,7 +161,8 @@ export const env = {
         },
         options: {
             httpOnly: true,
-            sameSite: 'lax' as const,
+            sameSite: 'none' as const,
+            secure: true,
         },
     },
 
