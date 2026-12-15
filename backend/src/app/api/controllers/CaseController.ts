@@ -998,6 +998,38 @@ class CaseController {
             next(error);
         }
     }
+
+    // ─── CSAT Feedback ───────────────────────────────────────────────────────────
+
+    async submitFeedback(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const { id } = req.params;
+            const { score, feedback } = req.body;
+
+            if (!score || score < 1 || score > 5) {
+                res.status(400).json({
+                    success: false,
+                    error: {
+                        code: 'AE-CASE030',
+                        message: 'Score must be between 1 and 5',
+                    },
+                });
+                return;
+            }
+
+            await caseService.submitFeedback(id, score, feedback);
+
+            res.status(200).json({
+                success: true,
+                message: 'Thank you for your feedback!',
+                meta: {
+                    timestamp: new Date().toISOString(),
+                },
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 export const caseController = new CaseController();

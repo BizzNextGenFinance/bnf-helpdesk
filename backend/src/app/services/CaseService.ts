@@ -1339,7 +1339,10 @@ class CaseService {
                 caseData.status,
                 CaseStatus.PENDING_APPROVAL,
                 submittedBy,
-                { notes: `Resolution submitted for approval: ${dto.resolutionSummary}`, transaction }
+                {
+                    notes: `Resolution submitted for approval: ${dto.resolutionSummary}`,
+                    transaction,
+                }
             );
 
             await transaction.commit();
@@ -1372,10 +1375,7 @@ class CaseService {
             }
 
             if (caseData.status !== CaseStatus.PENDING_APPROVAL) {
-                throw new BusinessError(
-                    'Case is not pending approval',
-                    'AE-CASE016'
-                );
+                throw new BusinessError('Case is not pending approval', 'AE-CASE016');
             }
 
             await caseRepository.update(
@@ -1443,10 +1443,7 @@ class CaseService {
             }
 
             if (caseData.status !== CaseStatus.PENDING_APPROVAL) {
-                throw new BusinessError(
-                    'Case is not pending approval',
-                    'AE-CASE016'
-                );
+                throw new BusinessError('Case is not pending approval', 'AE-CASE016');
             }
 
             await caseRepository.update(
@@ -2013,7 +2010,9 @@ class CaseService {
         const assignee = (caseData as unknown as { assignee?: User }).assignee;
         const resolvedByUser = (caseData as unknown as { resolvedByUser?: User }).resolvedByUser;
         const closedByUser = (caseData as unknown as { closedByUser?: User }).closedByUser;
-        const resolutionSubmittedByUser = (caseData as unknown as { resolutionSubmittedByUser?: User }).resolutionSubmittedByUser;
+        const resolutionSubmittedByUser = (
+            caseData as unknown as { resolutionSubmittedByUser?: User }
+        ).resolutionSubmittedByUser;
         const approvedByUser = (caseData as unknown as { approvedByUser?: User }).approvedByUser;
 
         return {
@@ -3194,6 +3193,35 @@ class CaseService {
         }
 
         return similarCases;
+    }
+
+    /**
+     * Submit CSAT feedback for a case
+     */
+    async submitFeedback(caseId: string, score: number, feedback?: string): Promise<void> {
+        const caseData = await caseRepository.findById(caseId);
+
+        if (!caseData) {
+            throw new Error('Case not found');
+        }
+
+        // Only allow feedback on resolved or closed cases
+        if (caseData.status !== CaseStatus.RESOLVED && caseData.status !== CaseStatus.CLOSED) {
+            throw new Error('Feedback can only be submitted for resolved or closed cases');
+        }
+
+        // Don't allow duplicate feedback
+        if (caseData.csatScore !== null) {
+            throw new Error('Feedback has already been submitted for this case');
+        }
+
+        await caseRepository.update(caseId, {
+            csatScore: score,
+            csatFeedback: feedback || null,
+            csatSubmittedAt: new Date(),
+        });
+
+        logger.info({ caseId, caseNumber: caseData.caseNumber, score }, 'CSAT feedback submitted');
     }
 }
 

@@ -26,6 +26,7 @@ import WebChat from "./pages/WebChat";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import KnowledgeBaseView from "./pages/KnowledgeBase/KnowledgeBaseView";
 import Profile from "./pages/Profile";
+import ExecutiveDashboard from "./pages/ExecutiveDashboard";
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -250,6 +251,16 @@ function App() {
             <ProtectedRoute allowedRoles={["admin"]}>
               <AuthenticatedLayout>
                 <Profile />
+              </AuthenticatedLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/executive"
+          element={
+            <ProtectedRoute allowedRoles={["admin", "supervisor", "gro"]}>
+              <AuthenticatedLayout>
+                <ExecutiveDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }

@@ -1,10 +1,11 @@
-import { Op } from 'sequelize';
+import { Op, literal } from 'sequelize';
 import { BaseRepository, BaseRepositoryOptions } from './BaseRepository';
 import {
     Conversation,
     ConversationAttributes,
     ConversationCreationAttributes,
     ChannelType,
+    ConversationResolutionType,
     User,
     Case,
     Message,
@@ -110,14 +111,55 @@ export class ConversationRepository extends BaseRepository<
         await this.update(conversationId, updateData as never, options);
     }
 
-    async markEnded(conversationId: string, options?: BaseRepositoryOptions): Promise<void> {
+    async markEnded(
+        conversationId: string,
+        resolutionType?: ConversationResolutionType,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
         await this.update(
             conversationId,
             {
                 isActive: false,
                 endedAt: new Date(),
+                resolvedAt: new Date(),
+                ...(resolutionType && { resolutionType }),
             } as never,
             options
+        );
+    }
+
+    async setResolutionType(
+        conversationId: string,
+        resolutionType: ConversationResolutionType,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await this.update(
+            conversationId,
+            {
+                resolutionType,
+                resolvedAt: new Date(),
+            } as never,
+            options
+        );
+    }
+
+    async incrementAiMessageCount(
+        conversationId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await Conversation.update(
+            { aiMessagesCount: literal('ai_messages_count + 1') },
+            { where: { id: conversationId }, transaction: options?.transaction }
+        );
+    }
+
+    async incrementAgentMessageCount(
+        conversationId: string,
+        options?: BaseRepositoryOptions
+    ): Promise<void> {
+        await Conversation.update(
+            { agentMessagesCount: literal('agent_messages_count + 1') },
+            { where: { id: conversationId }, transaction: options?.transaction }
         );
     }
 

@@ -305,7 +305,11 @@ export class CaseRepository extends BaseRepository<Case, CaseAttributes, CaseCre
                 { model: User, as: 'escalatedByUser', attributes: { exclude: ['passwordHash'] } },
                 { model: User, as: 'resolvedByUser', attributes: { exclude: ['passwordHash'] } },
                 { model: User, as: 'closedByUser', attributes: { exclude: ['passwordHash'] } },
-                { model: User, as: 'resolutionSubmittedByUser', attributes: { exclude: ['passwordHash'] } },
+                {
+                    model: User,
+                    as: 'resolutionSubmittedByUser',
+                    attributes: { exclude: ['passwordHash'] },
+                },
                 { model: User, as: 'approvedByUser', attributes: { exclude: ['passwordHash'] } },
             ],
         });

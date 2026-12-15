@@ -1,6 +1,6 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import { sequelize } from '../connections/database';
-import { ChannelType } from './enums';
+import { ChannelType, ConversationResolutionType } from './enums';
 
 export interface ConversationAttributes {
     id: string;
@@ -19,6 +19,10 @@ export interface ConversationAttributes {
     isActive: boolean;
     endedAt: Date | null;
     lastMessageAt: Date | null;
+    resolutionType: ConversationResolutionType;
+    resolvedAt: Date | null;
+    aiMessagesCount: number;
+    agentMessagesCount: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -38,6 +42,10 @@ export interface ConversationCreationAttributes extends Optional<
     | 'isActive'
     | 'endedAt'
     | 'lastMessageAt'
+    | 'resolutionType'
+    | 'resolvedAt'
+    | 'aiMessagesCount'
+    | 'agentMessagesCount'
     | 'createdAt'
     | 'updatedAt'
 > {}
@@ -62,6 +70,10 @@ export class Conversation
     declare isActive: boolean;
     declare endedAt: Date | null;
     declare lastMessageAt: Date | null;
+    declare resolutionType: ConversationResolutionType;
+    declare resolvedAt: Date | null;
+    declare aiMessagesCount: number;
+    declare agentMessagesCount: number;
     declare createdAt: Date;
     declare updatedAt: Date;
 }
@@ -158,6 +170,29 @@ Conversation.init(
             type: DataTypes.DATE,
             allowNull: true,
             field: 'last_message_at',
+        },
+        resolutionType: {
+            type: DataTypes.ENUM(...Object.values(ConversationResolutionType)),
+            allowNull: false,
+            defaultValue: ConversationResolutionType.ONGOING,
+            field: 'resolution_type',
+        },
+        resolvedAt: {
+            type: DataTypes.DATE,
+            allowNull: true,
+            field: 'resolved_at',
+        },
+        aiMessagesCount: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+            field: 'ai_messages_count',
+        },
+        agentMessagesCount: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+            field: 'agent_messages_count',
         },
         createdAt: {
             type: DataTypes.DATE,

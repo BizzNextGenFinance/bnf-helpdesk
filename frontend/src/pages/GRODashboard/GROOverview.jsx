@@ -997,7 +997,7 @@ export const GROOverview = () => {
           <SectionHeader>
             <SectionTitle>
               <BarChart3 size={18} />
-              Today's Activity
+              Today&apos;s Activity
             </SectionTitle>
           </SectionHeader>
 

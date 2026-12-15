@@ -1,5 +1,5 @@
 import styled, { css } from "styled-components";
-import { Check, CheckCheck, FileText, Download, Image as ImageIcon, BookOpen } from "lucide-react";
+import { Check, CheckCheck, FileText, Download, Image as ImageIcon, BookOpen, Lock } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import Avatar from "../Avatar";
 import PrivateNoteCard from "../PrivateNoteCard";

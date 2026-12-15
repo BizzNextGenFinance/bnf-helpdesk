@@ -353,4 +353,12 @@ router.get(
     caseController.getResolutionSuggestions.bind(caseController)
 );
 
+// CSAT Feedback submission (public - customer submits after case closure)
+router.post(
+    '/:id/feedback',
+    optionalAuth,
+    validate(caseIdParamSchema),
+    caseController.submitFeedback.bind(caseController)
+);
+
 export default router;

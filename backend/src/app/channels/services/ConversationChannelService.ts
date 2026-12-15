@@ -1,4 +1,9 @@
-import { MessageType, SenderType, ChannelType } from '../../models/enums';
+import {
+    MessageType,
+    SenderType,
+    ChannelType,
+    ConversationResolutionType,
+} from '../../models/enums';
 import { UnifiedInboundMessage, OutboundMessage, DeliveryResult } from '../interfaces';
 import { channelRouter } from '../router';
 import {
@@ -257,6 +262,13 @@ class ConversationChannelService {
         // Update conversation last message time
         await conversationRepository.updateLastMessageAt(options.conversationId);
 
+        // Increment message counts for analytics
+        if (options.senderType === SenderType.AI) {
+            await conversationRepository.incrementAiMessageCount(options.conversationId);
+        } else if (options.senderType === SenderType.AGENT) {
+            await conversationRepository.incrementAgentMessageCount(options.conversationId);
+        }
+
         // Build outbound message
         const outboundMessage: OutboundMessage = {
             conversationId: options.conversationId,
@@ -359,6 +371,12 @@ class ConversationChannelService {
 
         // Mark handover in conversation
         await conversationRepository.markHandoverToAgent(conversationId, agentId || null, reason);
+
+        // Update resolution type to indicate this will be agent-resolved
+        await conversationRepository.setResolutionType(
+            conversationId,
+            ConversationResolutionType.AGENT_RESOLVED
+        );
 
         // Notify customer about handover
         await this.sendMessage({
@@ -514,9 +532,44 @@ class ConversationChannelService {
     /**
      * Mark conversation as ended
      */
-    async endConversation(conversationId: string): Promise<void> {
-        await conversationRepository.markEnded(conversationId);
-        logger.info({ conversationId }, 'Conversation ended');
+    async endConversation(
+        conversationId: string,
+        resolutionType?: ConversationResolutionType
+    ): Promise<void> {
+        // If no resolution type provided, determine from conversation state
+        if (!resolutionType) {
+            const conversation = await conversationRepository.findById(conversationId);
+            if (conversation) {
+                if (conversation.isAiHandling) {
+                    resolutionType = ConversationResolutionType.AI_RESOLVED;
+                } else {
+                    // Check if case was escalated
+                    if (conversation.caseId) {
+                        const caseData = await caseRepository.findById(conversation.caseId);
+                        if (caseData?.isEscalated) {
+                            resolutionType = ConversationResolutionType.ESCALATED;
+                        } else {
+                            resolutionType = ConversationResolutionType.AGENT_RESOLVED;
+                        }
+                    } else {
+                        resolutionType = ConversationResolutionType.AGENT_RESOLVED;
+                    }
+                }
+            }
+        }
+        await conversationRepository.markEnded(conversationId, resolutionType);
+        logger.info({ conversationId, resolutionType }, 'Conversation ended');
+    }
+
+    /**
+     * Mark conversation as abandoned (customer left without resolution)
+     */
+    async markAbandoned(conversationId: string): Promise<void> {
+        await conversationRepository.markEnded(
+            conversationId,
+            ConversationResolutionType.ABANDONED
+        );
+        logger.info({ conversationId }, 'Conversation marked as abandoned');
     }
 
     /**

@@ -450,7 +450,7 @@ export const CaseActions = ({
         case "escalate":
           await onEscalate?.(caseData.id, formData.reason, formData.escalateTo);
           break;
-        case "resolve":
+        case "resolve": {
           // Save investigation notes before resolving
           const investigationPromises = [];
 
@@ -491,6 +491,7 @@ export const CaseActions = ({
           // Now resolve the case
           await onResolve?.(caseData.id, formData.resolution);
           break;
+        }
         case "close":
           await onClose?.(caseData.id, formData.reason);
           break;

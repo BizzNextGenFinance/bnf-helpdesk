@@ -15,6 +15,7 @@ import customerRoutes from './customer.route';
 import adminRoutes from './admin.route';
 import synoriqRoutes from './synoriq.route';
 import analyticsRoutes from './analytics.route';
+import executiveRoutes from './executive.route';
 
 const router = Router();
 
@@ -45,6 +46,7 @@ router.use(`/api/${env.apiVersion}/knowledge`, knowledgeRoutes);
 router.use(`/api/${env.apiVersion}/admin`, adminRoutes);
 router.use(`/api/${env.apiVersion}/synoriq`, synoriqRoutes);
 router.use(`/api/${env.apiVersion}/analytics`, analyticsRoutes);
+router.use(`/api/${env.apiVersion}/executive`, executiveRoutes);
 
 // Customer-facing API routes (no authentication required)
 router.use(`/api/${env.apiVersion}/customer/chat`, customerRoutes);

@@ -175,3 +175,15 @@ export enum InvestigationFindingType {
     FOLLOW_UP = 'FOLLOW_UP', // Follow-up notes
     GENERAL = 'GENERAL', // General investigation notes
 }
+
+/**
+ * Conversation Resolution Types for Executive Analytics
+ * Tracks how a conversation was resolved
+ */
+export enum ConversationResolutionType {
+    AI_RESOLVED = 'AI_RESOLVED', // Fully handled by AI, no human intervention
+    AGENT_RESOLVED = 'AGENT_RESOLVED', // Handed over to and resolved by agent
+    ESCALATED = 'ESCALATED', // Escalated to GRO/supervisor
+    ABANDONED = 'ABANDONED', // Customer left without resolution
+    ONGOING = 'ONGOING', // Still active
+}
