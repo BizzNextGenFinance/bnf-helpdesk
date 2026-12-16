@@ -689,7 +689,7 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "FRONTEND_URL", value = "https://d3gwzw01kukwns.cloudfront.net" },
       { name = "NOTIFICATION_EMAIL_ENABLED", value = "true" },
       { name = "NOTIFICATION_USE_MOCK", value = "false" },
-      { name = "AWS_SES_FROM_EMAIL", value = "noreply@bnfl.in" },
+      { name = "AWS_SES_FROM_EMAIL", value = "helpdesk-replies@bnfl.in" },
       { name = "AWS_SES_FROM_NAME", value = "BNF Helpdesk" }
     ]
 
