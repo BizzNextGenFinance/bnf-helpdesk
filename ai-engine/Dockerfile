@@ -45,6 +45,10 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Copy application code
 COPY --chown=appuser:appgroup . .
 
+# Copy and make entrypoint executable
+COPY --chown=appuser:appgroup docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
 # Set ownership
 RUN chown -R appuser:appgroup /app
 
@@ -56,10 +60,10 @@ EXPOSE 8000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD curl --fail http://localhost:8000/health || exit 1
+    CMD curl --fail http://localhost:8000/api/v1/health || exit 1
 
 # Use tini for proper signal handling
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
-# Run uvicorn (production mode, no reload)
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# Run entrypoint script (starts both worker and API)
+CMD ["/docker-entrypoint.sh"]

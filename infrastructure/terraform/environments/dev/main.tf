@@ -500,7 +500,7 @@ resource "aws_lb_listener_rule" "ai_engine" {
 
   condition {
     path_pattern {
-      values = ["/ai/*", "/chat/*", "/knowledge/*"]
+      values = ["/ai/*", "/api/v1/chat*", "/api/v1/health*", "/api/v1/knowledge-base/*"]
     }
   }
 }
@@ -680,9 +680,11 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "DB_SSL", value = "true" },
       { name = "REDIS_HOST", value = aws_elasticache_cluster.main.cache_nodes[0].address },
       { name = "REDIS_PORT", value = "6379" },
-      { name = "AI_ENGINE_URL", value = "http://localhost:8000" },
+      { name = "AI_ENGINE_URL", value = "http://${aws_lb.main.dns_name}/api/v1/chat/" },
+      { name = "AI_USE_MOCK", value = "false" },
       { name = "AWS_REGION", value = var.aws_region },
       { name = "S3_BUCKET", value = aws_s3_bucket.attachments.id },
+      { name = "KNOWLEDGE_S3_BUCKET", value = aws_s3_bucket.attachments.id },
       { name = "RUN_MIGRATIONS", value = "true" },
       { name = "RUN_SEEDERS", value = "false" },
       { name = "ALLOWED_ORIGINS", value = "https://d3gwzw01kukwns.cloudfront.net,http://${aws_s3_bucket.frontend.bucket}.s3-website.${var.aws_region}.amazonaws.com,http://${aws_lb.main.dns_name}" },
@@ -745,7 +747,9 @@ resource "aws_ecs_task_definition" "ai_engine" {
       { name = "DB_PORT", value = "5432" },
       { name = "DB_NAME", value = var.database_name },
       { name = "DB_USER", value = var.database_username },
-      { name = "BACKEND_API_URL", value = "http://localhost:3000" },
+      { name = "REDIS_URL", value = "redis://${aws_elasticache_cluster.main.cache_nodes[0].address}:6379/0" },
+      { name = "S3_BUCKET", value = aws_s3_bucket.attachments.id },
+      { name = "BACKEND_API_URL", value = "http://${aws_lb.main.dns_name}" },
       { name = "AWS_REGION", value = var.aws_region },
       { name = "BEDROCK_MODEL_ID", value = var.bedrock_model_id }
     ]
