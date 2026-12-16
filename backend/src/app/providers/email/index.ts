@@ -23,13 +23,10 @@ export function getEmailProvider(): IEmailProvider {
         return emailProvider;
     }
 
-    if (env.aws.accessKeyId && env.aws.secretAccessKey) {
-        providerLogger.info('Using AWS SES as email provider');
-        emailProvider = new SesProvider();
-    } else {
-        providerLogger.warn('No email provider configured, using mock provider');
-        emailProvider = new MockEmailProvider();
-    }
+    // Use SES provider - it will use IAM task role in ECS or explicit credentials
+    // AWS SDK automatically picks up credentials from environment/IAM role
+    providerLogger.info('Using AWS SES as email provider');
+    emailProvider = new SesProvider();
 
     return emailProvider;
 }
