@@ -759,7 +759,7 @@ resource "aws_ecs_task_definition" "ai_engine" {
     }
 
     healthCheck = {
-      command     = ["CMD-SHELL", "curl --fail http://localhost:8000/health || exit 1"]
+      command     = ["CMD-SHELL", "curl --fail http://localhost:8000/api/v1/health || exit 1"]
       interval    = 30
       timeout     = 10
       retries     = 3
