@@ -692,7 +692,13 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "NOTIFICATION_EMAIL_ENABLED", value = "true" },
       { name = "NOTIFICATION_USE_MOCK", value = "false" },
       { name = "AWS_SES_FROM_EMAIL", value = "helpdesk-replies@bnfl.in" },
-      { name = "AWS_SES_FROM_NAME", value = "BNF Helpdesk" }
+      { name = "AWS_SES_FROM_NAME", value = "BNF Helpdesk" },
+      { name = "SMS_PRIMARY_PROVIDER", value = "msg91" },
+      { name = "MSG91_AUTH_KEY", value = "466696AGFqIqvmj68b19ba0P1" },
+      { name = "MSG91_SENDER_ID", value = "BNFL" },
+      { name = "MSG91_DLT_TE_ID", value = "1777179663099887752" },
+      { name = "MSG91_ROUTE", value = "4" },
+      { name = "NOTIFICATION_SMS_USE_MOCK", value = "false" }
     ]
 
     secrets = [
