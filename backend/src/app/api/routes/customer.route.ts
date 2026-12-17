@@ -6,6 +6,7 @@ import {
     sendMessageValidator,
     getHistoryValidator,
     verifyOtpValidator,
+    requestOtpValidator,
 } from '../validators/customerChatValidators';
 
 const router = Router();
@@ -53,10 +54,12 @@ router.post(
 
 /**
  * @route   POST /api/v1/customer/chat/request-otp
- * @desc    Request OTP for customer authentication (requires loan ID validation)
+ * @desc    Request OTP for customer authentication
+ *          - For loan customers: requires loanId validation
+ *          - For non-loan customers: set skipLoanValidation=true
  * @access  Public (requires valid sessionId)
  */
-router.post('/request-otp', validate(initSessionValidator), customerChatController.requestOtp);
+router.post('/request-otp', validate(requestOtpValidator), customerChatController.requestOtp);
 
 /**
  * @route   POST /api/v1/customer/chat/verify-otp

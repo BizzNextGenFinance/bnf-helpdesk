@@ -42,6 +42,7 @@ class ChatContext(BaseModel):
 
     # Authentication state
     is_authenticated: bool = Field(default=False, description="Whether customer verified OTP")
+    is_non_loan_customer: bool = Field(default=False, description="Whether customer has no loans (can only create non-loan complaints)")
     customer_id: Optional[str] = Field(None, description="Customer ID after OTP verification")
     customer_mobile: Optional[str] = Field(None, description="Customer mobile number")
     customer_name: Optional[str] = Field(None, description="Customer name")

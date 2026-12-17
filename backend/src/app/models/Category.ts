@@ -9,6 +9,7 @@ export interface CategoryAttributes {
     parentId: string | null;
     defaultQueueId: string | null;
     isSensitive: boolean;
+    requiresLoan: boolean;
     isActive: boolean;
     sortOrder: number;
     createdAt: Date;
@@ -23,6 +24,7 @@ export interface CategoryCreationAttributes extends Optional<
     | 'parentId'
     | 'defaultQueueId'
     | 'isSensitive'
+    | 'requiresLoan'
     | 'isActive'
     | 'sortOrder'
     | 'createdAt'
@@ -41,6 +43,7 @@ export class Category
     declare parentId: string | null;
     declare defaultQueueId: string | null;
     declare isSensitive: boolean;
+    declare requiresLoan: boolean;
     declare isActive: boolean;
     declare sortOrder: number;
     declare createdAt: Date;
@@ -91,6 +94,12 @@ Category.init(
             allowNull: false,
             defaultValue: false,
             field: 'is_sensitive',
+        },
+        requiresLoan: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: true,
+            field: 'requires_loan',
         },
         isActive: {
             type: DataTypes.BOOLEAN,

@@ -295,11 +295,13 @@ class CustomerChatController {
      * Request OTP for customer authentication
      * POST /api/v1/customer/chat/request-otp
      *
-     * Now requires loanId to be validated against Synoriq loans stored in Redis
+     * Two flows:
+     * 1. Customer with loans: loanId required, validated against Synoriq loans in Redis
+     * 2. Customer without loans: skipLoanValidation=true, can raise general/staff/fraud complaints
      */
     async requestOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { sessionId, customerMobile, customerName, loanId } = req.body;
+            const { sessionId, customerMobile, customerName, loanId, skipLoanValidation } = req.body;
 
             const conversation = await conversationRepository.findBySessionId(sessionId);
 
@@ -327,7 +329,19 @@ class CustomerChatController {
             const redisKey = `session:${sessionId}:synoriq:loans`;
             const storedLoansRaw = await redis.get(redisKey);
 
-            if (storedLoansRaw) {
+            // Skip loan validation for non-loan customers
+            if (skipLoanValidation) {
+                logger.info(
+                    { sessionId, customerMobile: mobileToUse },
+                    'Non-loan customer flow - skipping loan validation'
+                );
+                // Store flag indicating this is a non-loan customer
+                await redis.setex(
+                    `session:${sessionId}:non_loan_customer`,
+                    SYNORIQ_LOANS_TTL,
+                    'true'
+                );
+            } else if (storedLoansRaw) {
                 // Loans were found in validate_customer step - loan_id is REQUIRED
                 const storedLoans: string[] = JSON.parse(storedLoansRaw);
 

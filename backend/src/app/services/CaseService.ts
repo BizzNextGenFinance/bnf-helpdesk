@@ -60,6 +60,7 @@ import {
 import { UPLOAD_DIR, UploadedFile, validateUploadedFile } from '../common/utils/fileUtils';
 import { Op } from 'sequelize';
 import { sequelize } from '../connections/database';
+import { redis } from '../connections/redis';
 import logger from '../common/logger';
 import { socketService } from './SocketService';
 import { channelRouter, OutboundMessage } from '../channels';
@@ -458,6 +459,27 @@ class CaseService {
 
             if (!category.isActive) {
                 throw new BusinessError('Category is inactive', 'AE-CAT005');
+            }
+
+            // Validate loan requirement for category
+            if (category.requiresLoan && !dto.loanAccountNumber) {
+                // Check if this is a non-loan customer (from Redis flag set during OTP request)
+                if (dto.sessionId) {
+                    const isNonLoanCustomer = await redis.get(`session:${dto.sessionId}:non_loan_customer`);
+                    if (isNonLoanCustomer === 'true') {
+                        // Non-loan customer trying to use loan-required category
+                        logger.warn(
+                            { sessionId: dto.sessionId, categoryId: dto.categoryId },
+                            'Non-loan customer attempted to use loan-required category'
+                        );
+                        throw new BusinessError(
+                            'This category requires a loan account. As a non-loan customer, please use General Inquiry, Staff Behavior, or Fraud categories.',
+                            'AE-CAT006'
+                        );
+                    }
+                }
+                // If not a non-loan customer and no loan provided, they might be using portal directly
+                // Allow it - the loan account can be added later by an agent
             }
 
             const caseNumber = await caseRepository.generateCaseNumber({ transaction });

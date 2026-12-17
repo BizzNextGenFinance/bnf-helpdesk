@@ -191,9 +191,10 @@ class BackendClient:
         session_id: str,
         mobile: str,
         name: Optional[str] = None,
-        loan_id: Optional[str] = None
+        loan_id: Optional[str] = None,
+        skip_loan_validation: bool = False
     ) -> BackendResponse:
-        """Request OTP for customer verification (requires loan_id for validation)"""
+        """Request OTP for customer verification. For non-loan customers, set skip_loan_validation=True."""
         payload = {
             "sessionId": session_id,
             "customerMobile": mobile,
@@ -201,6 +202,8 @@ class BackendClient:
         }
         if loan_id:
             payload["loanId"] = loan_id
+        if skip_loan_validation:
+            payload["skipLoanValidation"] = True
         return await self.post("/api/v1/customer/chat/request-otp", json=payload)
 
     async def verify_otp(

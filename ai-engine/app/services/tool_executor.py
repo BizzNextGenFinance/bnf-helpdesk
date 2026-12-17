@@ -12,7 +12,7 @@ from app.core import logger
 from app.schemas.chat import ChatContext, ToolCall, ToolResult
 from app.services.backend_client import get_backend_client, BackendClient, BackendAPIError
 from app.services.rag_service import get_rag_service, IRAGService
-from app.tools.definitions import CATEGORY_CODES
+from app.tools.definitions import CATEGORY_CODES, NON_LOAN_CATEGORY_CODES
 
 
 class ToolExecutionError(Exception):
@@ -234,31 +234,38 @@ class ToolExecutor:
         args: Dict[str, Any],
         context: ChatContext
     ) -> Dict[str, Any]:
-        """Send OTP to customer after loan ID validation"""
+        """Send OTP to customer - supports both loan and non-loan customers"""
         mobile = args.get("mobile", "")
         customer_name = args.get("customer_name", context.customer_name or "Customer")
         loan_id = args.get("loan_id", "")
-
-        # REQUIRED: loan_id must be provided (customer must tell us their loan ID)
-        if not loan_id or not loan_id.strip():
-            logger.warning("[send_otp] Called without loan_id - rejected")
-            return {
-                "success": False,
-                "error": "MISSING_LOAN_ID",
-                "message": "Cannot send OTP without loan account number. First call validate_customer, then ask the customer for their loan account number, then call send_otp with the loan_id they provide."
-            }
+        skip_loan_validation = args.get("skip_loan_validation", False)
 
         # Normalize mobile number
         mobile = self._normalize_mobile(mobile)
 
-        logger.info(f"[send_otp] Requesting OTP for mobile: {mobile}, name: {customer_name}, loan_id: {loan_id}")
+        # Two flows:
+        # 1. Customer has loans - loan_id required
+        # 2. Customer has no loans (skip_loan_validation=true) - loan_id not required
+        if not skip_loan_validation and (not loan_id or not loan_id.strip()):
+            logger.warning("[send_otp] Called without loan_id and skip_loan_validation=false - rejected")
+            return {
+                "success": False,
+                "error": "MISSING_LOAN_ID",
+                "message": "For customers WITH loans: provide loan_id. For customers WITHOUT loans: set skip_loan_validation=true (only if validate_customer returned has_loans=false)."
+            }
 
-        # Pass loan_id for validation
+        if skip_loan_validation:
+            logger.info(f"[send_otp] Non-loan customer flow: mobile={mobile}, name={customer_name}")
+        else:
+            logger.info(f"[send_otp] Loan customer flow: mobile={mobile}, name={customer_name}, loan_id={loan_id}")
+
+        # Pass loan_id for validation (can be empty for non-loan customers)
         response = await self._backend.request_otp(
             session_id=context.session_id,
             mobile=mobile,
             name=customer_name,
-            loan_id=loan_id
+            loan_id=loan_id if loan_id else None,
+            skip_loan_validation=skip_loan_validation
         )
 
         if not response.success:
@@ -277,11 +284,16 @@ class ToolExecutor:
         # Mask mobile for display
         masked_mobile = f"+91XXXXX{mobile[-4:]}" if len(mobile) >= 4 else mobile
 
+        # Store context flag for non-loan customer
+        if skip_loan_validation:
+            context.is_non_loan_customer = True
+
         return {
             "success": True,
             "masked_mobile": masked_mobile,
             "expires_in_seconds": 300,
-            "message": f"OTP sent to {masked_mobile}"
+            "message": f"OTP sent to {masked_mobile}",
+            "non_loan_customer": skip_loan_validation
         }
 
     async def _handle_verify_otp(
@@ -482,6 +494,16 @@ class ToolExecutor:
 
         if not category_code or category_code not in CATEGORY_CODES:
             return {"error": f"Invalid category code. Use one of: {', '.join(CATEGORY_CODES.keys())}"}
+
+        # Validate category for non-loan customers
+        is_non_loan = getattr(context, 'is_non_loan_customer', False)
+        if is_non_loan and category_code not in NON_LOAN_CATEGORY_CODES:
+            allowed_cats = ', '.join(NON_LOAN_CATEGORY_CODES)
+            logger.warning(f"[create_complaint] Non-loan customer trying to use loan-required category: {category_code}")
+            return {
+                "error": f"As a non-loan customer, you can only use these categories: {allowed_cats}. "
+                        f"For loan-related complaints, please provide your loan account number first."
+            }
 
         if not description or len(description) < 10:
             return {"error": "Please provide a detailed description of the issue"}

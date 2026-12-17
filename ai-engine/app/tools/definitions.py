@@ -34,6 +34,16 @@ CATEGORY_CODES = {
     "GENERAL_INQUIRY": "General questions",
 }
 
+# Categories that DON'T require loan - available to non-loan customers
+NON_LOAN_CATEGORY_CODES = {
+    "GENERAL_INQUIRY",
+    "STAFF_RUDE_BEHAVIOR",
+    "STAFF_HARASSMENT",
+    "STAFF_WRONG_INFO",
+    "FRAUD_UNAUTHORIZED_LOAN",
+    "FRAUD_IDENTITY_THEFT",
+}
+
 
 # ─── Tools that don't require authentication ─────────────────────────────────
 
@@ -64,7 +74,7 @@ UNAUTHENTICATED_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "validate_customer",
-        "description": "⚠️ MANDATORY FIRST STEP: When customer provides mobile number, you MUST call this tool FIRST before send_otp. This validates the mobile with our loan system. After success, ask customer for their LOAN ACCOUNT NUMBER (they must provide it - never reveal it). Only after they provide loan ID can you call send_otp.",
+        "description": "⚠️ MANDATORY FIRST STEP: When customer provides mobile number, you MUST call this tool FIRST before send_otp. This validates the mobile with our loan system. If customer has loans, ask for their LOAN ACCOUNT NUMBER. If customer has NO loans (has_loans=false), they can still raise complaints for general issues, staff behavior, or fraud - proceed to send_otp without loan_id.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -82,7 +92,7 @@ UNAUTHENTICATED_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "send_otp",
-        "description": "⚠️ CANNOT call directly - requires validate_customer first AND customer's loan_id. Send OTP only after: 1) validate_customer returned has_loans=true, 2) customer provided their loan account number. If called without loan_id or if loan_id doesn't match, it will fail.",
+        "description": "Send OTP after validate_customer. TWO FLOWS: 1) If customer HAS loans (has_loans=true): ask for loan_id first, then call with loan_id. 2) If customer has NO loans (has_loans=false): call WITHOUT loan_id - they can still raise complaints for GENERAL_INQUIRY, STAFF_BEHAVIOR, or FRAUD categories.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -96,10 +106,14 @@ UNAUTHENTICATED_TOOLS: List[Dict[str, Any]] = [
                 },
                 "loan_id": {
                     "type": "string",
-                    "description": "Loan account number that CUSTOMER provided (e.g., LANLAPBMUM00000001). REQUIRED - customer must tell you this."
+                    "description": "Loan account number - REQUIRED only if customer has loans. Skip this if validate_customer returned has_loans=false."
+                },
+                "skip_loan_validation": {
+                    "type": "boolean",
+                    "description": "Set to true ONLY if validate_customer returned has_loans=false. This allows OTP for non-loan customers."
                 }
             },
-            "required": ["mobile", "loan_id"]
+            "required": ["mobile"]
         }
     },
     {
