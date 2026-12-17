@@ -174,7 +174,7 @@ export class Msg91Provider implements ISmsProvider {
 
         // If we have an OTP-specific template, use it
         // Otherwise fall back to regular send with the OTP message
-        const message = `Dear ${name}, your OTP for BNF Helpdesk is ${otp}. Valid for 5 minutes. Do not share with anyone.`;
+        const message = `Dear ${name}, ${otp} is your Business NextGen Finance (BNF) OTP for mobile number verification. Please do not share it with anyone.`;
 
         return this.send({
             to: mobile,

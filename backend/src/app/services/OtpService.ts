@@ -83,7 +83,7 @@ class OtpService {
             try {
                 const smsProvider = getSmsProvider();
                 const fallbackProvider = getFallbackSmsProvider();
-                const message = `Dear ${name}, your OTP for BNF Helpdesk is ${otp}. Valid for 5 minutes. Do not share with anyone.`;
+                const message = `Dear ${name}, ${otp} is your Business NextGen Finance (BNF) OTP for mobile number verification. Please do not share it with anyone.`;
 
                 otpLogger.info(
                     {
