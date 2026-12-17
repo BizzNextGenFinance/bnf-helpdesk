@@ -65,8 +65,9 @@ export class Msg91Provider implements ISmsProvider {
             const mobile = this.formatMobile(payload.to);
             const dltTemplateId = payload.dltTemplateId || this.dltTeId;
 
-            // Use MSG91 Send SMS API
+            // Use MSG91 Send SMS API (JSON format)
             // Docs: https://docs.msg91.com/reference/send-sms
+            // Note: /flow/ endpoint requires MSG91 template_id, so we use /api/v2/sendsms for custom messages
             const requestBody = {
                 sender: this.senderId,
                 route: this.route,
@@ -78,19 +79,30 @@ export class Msg91Provider implements ISmsProvider {
                     },
                 ],
                 // DLT Template ID is mandatory for India
-                ...(dltTemplateId && { DLT_TE_ID: dltTemplateId }),
+                DLT_TE_ID: dltTemplateId,
             };
 
             providerLogger.debug(
                 {
                     mobile: this.maskMobile(mobile),
                     messageLength: payload.message.length,
-                    hasDltTemplate: !!dltTemplateId,
+                    dltTemplateId,
                 },
                 'Sending SMS via MSG91'
             );
 
-            const response = await this.client.post<Msg91SendResponse>('/flow/', requestBody);
+            // Use MSG91 API for custom messages with DLT template
+            const response = await axios.post<Msg91SendResponse>(
+                'https://api.msg91.com/api/v2/sendsms',
+                requestBody,
+                {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        authkey: this.authKey,
+                    },
+                    timeout: 30000,
+                }
+            );
             const latency = Date.now() - startTime;
 
             if (response.data?.type === 'success') {
