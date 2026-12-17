@@ -186,7 +186,8 @@ export class Msg91Provider implements ISmsProvider {
 
         // If we have an OTP-specific template, use it
         // Otherwise fall back to regular send with the OTP message
-        const message = `Dear ${name}, ${otp} is your Business NextGen Finance (BNF) OTP for mobile number verification. Please do not share it with anyone.`;
+        // Message must match DLT template exactly (including line breaks)
+        const message = `Dear ${name},\n${otp} is your Business NextGen Finance (BNF) OTP for mobile number verification.\nPlease do not share it with anyone.`;
 
         return this.send({
             to: mobile,

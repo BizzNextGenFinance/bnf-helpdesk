@@ -83,7 +83,8 @@ class OtpService {
             try {
                 const smsProvider = getSmsProvider();
                 const fallbackProvider = getFallbackSmsProvider();
-                const message = `Dear ${name}, ${otp} is your Business NextGen Finance (BNF) OTP for mobile number verification. Please do not share it with anyone.`;
+                // Message must match DLT template exactly (including line breaks)
+                const message = `Dear ${name},\n${otp} is your Business NextGen Finance (BNF) OTP for mobile number verification.\nPlease do not share it with anyone.`;
 
                 otpLogger.info(
                     {
