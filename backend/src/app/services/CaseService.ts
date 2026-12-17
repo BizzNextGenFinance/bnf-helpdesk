@@ -465,7 +465,8 @@ class CaseService {
             if (category.requiresLoan && !dto.loanAccountNumber) {
                 // Check if this is a non-loan customer (from Redis flag set during OTP request)
                 if (dto.sessionId) {
-                    const isNonLoanCustomer = await redis.get(`session:${dto.sessionId}:non_loan_customer`);
+                    const redisKey = `session:${dto.sessionId}:non_loan_customer`;
+                    const isNonLoanCustomer = await redis.get(redisKey);
                     if (isNonLoanCustomer === 'true') {
                         // Non-loan customer trying to use loan-required category
                         logger.warn(
