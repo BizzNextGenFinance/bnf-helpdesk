@@ -698,7 +698,12 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "MSG91_SENDER_ID", value = "BNFL" },
       { name = "MSG91_DLT_TE_ID", value = "1777179663099887752" },
       { name = "MSG91_ROUTE", value = "4" },
-      { name = "NOTIFICATION_SMS_USE_MOCK", value = "false" }
+      { name = "NOTIFICATION_SMS_USE_MOCK", value = "false" },
+      { name = "SYNORIQ_BASE_URL", value = "https://api-preprod.synofin.tech/api-box" },
+      { name = "SYNORIQ_API_KEY", value = "e60521ef0dac4918ba7b34e27ae94432" },
+      { name = "SYNORIQ_API_SECRET", value = "b077953a-021f-4bab-8363-4bd15fbaa19d" },
+      { name = "SYNORIQ_SOURCE", value = "bnf" },
+      { name = "SYNORIQ_USE_MOCK", value = "false" }
     ]
 
     secrets = [
