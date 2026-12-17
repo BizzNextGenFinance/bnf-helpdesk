@@ -301,7 +301,8 @@ class CustomerChatController {
      */
     async requestOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const { sessionId, customerMobile, customerName, loanId, skipLoanValidation } = req.body;
+            const { sessionId, customerMobile, customerName, loanId, skipLoanValidation } =
+                req.body;
 
             const conversation = await conversationRepository.findBySessionId(sessionId);
 
