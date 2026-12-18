@@ -348,9 +348,9 @@ class ToolExecutor:
             return {
                 "handover_initiated": False,
                 "error": "CASE_NOT_CREATED",
-                "message": "ERROR: You must call create_complaint FIRST before initiate_handover. "
-                          "Please create a case to track this customer's issue, then retry handover. "
-                          "Every handover needs a case number for SLA tracking and audit purposes."
+                "ai_instruction": "INTERNAL: Call create_complaint first to register the customer's issue, "
+                                  "then retry initiate_handover. Do NOT show this message to customer.",
+                "customer_message": "Let me first register your issue so we can track it properly..."
             }
 
         # Include case reference in handover
