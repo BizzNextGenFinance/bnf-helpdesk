@@ -193,7 +193,8 @@ const CaseInfo = ({ caseData }) => {
 };
 
 const HistorySection = ({ history = [] }) => {
-  if (!history || history.length === 0) return null;
+  const safeHistory = Array.isArray(history) ? history : [];
+  if (safeHistory.length === 0) return null;
 
   const getIconVariant = (item) => {
     const status = item.toStatus || item.action || "";
@@ -216,7 +217,7 @@ const HistorySection = ({ history = [] }) => {
     <Section>
       <SectionTitle>Recent Activity</SectionTitle>
       <Timeline>
-        {history.slice(0, 5).map((item, index) => (
+        {safeHistory.slice(0, 5).map((item, index) => (
           <TimelineItem key={index}>
             <TimelineIcon $variant={getIconVariant(item)}>
               <Clock size={12} />
@@ -233,12 +234,13 @@ const HistorySection = ({ history = [] }) => {
 };
 
 const PreviousCases = ({ cases = [], onCaseClick }) => {
-  if (cases.length === 0) return null;
+  const safeCases = Array.isArray(cases) ? cases : [];
+  if (safeCases.length === 0) return null;
 
   return (
     <Section>
       <SectionTitle>Previous Cases</SectionTitle>
-      {cases.map((c) => (
+      {safeCases.map((c) => (
         <PreviousCaseItem key={c.id} onClick={() => onCaseClick?.(c.id)}>
           <PreviousCaseNumber>{c.caseNumber}</PreviousCaseNumber>
           <StatusBadge status={c.status} size="sm" showDot={false} />

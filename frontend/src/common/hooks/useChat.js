@@ -5,7 +5,9 @@ import { messageReceived, sendMessage as sendCaseMessage, fetchMessages } from "
 
 export const useChat = (caseId) => {
   const dispatch = useDispatch();
-  const { messages, isLoadingMessages } = useSelector((state) => state.cases);
+  const casesState = useSelector((state) => state.cases) || {};
+  const messages = Array.isArray(casesState.messages) ? casesState.messages : [];
+  const isLoadingMessages = casesState.isLoadingMessages || false;
   const [typingUsers, setTypingUsers] = useState([]);
   const [isSending, setIsSending] = useState(false);
   const typingTimeoutRef = useRef(null);

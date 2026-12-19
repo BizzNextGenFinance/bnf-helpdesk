@@ -474,7 +474,7 @@ export const ReplyBox = ({
               )}
             </AttachButtonWrapper>
 
-            {templates.length > 0 && (
+            {Array.isArray(templates) && templates.length > 0 && (
               <TemplateDropdown ref={templateRef}>
                 <TemplateButton
                   onClick={() => setShowTemplates(!showTemplates)}

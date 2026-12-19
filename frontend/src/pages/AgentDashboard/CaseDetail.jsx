@@ -45,8 +45,9 @@ const TABS = [
 ];
 
 const NotesTab = ({ messages = [] }) => {
-  // Filter internal notes from messages
-  const internalNotes = messages.filter((m) => m.isInternal || m.isInternalNote);
+  // Filter internal notes from messages - ensure messages is always an array
+  const safeMessages = Array.isArray(messages) ? messages : [];
+  const internalNotes = safeMessages.filter((m) => m.isInternal || m.isInternalNote);
 
   if (internalNotes.length === 0) {
     return (
@@ -77,6 +78,9 @@ const NotesTab = ({ messages = [] }) => {
 };
 
 const AttachmentsTab = ({ attachments = [], isLoading }) => {
+  // Ensure attachments is always an array
+  const safeAttachments = Array.isArray(attachments) ? attachments : [];
+
   if (isLoading) {
     return (
       <EmptyState>
@@ -86,7 +90,7 @@ const AttachmentsTab = ({ attachments = [], isLoading }) => {
     );
   }
 
-  if (attachments.length === 0) {
+  if (safeAttachments.length === 0) {
     return (
       <EmptyState>
         <Paperclip size={48} />
@@ -111,7 +115,7 @@ const AttachmentsTab = ({ attachments = [], isLoading }) => {
 
   return (
     <TabContentWrapper>
-      {attachments.map((file) => (
+      {safeAttachments.map((file) => (
         <AttachmentItem
           key={file.id}
           onClick={() => handleDownload(file.id, file.originalName)}

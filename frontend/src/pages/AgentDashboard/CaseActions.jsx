@@ -508,7 +508,8 @@ export const CaseActions = ({
     }
   };
 
-  const agentOptions = agents.map((agent) => ({
+  const safeAgents = Array.isArray(agents) ? agents : [];
+  const agentOptions = safeAgents.map((agent) => ({
     value: agent.id,
     label: agent.name || `${agent.firstName || ""} ${agent.lastName || ""}`.trim() || "Unknown",
   }));

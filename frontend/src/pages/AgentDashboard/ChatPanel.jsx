@@ -33,7 +33,10 @@ const groupMessagesByDate = (messages) => {
   let currentDate = null;
   let currentGroup = [];
 
-  messages.forEach((message) => {
+  // Ensure messages is always an array
+  const safeMessages = Array.isArray(messages) ? messages : [];
+
+  safeMessages.forEach((message) => {
     const messageDate = new Date(message.createdAt).toDateString();
 
     if (messageDate !== currentDate) {

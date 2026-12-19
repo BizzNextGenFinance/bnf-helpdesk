@@ -26,20 +26,19 @@ import {
 
 export const useCases = () => {
   const dispatch = useDispatch();
-  const {
-    cases,
-    selectedCaseId,
-    selectedCase,
-    messages,
-    notes,
-    history,
-    filters,
-    pagination,
-    isLoading,
-    isLoadingCase,
-    isLoadingMessages,
-    error,
-  } = useSelector((state) => state.cases);
+  const casesState = useSelector((state) => state.cases) || {};
+  const cases = Array.isArray(casesState.cases) ? casesState.cases : [];
+  const selectedCaseId = casesState.selectedCaseId;
+  const selectedCase = casesState.selectedCase;
+  const messages = Array.isArray(casesState.messages) ? casesState.messages : [];
+  const notes = Array.isArray(casesState.notes) ? casesState.notes : [];
+  const history = Array.isArray(casesState.history) ? casesState.history : [];
+  const filters = casesState.filters || {};
+  const pagination = casesState.pagination;
+  const isLoading = casesState.isLoading || false;
+  const isLoadingCase = casesState.isLoadingCase || false;
+  const isLoadingMessages = casesState.isLoadingMessages || false;
+  const error = casesState.error;
 
   // Load cases based on current filter
   const loadCases = useCallback(
