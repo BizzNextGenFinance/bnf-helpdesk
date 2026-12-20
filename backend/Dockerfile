@@ -48,6 +48,9 @@ COPY --from=builder /app/src/database/seeders ./src/database/seeders
 COPY --from=builder /app/src/database/config.js ./src/database/config.js
 COPY --from=builder /app/.sequelizerc ./.sequelizerc
 
+# Copy email and SMS templates (HTML/TXT files not compiled by TypeScript)
+COPY --from=builder /app/src/templates ./src/templates
+
 # Copy entrypoint script
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh

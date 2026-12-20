@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { UniqueConstraintError, ValidationError as SequelizeValidationError } from 'sequelize';
 import logger from '../../common/logger';
 import { AppError } from '../../common/error';
 
@@ -15,6 +16,30 @@ export const errorHandler = (
             error: err.message,
             code: err.code,
             errors: err.errors?.length ? err.errors : undefined,
+        });
+        return;
+    }
+
+    if (err instanceof UniqueConstraintError) {
+        const fields = err.fields || {};
+        const fieldName = Object.keys(fields)[0] || 'field';
+        const message = `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} already exists`;
+        res.status(409).json({
+            success: false,
+            error: message,
+            code: 'AE-CONFLICT',
+            field: fieldName,
+        });
+        return;
+    }
+
+    if (err instanceof SequelizeValidationError) {
+        const messages = err.errors.map((e) => e.message);
+        res.status(400).json({
+            success: false,
+            error: messages.join(', '),
+            code: 'AE-VALIDATION',
+            errors: messages,
         });
         return;
     }

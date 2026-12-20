@@ -7,7 +7,9 @@ import { emailTemplates, smsTemplates, TemplateConfig } from '../../templates/co
 
 const serviceLogger = logger.child({ context: 'template-service' });
 
-const TEMPLATES_DIR = path.join(__dirname, '../../templates');
+// In production, templates are in /app/src/templates (not compiled to dist)
+// In development, relative path works. Use process.cwd() for consistency.
+const TEMPLATES_DIR = path.join(process.cwd(), 'src/templates');
 
 class TemplateService {
     private templateCache: Map<string, string> = new Map();
