@@ -703,7 +703,13 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "SYNORIQ_API_KEY", value = "e60521ef0dac4918ba7b34e27ae94432" },
       { name = "SYNORIQ_API_SECRET", value = "b077953a-021f-4bab-8363-4bd15fbaa19d" },
       { name = "SYNORIQ_SOURCE", value = "bnf" },
-      { name = "SYNORIQ_USE_MOCK", value = "false" }
+      { name = "SYNORIQ_USE_MOCK", value = "false" },
+      # Microsoft Graph API for email ingestion (agent email replies)
+      { name = "GRAPH_CLIENT_ID", value = "d4f8b903-b6da-47d0-8365-6bb8dbe9e171" },
+      { name = "GRAPH_CLIENT_SECRET", value = "sk-8Q~GajemWMK8LzLD_ZtfBqWI75K1FcbvNUdtw" },
+      { name = "GRAPH_TENANT_ID", value = "a9567d6c-2024-4ab4-96f8-051c7c4ba143" },
+      { name = "GRAPH_USER_EMAIL", value = "shreyank.kasable@bnfl.in" },
+      { name = "GRAPH_POLL_INTERVAL_MS", value = "120000" }
     ]
 
     secrets = [
