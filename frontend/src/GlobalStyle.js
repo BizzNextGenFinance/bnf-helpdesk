@@ -100,6 +100,12 @@ export const GlobalStyle = createGlobalStyle`
     --Color-Status-Info-Light: var(--Color-Primary-Light);
     --Color-Status-Info-Border: var(--Color-Primary-Border);
 
+    /* Error (alias for Danger - used in status contexts) */
+    --Color-Status-Error: var(--Color-Danger);
+    --Color-Status-Error-Light: var(--Color-Danger-Light);
+    --Color-Status-Error-Border: var(--Color-Danger-Border);
+    --Color-Status-Error-Text: var(--Color-Danger);
+
     /* Channel Colors (external brand colors - keep as-is) */
     --Color-Channel-WhatsApp: #25D366;
 
@@ -107,6 +113,7 @@ export const GlobalStyle = createGlobalStyle`
     --Color-Border-Default: var(--Color-Neutral-200);
     --Color-Border-Subtle: var(--Color-Neutral-100);
     --Color-Border-Bold: var(--Color-Neutral-300);
+    --Color-Border-Focus: var(--Color-Primary);
 
     /* Overlay */
     --Color-Overlay: rgba(0, 0, 0, 0.5);

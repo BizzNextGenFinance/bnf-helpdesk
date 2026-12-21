@@ -15,13 +15,13 @@ export const DashboardContainer = styled.div`
   transition: left 0.2s ease;
 `;
 
-// Left panel - Case List (280px fixed)
+// Left panel - Case List (320px fixed, increased for better content display)
 export const CaseListPanel = styled.div`
-  width: 280px;
-  min-width: 280px;
-  max-width: 280px;
+  width: 340px;
+  min-width: 340px;
+  max-width: 340px;
   height: 100%;
-  background: var(--Color-Background-Default);
+  background: var(--Color-Background-Subtle);
   border-right: 1px solid var(--Color-Border-Default);
   display: flex;
   flex-direction: column;
@@ -34,6 +34,98 @@ export const CaseListPanel = styled.div`
         display: none;
       `}
   }
+`;
+
+// ============ STATS BAR (KPI Summary) ============
+
+export const StatsBar = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--Space-2);
+  padding: var(--Space-3);
+  background: var(--Color-Background-Default);
+  border-bottom: 1px solid var(--Color-Border-Default);
+`;
+
+export const MiniStatCard = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2);
+  padding: var(--Space-2) var(--Space-3);
+  background: var(--Color-Background-Subtle);
+  border-radius: var(--Radius-LG);
+  transition: all 0.15s ease;
+  cursor: ${({ $clickable }) => $clickable ? "pointer" : "default"};
+
+  &:hover {
+    background: var(--Color-Background-Hover);
+    ${({ $clickable }) => $clickable && css`
+      transform: translateY(-1px);
+      box-shadow: var(--Shadow-SM);
+    `}
+  }
+`;
+
+export const MiniStatIcon = styled.div`
+  width: 32px;
+  height: 32px;
+  border-radius: var(--Radius-MD);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: ${({ $variant }) => {
+    switch ($variant) {
+      case "primary": return "var(--Color-Action-Primary-Light)";
+      case "warning": return "var(--Color-Status-Warning-Light)";
+      case "success": return "var(--Color-Status-Success-Light)";
+      case "danger": return "var(--Color-Action-Danger-Light)";
+      default: return "var(--Color-Background-Default)";
+    }
+  }};
+  color: ${({ $variant }) => {
+    switch ($variant) {
+      case "primary": return "var(--Color-Action-Primary)";
+      case "warning": return "var(--Color-Status-Warning)";
+      case "success": return "var(--Color-Status-Success)";
+      case "danger": return "var(--Color-Action-Danger)";
+      default: return "var(--Color-Text-Subtle)";
+    }
+  }};
+`;
+
+export const MiniStatContent = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+export const MiniStatValue = styled.div`
+  font-size: var(--Font-Size-LG);
+  font-weight: var(--Font-Weight-Bold);
+  color: var(--Color-Text-Bold);
+  line-height: 1.2;
+`;
+
+export const MiniStatLabel = styled.div`
+  font-size: var(--Font-Size-XS);
+  color: var(--Color-Text-Subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+// ============ CASE LIST CARD WRAPPER ============
+
+export const CaseListCardWrapper = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: var(--Space-3);
+  background: var(--Color-Background-Default);
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-XL);
+  box-shadow: var(--Shadow-SM);
+  overflow: hidden;
 `;
 
 // Center panel - Case Detail & Chat
@@ -150,60 +242,62 @@ export const PanelSubtitle = styled.div`
   color: var(--Color-Text-Subtle);
 `;
 
-// Filter Tabs
+// Filter Tabs - Pill Style
 export const FilterTabs = styled.div`
   display: flex;
-  border-bottom: 1px solid var(--Color-Border-Default);
-  background: var(--Color-Background-Default);
+  gap: var(--Space-1);
+  padding: var(--Space-2) var(--Space-3);
+  background: transparent;
 `;
 
 export const FilterTab = styled.button`
-  flex: 1;
-  padding: var(--Space-2);
+  padding: var(--Space-1) var(--Space-3);
   font-size: var(--Font-Size-XS);
   font-weight: var(--Font-Weight-Medium);
   color: ${({ $active }) =>
     $active ? "var(--Color-Action-Primary)" : "var(--Color-Text-Subtle)"};
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid
-    ${({ $active }) => ($active ? "var(--Color-Action-Primary)" : "transparent")};
+  background: ${({ $active }) =>
+    $active ? "var(--Color-Action-Primary-Light)" : "transparent"};
+  border: 1px solid ${({ $active }) =>
+    $active ? "var(--Color-Action-Primary)" : "transparent"};
+  border-radius: var(--Radius-Full);
   cursor: pointer;
-  transition: color var(--Transition-Fast), background var(--Transition-Fast), border-color var(--Transition-Fast);
-  margin-bottom: -1px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
 
   &:hover:not([disabled]) {
     color: var(--Color-Action-Primary);
-    background: var(--Color-Background-Hover);
+    background: var(--Color-Action-Primary-Light);
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--Color-Action-Primary);
+    box-shadow: 0 0 0 2px var(--Color-Action-Primary-Light);
   }
 `;
 
-// Search Box
+// Search Box - Modern Style
 export const SearchContainer = styled.div`
-  padding: var(--Space-2);
-  border-bottom: 1px solid var(--Color-Border-Default);
+  padding: var(--Space-2) var(--Space-3);
+  border-bottom: 1px solid var(--Color-Border-Subtle);
 `;
 
 export const SearchInput = styled.input`
   width: 100%;
-  padding: var(--Space-1) var(--Space-2);
-  padding-left: 28px;
-  font-size: var(--Font-Size-XS);
+  padding: var(--Space-2) var(--Space-3);
+  padding-left: 36px;
+  font-size: var(--Font-Size-SM);
   color: var(--Color-Text-Default);
   background: var(--Color-Background-Subtle);
   border: 1px solid var(--Color-Border-Default);
-  border-radius: var(--Radius-MD);
-  transition: all 0.15s ease;
+  border-radius: var(--Radius-LG);
+  transition: all 0.2s ease;
 
   &:focus {
     outline: none;
     border-color: var(--Color-Action-Primary);
     background: var(--Color-Background-Default);
+    box-shadow: 0 0 0 3px var(--Color-Action-Primary-Light);
   }
 
   &::placeholder {
@@ -216,10 +310,15 @@ export const SearchWrapper = styled.div`
 
   svg {
     position: absolute;
-    left: var(--Space-2);
+    left: var(--Space-3);
     top: 50%;
     transform: translateY(-50%);
     color: var(--Color-Text-Muted);
+    transition: color 0.15s ease;
+  }
+
+  &:focus-within svg {
+    color: var(--Color-Action-Primary);
   }
 `;
 
@@ -227,6 +326,67 @@ export const SearchWrapper = styled.div`
 export const CaseListContainer = styled.div`
   flex: 1;
   overflow-y: auto;
+
+  /* Custom scrollbar */
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--Color-Border-Default);
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--Color-Border-Bold);
+  }
+`;
+
+// ============ LOADING SKELETON ============
+
+export const SkeletonPulse = styled.div`
+  @keyframes skeletonPulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+`;
+
+export const CaseCardSkeleton = styled(SkeletonPulse)`
+  display: flex;
+  gap: var(--Space-3);
+  padding: var(--Space-3) var(--Space-4);
+  border-bottom: 1px solid var(--Color-Border-Subtle);
+`;
+
+export const SkeletonAvatar = styled.div`
+  width: 40px;
+  height: 40px;
+  border-radius: var(--Radius-Full);
+  background: var(--Color-Border-Default);
+  flex-shrink: 0;
+`;
+
+export const SkeletonContent = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--Space-2);
+`;
+
+export const SkeletonLine = styled.div`
+  height: ${({ $height }) => $height || "14px"};
+  width: ${({ $width }) => $width || "100%"};
+  background: var(--Color-Border-Default);
+  border-radius: var(--Radius-SM);
 `;
 
 // Empty State

@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSelector } from "react-redux";
-import { Search, Inbox, AlertCircle } from "lucide-react";
+import { Search, Inbox, AlertCircle, Briefcase, Clock, AlertTriangle, CheckCircle } from "lucide-react";
 import { useCases } from "../../common/hooks/useCases";
 import { debounce } from "../../common/utils/helpers";
 import CaseCard from "./CaseCard";
@@ -19,8 +19,17 @@ import {
   EmptyDescription,
   ErrorState,
   RetryButton,
-  LoadingContainer,
-  Spinner,
+  StatsBar,
+  MiniStatCard,
+  MiniStatIcon,
+  MiniStatContent,
+  MiniStatValue,
+  MiniStatLabel,
+  CaseListCardWrapper,
+  CaseCardSkeleton,
+  SkeletonAvatar,
+  SkeletonContent,
+  SkeletonLine,
 } from "./styles";
 
 const AGENT_TABS = [
@@ -34,6 +43,21 @@ const GRO_TABS = [
   { key: "all", label: "All Cases" },
 ];
 
+const LoadingSkeleton = () => (
+  <>
+    {[1, 2, 3, 4, 5].map((i) => (
+      <CaseCardSkeleton key={i}>
+        <SkeletonAvatar />
+        <SkeletonContent>
+          <SkeletonLine $width="70%" $height="14px" />
+          <SkeletonLine $width="50%" $height="12px" />
+          <SkeletonLine $width="40%" $height="10px" />
+        </SkeletonContent>
+      </CaseCardSkeleton>
+    ))}
+  </>
+);
+
 export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const { user } = useSelector((state) => state.auth);
@@ -46,6 +70,17 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
   // GRO gets escalated tab as first option
   const isGRO = userRole === "GRO";
   const CASE_TABS = isGRO ? GRO_TABS : AGENT_TABS;
+
+  // Calculate stats from cases
+  const stats = useMemo(() => {
+    const allCases = cases || [];
+    return {
+      total: allCases.length,
+      open: allCases.filter(c => c.status === "OPEN" || c.status === "NEW").length,
+      pending: allCases.filter(c => c.status === "PENDING").length,
+      escalated: allCases.filter(c => c.isEscalated).length,
+    };
+  }, [cases]);
 
   // Initial load
   useEffect(() => {
@@ -127,68 +162,112 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
         <PanelTitle>{canSeeTabs ? "Cases" : "My Cases"}</PanelTitle>
       </PanelHeader>
 
-      {canSeeTabs && (
-        <FilterTabs>
-          {CASE_TABS.map((tab) => (
-            <FilterTab
-              key={tab.key}
-              $active={filters.assignee === tab.key}
-              onClick={() => handleTabChange(tab.key)}
-            >
-              {tab.label}
-            </FilterTab>
-          ))}
-        </FilterTabs>
-      )}
+      {/* Stats Bar */}
+      <StatsBar>
+        <MiniStatCard>
+          <MiniStatIcon $variant="primary">
+            <Briefcase size={16} />
+          </MiniStatIcon>
+          <MiniStatContent>
+            <MiniStatValue>{stats.total}</MiniStatValue>
+            <MiniStatLabel>Total Cases</MiniStatLabel>
+          </MiniStatContent>
+        </MiniStatCard>
 
-      <SearchContainer>
-        <SearchWrapper>
-          <Search size={16} />
-          <SearchInput
-            id="case-search"
-            type="text"
-            placeholder="Search cases... (Cmd+K)"
-            value={searchTerm}
-            onChange={handleSearchChange}
-          />
-        </SearchWrapper>
-      </SearchContainer>
+        <MiniStatCard>
+          <MiniStatIcon $variant="success">
+            <CheckCircle size={16} />
+          </MiniStatIcon>
+          <MiniStatContent>
+            <MiniStatValue>{stats.open}</MiniStatValue>
+            <MiniStatLabel>Open</MiniStatLabel>
+          </MiniStatContent>
+        </MiniStatCard>
 
-      <CaseListContainer>
-        {isLoading ? (
-          <LoadingContainer>
-            <Spinner />
-          </LoadingContainer>
-        ) : error ? (
-          <ErrorState>
-            <AlertCircle size={48} />
-            <EmptyTitle>Failed to load cases</EmptyTitle>
-            <EmptyDescription>{error}</EmptyDescription>
-            <RetryButton onClick={() => loadCases()}>Try Again</RetryButton>
-          </ErrorState>
-        ) : cases.length === 0 ? (
-          <EmptyState>
-            <Inbox size={48} />
-            <EmptyTitle>No cases found</EmptyTitle>
-            <EmptyDescription>
-              {filters.assignee === "mine"
-                ? "No cases in your queue"
-                : filters.assignee === "unassigned"
-                ? "No unassigned cases at the moment"
-                : "No cases match your search criteria"}
-            </EmptyDescription>
-          </EmptyState>
-        ) : (
-          cases.map((caseData) => (
-            <CaseCard
-              key={caseData.id}
-              caseData={caseData}
-              selected={selectedCaseId === caseData.id}
-              onClick={handleCaseClick}
-            />
-          ))
+        <MiniStatCard>
+          <MiniStatIcon $variant="warning">
+            <Clock size={16} />
+          </MiniStatIcon>
+          <MiniStatContent>
+            <MiniStatValue>{stats.pending}</MiniStatValue>
+            <MiniStatLabel>Pending</MiniStatLabel>
+          </MiniStatContent>
+        </MiniStatCard>
+
+        <MiniStatCard>
+          <MiniStatIcon $variant="danger">
+            <AlertTriangle size={16} />
+          </MiniStatIcon>
+          <MiniStatContent>
+            <MiniStatValue>{stats.escalated}</MiniStatValue>
+            <MiniStatLabel>Escalated</MiniStatLabel>
+          </MiniStatContent>
+        </MiniStatCard>
+      </StatsBar>
+
+      {/* Case List Card */}
+      <CaseListCardWrapper>
+        {canSeeTabs && (
+          <FilterTabs>
+            {CASE_TABS.map((tab) => (
+              <FilterTab
+                key={tab.key}
+                $active={filters.assignee === tab.key}
+                onClick={() => handleTabChange(tab.key)}
+              >
+                {tab.label}
+              </FilterTab>
+            ))}
+          </FilterTabs>
         )}
-      </CaseListContainer>
+
+        <SearchContainer>
+          <SearchWrapper>
+            <Search size={16} />
+            <SearchInput
+              id="case-search"
+              type="text"
+              placeholder="Search cases... (Cmd+K)"
+              value={searchTerm}
+              onChange={handleSearchChange}
+            />
+          </SearchWrapper>
+        </SearchContainer>
+
+        <CaseListContainer>
+          {isLoading ? (
+            <LoadingSkeleton />
+          ) : error ? (
+            <ErrorState>
+              <AlertCircle size={48} />
+              <EmptyTitle>Failed to load cases</EmptyTitle>
+              <EmptyDescription>{error}</EmptyDescription>
+              <RetryButton onClick={() => loadCases()}>Try Again</RetryButton>
+            </ErrorState>
+          ) : cases.length === 0 ? (
+            <EmptyState>
+              <Inbox size={48} />
+              <EmptyTitle>No cases found</EmptyTitle>
+              <EmptyDescription>
+                {filters.assignee === "mine"
+                  ? "No cases in your queue"
+                  : filters.assignee === "unassigned"
+                  ? "No unassigned cases at the moment"
+                  : "No cases match your search criteria"}
+              </EmptyDescription>
+            </EmptyState>
+          ) : (
+            cases.map((caseData) => (
+              <CaseCard
+                key={caseData.id}
+                caseData={caseData}
+                selected={selectedCaseId === caseData.id}
+                onClick={handleCaseClick}
+              />
+            ))
+          )}
+        </CaseListContainer>
+      </CaseListCardWrapper>
     </CaseListPanel>
   );
 };
