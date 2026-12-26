@@ -193,6 +193,85 @@ ai-engine/
 - Feature flags default to enabled (fail-safe design)
 - Input sanitization: User data with `$`, `{`, `}` is escaped to prevent template injection
 
+## RBI Compliance: Data Privacy & Smart Information Sharing
+
+The system prompt includes comprehensive data privacy rules compliant with RBI guidelines for NBFCs. These rules follow the principle: **"Share what's actionable, protect what's exploitable"**.
+
+### Why This Matters
+- Chat logs are insecure (screenshots, screen-sharing, unauthorized access)
+- RBI mandates data minimization for digital channels
+- Full loan numbers + amounts = identity theft risk
+- Regulatory audits require demonstrable data protection
+
+### Field Sensitivity Classification
+
+#### 🔴 NEVER Share in Chat (High Sensitivity)
+| Field | Masking Rule |
+|-------|--------------|
+| Full Loan Account Number | Show last 4 digits only: "Loan ending in **0001**" |
+| Customer ID | Never mention (internal identifier) |
+| Mobile Number | Never repeat back (already verified) |
+| Email Address | Never repeat back |
+| Full EMI Schedule | Summary only, redirect to email/portal |
+| Full Payment History | Last payment only, redirect for full history |
+| Principal/Interest Breakdown | Don't itemize |
+
+#### 🟡 Share with Context (Medium Sensitivity)
+| Field | Rule |
+|-------|------|
+| Interest Rate | Can share (in customer's agreement) |
+| Days Past Due (DPD) | Natural language: "15 days overdue" not "DPD: 15" |
+| Payment Reference | Last 4 characters only |
+| Tenure | Can share |
+| EMI Count | Can share: "3 of 24 EMIs paid" |
+
+#### 🟢 Safe to Share (Low Sensitivity - Actionable)
+| Field | Rationale |
+|-------|-----------|
+| Next EMI Amount | Customer needs this to make payment |
+| Next EMI Date | Actionable information |
+| Total Overdue Amount | Single figure needed to clear dues |
+| Outstanding Balance | Needed for prepayment queries |
+| Loan Status | Basic status (active/closed) |
+| Last Payment Date & Status | Confirmation only |
+| Product/Scheme | Non-sensitive |
+
+### Response Patterns
+
+**EMI Inquiry:**
+```
+✅ "Your next EMI of ₹23,500 is due on 15th January 2027."
+❌ "Here's your full schedule: EMI 1: ₹23,500, EMI 2: ₹23,500..."
+```
+
+**EMI Schedule Request:**
+```
+✅ "You've paid 3 out of 24 EMIs. Your next EMI of ₹23,500 is due on 15th Jan.
+   For the complete schedule, I can send it to your registered email. Would you like that?"
+❌ Lists all 24 EMIs with amounts
+```
+
+**Loan Number Inquiry:**
+```
+✅ "Your loan account ending in **0001** (Product: LAP, Tenure: 24 months)"
+❌ "Your loan number is LANLAPBMUM00000001"
+```
+
+### Secure Channel Redirect
+
+When customers request detailed data, AI offers three options:
+1. 📧 Send to registered email
+2. 🌐 View on BNF customer portal
+3. 👤 Connect with agent for verified call
+
+### Edge Case: Persistent Requests
+
+If customer insists on full details after redirect:
+- Reiterate security policy
+- Offer email as "quickest option"
+- If still insistent → Agent handover
+- **NEVER dump full data in chat**
+
 ## Production Considerations
 
 ### Current Limitations
@@ -211,6 +290,13 @@ ai-engine/
 | `is_enabled()` | Lock-free | Linear with CPUs |
 | `reload_prompts()` | Serialized | Single-writer |
 | `set_flag()` | Serialized | Single-writer |
+
+## Changelog
+
+| Date | Change |
+|------|--------|
+| 2026-12-26 | Added comprehensive RBI-compliant data privacy rules with field-by-field masking guidelines |
+| 2026-11-21 | Initial implementation with prompt management and feature flags |
 
 ## Next Steps
 1. **7.3 Tool Definitions** - Define tool schemas for LLM
