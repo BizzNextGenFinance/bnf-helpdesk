@@ -19,6 +19,7 @@ import {
   EmptyDescription,
   ErrorState,
   RetryButton,
+  StatsContainer,
   StatsBar,
   MiniStatCard,
   MiniStatIcon,
@@ -163,47 +164,49 @@ export const CaseList = ({ selectedCaseId, onCaseSelect, hidden }) => {
       </PanelHeader>
 
       {/* Stats Bar */}
-      <StatsBar>
-        <MiniStatCard>
-          <MiniStatIcon $variant="primary">
-            <Briefcase size={16} />
-          </MiniStatIcon>
-          <MiniStatContent>
-            <MiniStatValue>{stats.total}</MiniStatValue>
-            <MiniStatLabel>Total Cases</MiniStatLabel>
-          </MiniStatContent>
-        </MiniStatCard>
+      <StatsContainer>
+        <StatsBar>
+          <MiniStatCard>
+            <MiniStatIcon $variant="primary">
+              <Briefcase size={16} />
+            </MiniStatIcon>
+            <MiniStatContent>
+              <MiniStatValue>{stats.total}</MiniStatValue>
+              <MiniStatLabel>Total Cases</MiniStatLabel>
+            </MiniStatContent>
+          </MiniStatCard>
 
-        <MiniStatCard>
-          <MiniStatIcon $variant="success">
-            <CheckCircle size={16} />
-          </MiniStatIcon>
-          <MiniStatContent>
-            <MiniStatValue>{stats.open}</MiniStatValue>
-            <MiniStatLabel>Open</MiniStatLabel>
-          </MiniStatContent>
-        </MiniStatCard>
+          <MiniStatCard>
+            <MiniStatIcon $variant="success">
+              <CheckCircle size={16} />
+            </MiniStatIcon>
+            <MiniStatContent>
+              <MiniStatValue>{stats.open}</MiniStatValue>
+              <MiniStatLabel>Open</MiniStatLabel>
+            </MiniStatContent>
+          </MiniStatCard>
 
-        <MiniStatCard>
-          <MiniStatIcon $variant="warning">
-            <Clock size={16} />
-          </MiniStatIcon>
-          <MiniStatContent>
-            <MiniStatValue>{stats.pending}</MiniStatValue>
-            <MiniStatLabel>Pending</MiniStatLabel>
-          </MiniStatContent>
-        </MiniStatCard>
+          <MiniStatCard>
+            <MiniStatIcon $variant="warning">
+              <Clock size={16} />
+            </MiniStatIcon>
+            <MiniStatContent>
+              <MiniStatValue>{stats.pending}</MiniStatValue>
+              <MiniStatLabel>Pending</MiniStatLabel>
+            </MiniStatContent>
+          </MiniStatCard>
 
-        <MiniStatCard>
-          <MiniStatIcon $variant="danger">
-            <AlertTriangle size={16} />
-          </MiniStatIcon>
-          <MiniStatContent>
-            <MiniStatValue>{stats.escalated}</MiniStatValue>
-            <MiniStatLabel>Escalated</MiniStatLabel>
-          </MiniStatContent>
-        </MiniStatCard>
-      </StatsBar>
+          <MiniStatCard>
+            <MiniStatIcon $variant="danger">
+              <AlertTriangle size={16} />
+            </MiniStatIcon>
+            <MiniStatContent>
+              <MiniStatValue>{stats.escalated}</MiniStatValue>
+              <MiniStatLabel>Escalated</MiniStatLabel>
+            </MiniStatContent>
+          </MiniStatCard>
+        </StatsBar>
+      </StatsContainer>
 
       {/* Case List Card */}
       <CaseListCardWrapper>

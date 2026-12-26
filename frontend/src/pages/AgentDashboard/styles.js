@@ -38,13 +38,20 @@ export const CaseListPanel = styled.div`
 
 // ============ STATS BAR (KPI Summary) ============
 
+export const StatsContainer = styled.div`
+  padding: var(--Space-3);
+  padding-bottom: 0;
+`;
+
 export const StatsBar = styled.div`
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: var(--Space-2);
   padding: var(--Space-3);
   background: var(--Color-Background-Default);
-  border-bottom: 1px solid var(--Color-Border-Default);
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-LG);
+  box-shadow: var(--Shadow-XS);
 `;
 
 export const MiniStatCard = styled.div`
