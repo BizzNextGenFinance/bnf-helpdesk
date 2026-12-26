@@ -141,7 +141,7 @@ export const CaseListCardWrapper = styled.div`
 // Center panel - Case Detail & Chat
 export const CaseDetailPanel = styled.div`
   flex: 1;
-  height: 100%;
+  height: calc(100% - var(--Space-6));
   display: flex;
   flex-direction: column;
   background: var(--Color-Background-Default);
@@ -157,6 +157,7 @@ export const CaseDetailPanel = styled.div`
     margin: 0;
     border-radius: 0;
     border: none;
+    height: 100%;
     ${({ $hidden }) =>
       $hidden &&
       css`

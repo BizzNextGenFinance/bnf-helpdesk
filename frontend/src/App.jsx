@@ -324,7 +324,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["gro", "admin"]}>
               <AuthenticatedLayout>
-                <GRODashboard />
+                <AgentDashboard />
               </AuthenticatedLayout>
             </ProtectedRoute>
           }
