@@ -2808,9 +2808,14 @@ class CaseService {
             },
         });
 
+        // For GRO, count cases they APPROVED (not just directly resolved)
+        // A GRO's main activity is approving resolutions, so we count approvedBy
         const casesResolvedToday = await Case.count({
             where: {
-                resolvedBy: groId,
+                [Op.or]: [
+                    { resolvedBy: groId },
+                    { approvedBy: groId },
+                ],
                 resolvedAt: { [Op.gte]: todayStart },
             },
         });
