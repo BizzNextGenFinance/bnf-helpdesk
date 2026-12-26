@@ -458,42 +458,61 @@ export const ChatContainer = styled.div`
 export const MessagesContainer = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: var(--Space-4) var(--Space-5);
+  padding: var(--Space-4) var(--Space-4);
   display: flex;
   flex-direction: column;
-  background: var(--Color-Background-Subtle);
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+
+  /* Custom scrollbar */
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--Color-Border-Default);
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--Color-Border-Bold);
+  }
 `;
 
 export const DateDivider = styled.div`
   display: flex;
   align-items: center;
-  gap: var(--Space-3);
-  margin: var(--Space-4) 0;
-
-  &::before,
-  &::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--Color-Border-Default);
-  }
+  justify-content: center;
+  margin: var(--Space-5) 0 var(--Space-4) 0;
 `;
 
 export const DateLabel = styled.span`
-  font-size: var(--Font-Size-XS);
+  font-size: 11px;
+  font-weight: var(--Font-Weight-Medium);
   color: var(--Color-Text-Muted);
   white-space: nowrap;
+  padding: 5px 12px;
+  background: var(--Color-Background-Default);
+  border: 1px solid var(--Color-Border-Subtle);
+  border-radius: var(--Radius-Full);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 `;
 
 // Detail Header
 export const DetailHeader = styled.div`
   display: flex;
   align-items: center;
-  padding: var(--Space-2) var(--Space-3);
+  padding: var(--Space-3) var(--Space-4);
   border-bottom: 1px solid var(--Color-Border-Default);
   background: var(--Color-Background-Default);
-  gap: var(--Space-2);
-  min-height: 48px;
+  gap: var(--Space-3);
+  min-height: 56px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 `;
 
 export const DetailHeaderInfo = styled.div`
@@ -531,37 +550,40 @@ export const DetailHeaderActions = styled.div`
 // Tabs
 export const TabsContainer = styled.div`
   display: flex;
+  gap: var(--Space-1);
   border-bottom: 1px solid var(--Color-Border-Default);
   background: var(--Color-Background-Default);
-  padding: 0 var(--Space-2);
+  padding: var(--Space-2) var(--Space-3);
 `;
 
 export const Tab = styled.button`
   display: flex;
   align-items: center;
-  gap: var(--Space-1);
-  padding: var(--Space-2) var(--Space-3);
-  font-size: var(--Font-Size-XS);
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: var(--Font-Size-SM);
   font-weight: var(--Font-Weight-Medium);
   color: ${({ $active }) =>
     $active ? "var(--Color-Action-Primary)" : "var(--Color-Text-Subtle)"};
   background: ${({ $active }) =>
-    $active ? "var(--Color-Background-Default)" : "transparent"};
+    $active ? "var(--Color-Action-Primary-Light)" : "transparent"};
   border: none;
-  border-bottom: 2px solid
-    ${({ $active }) => ($active ? "var(--Color-Action-Primary)" : "transparent")};
+  border-radius: var(--Radius-MD);
   cursor: pointer;
-  transition: color var(--Transition-Fast), background var(--Transition-Fast), border-color var(--Transition-Fast);
-  margin-bottom: -1px;
+  transition: all 0.15s ease;
 
   &:hover:not([disabled]) {
     color: var(--Color-Action-Primary);
-    background: var(--Color-Background-Hover);
+    background: var(--Color-Action-Primary-Light);
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--Color-Action-Primary);
+    box-shadow: 0 0 0 2px var(--Color-Action-Primary-Light);
+  }
+
+  svg {
+    opacity: ${({ $active }) => ($active ? 1 : 0.6)};
   }
 `;
 

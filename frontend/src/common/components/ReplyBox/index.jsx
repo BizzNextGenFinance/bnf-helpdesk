@@ -15,38 +15,41 @@ import { formatFileSize } from "../../utils/helpers";
 const Container = styled.div`
   border-top: 1px solid var(--Color-Border-Default);
   background: var(--Color-Background-Default);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
 `;
 
 const ModeToggle = styled.div`
   display: flex;
-  border-bottom: 1px solid var(--Color-Border-Default);
+  gap: var(--Space-1);
+  padding: var(--Space-2) var(--Space-3);
+  border-bottom: 1px solid var(--Color-Border-Subtle);
 `;
 
 const ModeButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--Space-1);
-  padding: var(--Space-2) var(--Space-3);
-  font-size: var(--Font-Size-XS);
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: var(--Font-Size-SM);
   font-weight: var(--Font-Weight-Medium);
   background: transparent;
   border: none;
+  border-radius: var(--Radius-MD);
   cursor: pointer;
   transition: all 0.15s ease;
   color: var(--Color-Text-Subtle);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
 
   ${({ $active, $isPrivate }) =>
     $active &&
     css`
       color: ${$isPrivate ? "var(--Color-Status-Warning)" : "var(--Color-Action-Primary)"};
-      border-bottom-color: ${$isPrivate ? "var(--Color-Status-Warning)" : "var(--Color-Action-Primary)"};
+      background: ${$isPrivate ? "var(--Color-Status-Warning-Light)" : "var(--Color-Action-Primary-Light)"};
     `}
 
   &:hover {
-    background: var(--Color-Background-Hover);
+    background: ${({ $isPrivate }) =>
+      $isPrivate ? "var(--Color-Status-Warning-Light)" : "var(--Color-Action-Primary-Light)"};
   }
 `;
 
@@ -61,24 +64,26 @@ const TextareaWrapper = styled.div`
 
 const Textarea = styled.textarea`
   width: 100%;
-  min-height: 60px;
-  max-height: 120px;
-  padding: var(--Space-2);
+  min-height: 56px;
+  max-height: 140px;
+  padding: var(--Space-3);
   font-family: var(--Font-Family-Primary);
-  font-size: var(--Font-Size-SM);
+  font-size: var(--Font-Size-Base);
   color: var(--Color-Text-Default);
-  background: var(--Color-Background-Subtle);
+  background: var(--Color-Background-Default);
   border: 1px solid var(--Color-Border-Default);
-  border-radius: var(--Radius-MD);
+  border-radius: var(--Radius-LG);
   resize: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: all 0.2s ease;
+  line-height: 1.5;
 
   &:focus {
     outline: none;
     border-color: ${({ $isPrivate }) =>
       $isPrivate ? "var(--Color-Status-Warning)" : "var(--Color-Action-Primary)"};
-    box-shadow: 0 0 0 2px ${({ $isPrivate }) =>
+    box-shadow: 0 0 0 3px ${({ $isPrivate }) =>
       $isPrivate ? "var(--Color-Status-Warning-Light)" : "var(--Color-Action-Primary-Light)"};
+    background: var(--Color-Background-Default);
   }
 
   &::placeholder {
@@ -88,6 +93,7 @@ const Textarea = styled.textarea`
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+    background: var(--Color-Background-Subtle);
   }
 `;
 

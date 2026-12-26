@@ -89,9 +89,22 @@ const CONTENT_TYPES = {
 
 const MessageWrapper = styled.div`
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: var(--Space-2);
-  margin-bottom: var(--Space-3);
+  margin-bottom: var(--Space-4);
+  padding: 0 var(--Space-2);
+  animation: messageSlideIn 0.2s ease-out;
+
+  @keyframes messageSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
   ${({ $type }) =>
     $type === MESSAGE_TYPES.AGENT &&
@@ -126,26 +139,34 @@ const MessageContent = styled.div`
 `;
 
 const Bubble = styled.div`
-  padding: var(--Space-3);
-  border-radius: var(--Radius-LG);
+  padding: var(--Space-3) var(--Space-4);
+  border-radius: 18px;
   font-size: var(--Font-Size-Base);
   line-height: var(--Line-Height-Normal);
   word-wrap: break-word;
+  position: relative;
+  transition: transform 0.1s ease;
+
+  &:hover {
+    transform: scale(1.005);
+  }
 
   ${({ $type }) => {
     switch ($type) {
       case MESSAGE_TYPES.AGENT:
         return css`
-          background: var(--Color-Action-Primary);
+          background: linear-gradient(135deg, #1F93FF 0%, #0d7fe8 100%);
           color: var(--Color-Text-Inverse);
-          border-top-right-radius: var(--Radius-SM);
+          border-bottom-right-radius: 6px;
+          box-shadow: 0 2px 8px rgba(31, 147, 255, 0.25);
         `;
       case MESSAGE_TYPES.CUSTOMER:
         return css`
-          background: var(--Color-Background-Subtle);
+          background: var(--Color-Background-Default);
           color: var(--Color-Text-Default);
           border: 1px solid var(--Color-Border-Default);
-          border-top-left-radius: var(--Radius-SM);
+          border-bottom-left-radius: 6px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         `;
       case MESSAGE_TYPES.SYSTEM:
         return css`
@@ -164,7 +185,8 @@ const Bubble = styled.div`
         `;
       default:
         return css`
-          background: var(--Color-Background-Subtle);
+          background: var(--Color-Background-Default);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         `;
     }
   }}
@@ -184,9 +206,11 @@ const MessageMeta = styled.div`
   display: flex;
   align-items: center;
   gap: var(--Space-2);
-  margin-top: var(--Space-1);
-  font-size: var(--Font-Size-XS);
+  margin-top: 6px;
+  padding: 0 var(--Space-1);
+  font-size: 11px;
   color: var(--Color-Text-Muted);
+  opacity: 0.8;
 `;
 
 const SourcesContainer = styled.div`
@@ -235,23 +259,21 @@ const StatusIcon = styled.span`
 const SystemDivider = styled.div`
   display: flex;
   align-items: center;
-  gap: var(--Space-3);
+  justify-content: center;
   width: 100%;
-  margin: var(--Space-4) 0;
-
-  &::before,
-  &::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--Color-Border-Default);
-  }
+  margin: var(--Space-5) 0;
+  padding: 0 var(--Space-4);
 `;
 
 const SystemText = styled.span`
-  font-size: var(--Font-Size-SM);
+  font-size: 12px;
   color: var(--Color-Text-Muted);
   white-space: nowrap;
+  padding: 6px 14px;
+  background: var(--Color-Background-Default);
+  border: 1px solid var(--Color-Border-Subtle);
+  border-radius: var(--Radius-Full);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 `;
 
 const ImageContainer = styled.div`

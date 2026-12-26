@@ -687,7 +687,7 @@ resource "aws_ecs_task_definition" "backend" {
       { name = "KNOWLEDGE_S3_BUCKET", value = aws_s3_bucket.attachments.id },
       { name = "RUN_MIGRATIONS", value = "true" },
       { name = "RUN_SEEDERS", value = "false" },
-      { name = "ALLOWED_ORIGINS", value = "https://d3gwzw01kukwns.cloudfront.net,http://${aws_s3_bucket.frontend.bucket}.s3-website.${var.aws_region}.amazonaws.com,http://${aws_lb.main.dns_name}" },
+      { name = "ALLOWED_ORIGINS", value = "https://d3gwzw01kukwns.cloudfront.net,http://${aws_s3_bucket.frontend.bucket}.s3-website.${var.aws_region}.amazonaws.com,http://${aws_lb.main.dns_name},http://localhost:5173,http://localhost:3000" },
       { name = "FRONTEND_URL", value = "https://d3gwzw01kukwns.cloudfront.net" },
       { name = "NOTIFICATION_EMAIL_ENABLED", value = "true" },
       { name = "NOTIFICATION_USE_MOCK", value = "false" },
