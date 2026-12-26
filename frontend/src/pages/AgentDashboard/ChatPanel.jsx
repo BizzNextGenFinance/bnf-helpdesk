@@ -83,11 +83,9 @@ export const ChatPanel = ({
   const [selectedFile, setSelectedFile] = useState(null);
   const {
     messages,
-    typingUsers,
     isSending,
     isLoadingMessages,
     sendMessage,
-    sendTyping,
   } = useChat(caseId);
 
   // Auto scroll to bottom on new messages
@@ -198,8 +196,6 @@ export const ChatPanel = ({
           onFileClear={handleFileClear}
           templates={templates}
           disabled={disabled || isSending}
-          typingUsers={typingUsers}
-          onTyping={sendTyping}
           placeholder="Type your message..."
         />
       ) : (

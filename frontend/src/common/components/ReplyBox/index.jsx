@@ -208,13 +208,6 @@ const TemplateItem = styled.button`
   }
 `;
 
-const TypingIndicator = styled.div`
-  padding: var(--Space-2) var(--Space-3);
-  font-size: var(--Font-Size-SM);
-  color: var(--Color-Text-Muted);
-  font-style: italic;
-`;
-
 const CharCount = styled.span`
   font-size: var(--Font-Size-XS);
   color: ${({ $over }) => ($over ? "var(--Color-Action-Danger)" : "var(--Color-Text-Muted)")};
@@ -307,14 +300,12 @@ const AttachButtonWrapper = styled.div`
 export const ReplyBox = ({
   onSend,
   onAttach,
-  onTyping,
   selectedFile,
   onFileSelect,
   onFileClear,
   templates = [],
   disabled = false,
   maxLength = 2000,
-  typingUsers = [],
   placeholder = "Type your message...",
 }) => {
   const [message, setMessage] = useState("");
@@ -412,12 +403,6 @@ export const ReplyBox = ({
         </ModeButton>
       </ModeToggle>
 
-      {typingUsers.length > 0 && (
-        <TypingIndicator>
-          {typingUsers.join(", ")} {typingUsers.length === 1 ? "is" : "are"} typing...
-        </TypingIndicator>
-      )}
-
       <InputArea>
         {selectedFile && (
           <SelectedFileContainer>
@@ -438,10 +423,7 @@ export const ReplyBox = ({
           <Textarea
             ref={textareaRef}
             value={message}
-            onChange={(e) => {
-              setMessage(e.target.value);
-              onTyping?.();
-            }}
+            onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={isPrivate ? "Add a private note..." : placeholder}
             disabled={disabled}
