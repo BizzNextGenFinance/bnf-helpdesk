@@ -8,6 +8,7 @@ import { IconButton } from "../../common/components/global-styled-components";
 import { formatDate } from "../../common/utils/helpers";
 import {
   CustomerInfoPanel,
+  CustomerPanelContent,
   ResizeHandle,
   PanelHeader,
   PanelTitle,
@@ -317,11 +318,13 @@ export const CustomerPanel = ({
         </IconButton>
       </PanelHeader>
 
-      <CustomerInfo customer={customer} />
-      <LoanInfo loan={loan} />
-      <CaseInfo caseData={caseData} />
-      <HistorySection history={history} />
-      <PreviousCases cases={previousCases} onCaseClick={onPreviousCaseClick} />
+      <CustomerPanelContent>
+        <CustomerInfo customer={customer} />
+        <LoanInfo loan={loan} />
+        <CaseInfo caseData={caseData} />
+        <HistorySection history={history} />
+        <PreviousCases cases={previousCases} onCaseClick={onPreviousCaseClick} />
+      </CustomerPanelContent>
     </CustomerInfoPanel>
   );
 };

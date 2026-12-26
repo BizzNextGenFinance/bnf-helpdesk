@@ -143,8 +143,17 @@ export const CaseDetailPanel = styled.div`
   flex-direction: column;
   background: var(--Color-Background-Default);
   min-width: 0;
+  margin: var(--Space-3);
+  margin-left: 0;
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-XL);
+  box-shadow: var(--Shadow-SM);
+  overflow: hidden;
 
   @media (max-width: ${Breakpoints.tablet}) {
+    margin: 0;
+    border-radius: 0;
+    border: none;
     ${({ $hidden }) =>
       $hidden &&
       css`
@@ -158,14 +167,18 @@ export const CustomerInfoPanel = styled.div`
   width: ${({ $width }) => $width || 320}px;
   min-width: 280px;
   max-width: 500px;
-  height: 100%;
-  background: var(--Color-Background-Subtle);
-  border-left: 1px solid var(--Color-Border-Default);
+  height: calc(100% - var(--Space-6));
+  background: var(--Color-Background-Default);
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-XL);
+  box-shadow: var(--Shadow-SM);
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
   position: relative;
   flex-shrink: 0;
+  margin: var(--Space-3);
+  margin-left: 0;
 
   ${({ $collapsed }) =>
     $collapsed &&
@@ -175,16 +188,19 @@ export const CustomerInfoPanel = styled.div`
 
   @media (max-width: ${Breakpoints.desktop}) {
     position: fixed;
-    right: 0;
-    top: 0;
+    right: var(--Space-3);
+    top: var(--Space-3);
+    bottom: var(--Space-3);
+    height: auto;
     z-index: 100;
     box-shadow: var(--Shadow-XL);
     width: 320px;
+    margin: 0;
 
     ${({ $collapsed }) =>
       $collapsed &&
       css`
-        transform: translateX(100%);
+        transform: translateX(calc(100% + var(--Space-3)));
       `}
   }
 `;
@@ -223,6 +239,31 @@ export const ResizeHandle = styled.div`
   &.active::before {
     opacity: 1;
     background: var(--Color-Border-Focus);
+  }
+`;
+
+// Customer Panel Content (scrollable area)
+export const CustomerPanelContent = styled.div`
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: var(--Space-4);
+
+  /* Custom scrollbar */
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--Color-Border-Default);
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--Color-Border-Bold);
   }
 `;
 
