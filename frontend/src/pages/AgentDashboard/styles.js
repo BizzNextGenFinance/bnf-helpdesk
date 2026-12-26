@@ -20,14 +20,22 @@ export const CaseListPanel = styled.div`
   width: 340px;
   min-width: 340px;
   max-width: 340px;
-  height: 100%;
-  background: var(--Color-Background-Subtle);
-  border-right: 1px solid var(--Color-Border-Default);
+  height: calc(100% - var(--Space-6));
+  background: var(--Color-Background-Default);
+  border: 1px solid var(--Color-Border-Default);
+  border-radius: var(--Radius-XL);
+  box-shadow: var(--Shadow-SM);
   display: flex;
   flex-direction: column;
+  margin: var(--Space-3);
+  overflow: hidden;
 
   @media (max-width: ${Breakpoints.tablet}) {
     width: 100%;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    height: 100%;
     ${({ $hidden }) =>
       $hidden &&
       css`
@@ -40,7 +48,7 @@ export const CaseListPanel = styled.div`
 
 export const StatsContainer = styled.div`
   padding: var(--Space-3);
-  padding-bottom: 0;
+  padding-top: 0;
 `;
 
 export const StatsBar = styled.div`
@@ -127,11 +135,6 @@ export const CaseListCardWrapper = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin: var(--Space-3);
-  background: var(--Color-Background-Default);
-  border: 1px solid var(--Color-Border-Default);
-  border-radius: var(--Radius-XL);
-  box-shadow: var(--Shadow-SM);
   overflow: hidden;
 `;
 
@@ -276,6 +279,8 @@ export const PanelHeader = styled.div`
   border-bottom: 1px solid var(--Color-Border-Default);
   background: var(--Color-Background-Default);
   min-height: 44px;
+  border-radius: var(--Radius-XL) var(--Radius-XL) 0 0;
+  flex-shrink: 0;
 `;
 
 export const PanelTitle = styled.h2`
