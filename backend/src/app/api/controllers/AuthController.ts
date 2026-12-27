@@ -37,6 +37,8 @@ class AuthController {
                 success: true,
                 data: {
                     user: result.user,
+                    accessToken: result.accessToken,
+                    refreshToken: result.refreshToken,
                     expiresIn: result.expiresIn,
                 },
                 meta: {
@@ -83,6 +85,8 @@ class AuthController {
             res.status(200).json({
                 success: true,
                 data: {
+                    accessToken: result.accessToken,
+                    refreshToken: result.refreshToken,
                     expiresIn: result.expiresIn,
                 },
                 meta: {

@@ -1,4 +1,5 @@
 import AuthService from "../../../services/auth.service";
+import { TokenStorage } from "../../../services/api.service";
 
 export const AUTH_LOGIN_REQUEST = "AUTH_LOGIN_REQUEST";
 export const AUTH_LOGIN_SUCCESS = "AUTH_LOGIN_SUCCESS";
@@ -15,6 +16,12 @@ export const login = (email, password) => async (dispatch) => {
   try {
     const response = await AuthService.login(email, password);
     const data = response.data?.data || response.data;
+
+    // Store tokens in localStorage for Authorization header approach
+    if (data.accessToken) {
+      TokenStorage.setTokens(data.accessToken, data.refreshToken);
+    }
+
     dispatch({ type: AUTH_LOGIN_SUCCESS, payload: data });
     return data;
   } catch (error) {
@@ -29,6 +36,9 @@ export const logout = () => async (dispatch) => {
   } catch (error) {
     console.error("Logout error:", error);
   } finally {
+    // Clear tokens from localStorage
+    TokenStorage.clearTokens();
+
     dispatch({ type: AUTH_LOGOUT });
     // Redirect to login page
     window.location.href = "/login";
@@ -42,6 +52,8 @@ export const fetchCurrentUser = () => async (dispatch) => {
     dispatch({ type: AUTH_SET_USER, payload: user });
     return user;
   } catch (error) {
+    // Clear tokens if user fetch fails
+    TokenStorage.clearTokens();
     dispatch({ type: AUTH_LOGOUT });
     throw error;
   }
@@ -51,16 +63,25 @@ export const clearAuthError = () => ({
   type: AUTH_CLEAR_ERROR,
 });
 
-// Initialize auth on app startup (check if user is already logged in via cookies)
+// Initialize auth on app startup (check if user is already logged in)
 export const initAuth = () => async (dispatch) => {
   dispatch({ type: AUTH_INIT_REQUEST });
 
   try {
+    // Check if we have stored tokens
+    if (!TokenStorage.hasTokens()) {
+      // No tokens stored, user is not logged in
+      dispatch({ type: AUTH_INIT_COMPLETE });
+      return;
+    }
+
+    // Try to fetch current user with stored token
     const response = await AuthService.me();
     const user = response.data?.data || response.data;
     dispatch({ type: AUTH_SET_USER, payload: user });
   } catch {
-    // Not authenticated - that's fine, just complete init
+    // Token invalid or expired - clear tokens
+    TokenStorage.clearTokens();
   } finally {
     dispatch({ type: AUTH_INIT_COMPLETE });
   }

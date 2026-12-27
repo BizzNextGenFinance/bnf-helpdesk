@@ -1,6 +1,29 @@
 import axios from "axios";
 import URLS from "../common/utils/apiUrls";
 
+const TOKEN_KEYS = {
+  ACCESS: "bnf_access_token",
+  REFRESH: "bnf_refresh_token",
+};
+
+// Token storage helpers
+export const TokenStorage = {
+  getAccessToken: () => localStorage.getItem(TOKEN_KEYS.ACCESS),
+  getRefreshToken: () => localStorage.getItem(TOKEN_KEYS.REFRESH),
+
+  setTokens: (accessToken, refreshToken) => {
+    if (accessToken) localStorage.setItem(TOKEN_KEYS.ACCESS, accessToken);
+    if (refreshToken) localStorage.setItem(TOKEN_KEYS.REFRESH, refreshToken);
+  },
+
+  clearTokens: () => {
+    localStorage.removeItem(TOKEN_KEYS.ACCESS);
+    localStorage.removeItem(TOKEN_KEYS.REFRESH);
+  },
+
+  hasTokens: () => !!localStorage.getItem(TOKEN_KEYS.ACCESS),
+};
+
 const commonOptions = {
   withCredentials: true,
   headers: {
@@ -10,12 +33,24 @@ const commonOptions = {
 
 // Auth error codes from backend
 const AUTH_ERROR_CODES = {
-  NOT_AUTHENTICATED: "AE-401",   // No token provided
-  TOKEN_EXPIRED: "AE-1002",      // Access token expired (refresh possible)
-  TOKEN_INVALID: "AE-1003",      // Invalid or revoked token
+  NOT_AUTHENTICATED: "AE-401",
+  TOKEN_EXPIRED: "AE-1002",
+  TOKEN_INVALID: "AE-1003",
 };
 
 const axiosInstance = axios.create(commonOptions);
+
+// Request interceptor - add Authorization header
+axiosInstance.interceptors.request.use(
+  (config) => {
+    const token = TokenStorage.getAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 // Response interceptor for automatic token refresh
 axiosInstance.interceptors.response.use(
@@ -25,19 +60,39 @@ axiosInstance.interceptors.response.use(
     const errorCode = error.response?.data?.code;
 
     // Only attempt refresh if the error is specifically "token expired" (AE-1002)
-    // Other 401s like "not authenticated" (AE-401) should NOT trigger refresh
     const isTokenExpired = errorCode === AUTH_ERROR_CODES.TOKEN_EXPIRED;
 
     if (isTokenExpired && !originalRequest._authRetry) {
       originalRequest._authRetry = true;
 
       try {
-        // Refresh will set new cookies automatically
-        await axios.post(URLS.refresh, {}, { withCredentials: true });
-        // Retry the original request with refreshed token
+        const refreshToken = TokenStorage.getRefreshToken();
+
+        if (!refreshToken) {
+          throw new Error("No refresh token available");
+        }
+
+        // Call refresh endpoint with refresh token in body
+        const response = await axios.post(
+          URLS.refresh,
+          { refreshToken },
+          { withCredentials: true }
+        );
+
+        const data = response.data?.data || response.data;
+
+        // Store new tokens
+        TokenStorage.setTokens(data.accessToken, data.refreshToken);
+
+        // Update the original request with new token
+        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+
+        // Retry the original request
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        // Refresh failed — redirect to login if not already there
+        // Refresh failed - clear tokens and redirect to login
+        TokenStorage.clearTokens();
+
         const isOnLogin = window.location.pathname === "/login";
         if (!isOnLogin) {
           window.location.href = "/login";
@@ -91,8 +146,10 @@ export const ApiService = {
   },
 
   postForm: (url, formData, options = {}) => {
+    const token = TokenStorage.getAccessToken();
     return axios.post(url, formData, {
       withCredentials: true,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
       ...options,
     });
   },
