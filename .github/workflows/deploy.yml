@@ -298,6 +298,20 @@ jobs:
           aws s3 cp frontend/dist/index.html s3://${{ steps.urls.outputs.bucket }}/index.html \
             --cache-control "no-cache, no-store, must-revalidate"
 
+      - name: Build and deploy widget
+        working-directory: frontend
+        run: |
+          npm run build:widget
+          # Upload versioned widget with long cache
+          aws s3 cp dist-widget/bnf-chat-widget.*.js s3://${{ steps.urls.outputs.bucket }}/widget/ \
+            --content-type "application/javascript" \
+            --cache-control "public, max-age=31536000"
+          # Upload latest widget with short cache
+          WIDGET_FILE=$(ls dist-widget/bnf-chat-widget.*.js | head -1)
+          aws s3 cp "$WIDGET_FILE" s3://${{ steps.urls.outputs.bucket }}/widget/bnf-chat-widget.js \
+            --content-type "application/javascript" \
+            --cache-control "public, max-age=3600"
+
       - name: Invalidate CloudFront cache
         if: ${{ steps.urls.outputs.cf_id != '' }}
         run: |
