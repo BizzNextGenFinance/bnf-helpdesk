@@ -28,12 +28,12 @@ export const GlobalStyle = createGlobalStyle`
     --Color-Neutral-800: #1f2937;
     --Color-Neutral-900: #111827;
 
-    /* ===== PRIMARY (Main Brand/Action) ===== */
-    --Color-Primary: #1F93FF;
-    --Color-Primary-Hover: #0d7fe8;
-    --Color-Primary-Active: #0a6bc4;
-    --Color-Primary-Light: rgba(31, 147, 255, 0.1);
-    --Color-Primary-Border: rgba(31, 147, 255, 0.25);
+    /* ===== PRIMARY (Main Brand/Action - BNF Teal) ===== */
+    --Color-Primary: #28444e;
+    --Color-Primary-Hover: #1e353d;
+    --Color-Primary-Active: #162830;
+    --Color-Primary-Light: rgba(40, 68, 78, 0.1);
+    --Color-Primary-Border: rgba(40, 68, 78, 0.25);
 
     /* ===== SEMANTIC COLORS (Status Only) ===== */
     /* Success - Green */

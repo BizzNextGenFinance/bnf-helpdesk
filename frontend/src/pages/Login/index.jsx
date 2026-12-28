@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { Mail, Lock, AlertCircle, Check } from "lucide-react";
 import { login, clearAuthError } from "../../common/redux/actions/authActions";
 import Button from "../../common/components/Button";
+import bnfLogo from "../../assets/bnf-logo.jpg";
 import Input from "../../common/components/Input";
 import PasswordInput from "../../common/components/Input/PasswordInput";
 import { H1, H2, Body1, Form, Alert } from "../../common/components/global-styled-components";
@@ -61,17 +62,10 @@ const Logo = styled.div`
   margin-bottom: var(--Space-8);
 `;
 
-const LogoIcon = styled.div`
+const LogoImage = styled.img`
   width: 48px;
   height: 48px;
-  background: var(--Color-Action-Primary);
-  border-radius: var(--Radius-XL);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--Color-Text-Inverse);
-  font-weight: var(--Font-Weight-Bold);
-  font-size: var(--Font-Size-2XL);
+  object-fit: contain;
 `;
 
 const LogoText = styled.div`
@@ -203,7 +197,7 @@ const LoginPage = () => {
       <LeftPanel>
         <LoginCard>
           <Logo>
-            <LogoIcon>BH</LogoIcon>
+            <LogoImage src={bnfLogo} alt="BNF" />
             <LogoText>BNF Helpdesk</LogoText>
           </Logo>
 

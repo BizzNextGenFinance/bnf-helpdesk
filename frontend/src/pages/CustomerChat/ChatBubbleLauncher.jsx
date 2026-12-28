@@ -28,10 +28,10 @@ const slideDown = keyframes`
 
 const pulse = keyframes`
   0%, 100% {
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    box-shadow: 0 4px 12px rgba(40, 68, 78, 0.4);
   }
   50% {
-    box-shadow: 0 4px 20px rgba(37, 99, 235, 0.6);
+    box-shadow: 0 4px 20px rgba(40, 68, 78, 0.6);
   }
 `;
 
@@ -43,21 +43,21 @@ const FloatingBubble = styled.button`
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: var(--Color-Action-Primary, #2563eb);
+  background: var(--Color-Action-Primary, #28444e);
   color: white;
   border: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 12px rgba(40, 68, 78, 0.4);
   transition: transform 0.2s, box-shadow 0.2s;
   z-index: 9998;
   animation: ${pulse} 2s ease-in-out infinite;
 
   &:hover {
     transform: scale(1.08);
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+    box-shadow: 0 6px 20px rgba(40, 68, 78, 0.5);
     animation: none;
   }
 

@@ -22,6 +22,7 @@ import ProfileDropdown from "../ProfileDropdown";
 import LogoutConfirmationModal from "../LogoutConfirmationModal";
 import { logout } from "../../redux/actions/authActions";
 import { setSidebarCollapsed } from "../../redux/actions/uiActions";
+import bnfLogo from "../../../assets/bnf-logo.jpg";
 
 const adminNavItems = [
   { path: "/admin", label: "Dashboard", icon: <LayoutDashboard size={20} />, exact: true },
@@ -115,18 +116,11 @@ const LogoText = styled.div`
   overflow: hidden;
 `;
 
-const LogoIcon = styled.div`
+const LogoImage = styled.img`
   width: 36px;
   height: 36px;
   min-width: 36px;
-  background: var(--Color-Action-Primary);
-  border-radius: var(--Radius-LG);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--Color-Text-Inverse);
-  font-weight: var(--Font-Weight-Bold);
-  font-size: var(--Font-Size-MD);
+  object-fit: contain;
 `;
 
 const Nav = styled.nav`
@@ -308,7 +302,7 @@ export const Sidebar = ({ variant = "admin" }) => {
         </ToggleButton>
 
         <Logo $collapsed={collapsed}>
-          <LogoIcon>BH</LogoIcon>
+          <LogoImage src={bnfLogo} alt="BNF" />
           <LogoText $collapsed={collapsed}>BNF Helpdesk</LogoText>
         </Logo>
 

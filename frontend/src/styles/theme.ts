@@ -1,7 +1,7 @@
 const theme = {
   colors: {
-    primary: '#3b82f6',
-    primaryHover: '#2563eb',
+    primary: '#28444e',
+    primaryHover: '#1e353d',
     secondary: '#6b7280',
     success: '#10b981',
     warning: '#f59e0b',

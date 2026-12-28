@@ -32,12 +32,12 @@ const injectStyles = () => {
   style.id = styleId;
   style.textContent = `
     #${CONTAINER_ID}, #${CONTAINER_ID} * {
-      /* Primary Color */
-      --Color-Primary: #1F93FF;
-      --Color-Primary-Hover: #0d7fe8;
-      --Color-Primary-Active: #0a6bc4;
-      --Color-Action-Primary: #1F93FF;
-      --Color-Action-Primary-Hover: #0d7fe8;
+      /* Primary Color - BNF Brand Teal */
+      --Color-Primary: #28444e;
+      --Color-Primary-Hover: #1e353d;
+      --Color-Primary-Active: #162830;
+      --Color-Action-Primary: #28444e;
+      --Color-Action-Primary-Hover: #1e353d;
 
       /* Neutral Colors */
       --Color-Neutral-0: #ffffff;

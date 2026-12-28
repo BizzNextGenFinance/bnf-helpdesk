@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Send, Bot, Paperclip, FileText, X, Download } from "lucide-react";
+import { Send, Paperclip, FileText, X, Download } from "lucide-react";
+import bnfLogo from "../../assets/bnf-logo.jpg";
 import ReactMarkdown from "react-markdown";
 import customerSocketService from "../../services/customerSocket.service";
 import { toApiUrl } from "../../common/utils/apiUrls";
@@ -347,7 +348,7 @@ export const ChatWidget = ({ onClose }) => {
 
       <ChatHeader>
         <HeaderIcon>
-          <Bot size={20} />
+          <img src={bnfLogo} alt="BNF" style={{ width: "24px", height: "24px", objectFit: "contain" }} />
         </HeaderIcon>
         <HeaderInfo>
           <HeaderTitle>BNF Finance Support</HeaderTitle>
@@ -442,7 +443,7 @@ export const ChatWidget = ({ onClose }) => {
 
       {selectedFile && (
         <FilePreview>
-          <FileText size={18} style={{ color: "#2563eb", flexShrink: 0 }} />
+          <FileText size={18} style={{ color: "var(--Color-Action-Primary, #28444e)", flexShrink: 0 }} />
           <FilePreviewName>{selectedFile.name}</FilePreviewName>
           <FilePreviewSize>{formatFileSize(selectedFile.size)}</FilePreviewSize>
           <FilePreviewRemove onClick={handleRemoveFile} aria-label="Remove file">
