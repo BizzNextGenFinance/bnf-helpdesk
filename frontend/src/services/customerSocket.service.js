@@ -1,6 +1,19 @@
 import { io } from "socket.io-client";
 
-const WS_URL = import.meta.env?.VITE_WS_URL || import.meta.env?.VITE_API_BASE_URL || "";
+// Support both Vite env vars and window globals (for CDN bundle)
+// Support both Vite env vars and window globals (for CDN bundle)
+// Called lazily in connect() to allow config to be set before connection
+const getWsUrl = () => {
+  // CDN bundle uses window globals
+  if (typeof window !== "undefined" && window.__BNF_WS_URL__) {
+    return window.__BNF_WS_URL__;
+  }
+  if (typeof window !== "undefined" && window.__BNF_API_URL__) {
+    return window.__BNF_API_URL__;
+  }
+  // Vite app uses env vars
+  return import.meta.env?.VITE_WS_URL || import.meta.env?.VITE_API_BASE_URL || "";
+};
 
 /**
  * CustomerSocketService
@@ -24,7 +37,8 @@ class CustomerSocketService {
       return this.socket;
     }
 
-    this.socket = io(`${WS_URL}/webchat`, {
+    const wsUrl = getWsUrl();
+    this.socket = io(`${wsUrl}/webchat`, {
       transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 10,

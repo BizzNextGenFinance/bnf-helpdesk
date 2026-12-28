@@ -6,83 +6,104 @@ const fadeIn = keyframes`
   to { opacity: 1; transform: translateY(0); }
 `;
 
-const pulse = keyframes`
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-`;
-
 const bounce = keyframes`
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 `;
 
-// Container for the chat widget
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`;
+
+// Main widget container
 export const WidgetContainer = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: 600px;
   width: 100%;
-  max-width: 400px;
   background: var(--Color-Background-Default, #ffffff);
   border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
   overflow: hidden;
   font-family: var(--Font-Family-Sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  position: relative;
+
+  @media (max-width: 480px) {
+    border-radius: 0;
+  }
 `;
 
 // Header
-export const Header = styled.div`
+export const ChatHeader = styled.div`
+  background: var(--Color-Action-Primary, #2563eb);
+  color: white;
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
   display: flex;
   align-items: center;
   gap: var(--Space-3, 12px);
-  padding: var(--Space-4, 16px);
-  background: var(--Color-Primary-Default, #2563eb);
-  color: white;
+  flex-shrink: 0;
 `;
 
 export const HeaderIcon = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
   background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 `;
 
 export const HeaderInfo = styled.div`
   flex: 1;
+  min-width: 0;
 `;
 
-export const HeaderTitle = styled.h3`
-  margin: 0;
+export const HeaderTitle = styled.div`
   font-size: var(--Font-Size-MD, 16px);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `;
 
-export const HeaderStatus = styled.p`
-  margin: 0;
+export const HeaderSubtitle = styled.div`
   font-size: var(--Font-Size-SM, 14px);
   opacity: 0.9;
+  display: flex;
+  align-items: center;
+  gap: var(--Space-1, 4px);
+`;
+
+export const StatusDot = styled.span`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${({ $online }) => ($online ? "#22c55e" : "#94a3b8")};
+  flex-shrink: 0;
 `;
 
 export const CloseButton = styled.button`
-  background: none;
+  background: rgba(255, 255, 255, 0.15);
   border: none;
   color: white;
   cursor: pointer;
   padding: var(--Space-2, 8px);
-  opacity: 0.8;
-  transition: opacity 0.2s;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  flex-shrink: 0;
 
   &:hover {
-    opacity: 1;
+    background: rgba(255, 255, 255, 0.25);
   }
 `;
 
-// Messages area
-export const MessagesContainer = styled.div`
+// Messages Area
+export const MessagesArea = styled.div`
   flex: 1;
   overflow-y: auto;
   padding: var(--Space-4, 16px);
@@ -90,59 +111,49 @@ export const MessagesContainer = styled.div`
   flex-direction: column;
   gap: var(--Space-3, 12px);
   background: var(--Color-Background-Subtle, #f8fafc);
+
+  /* Hide scrollbar but keep functionality */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+  &::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Opera */
+  }
 `;
 
-// Message bubble
+export const MessageGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--Space-1, 4px);
+  align-items: ${({ $isCustomer }) => ($isCustomer ? "flex-end" : "flex-start")};
+`;
+
 export const MessageBubble = styled.div`
   max-width: 85%;
-  padding: var(--Space-3, 12px);
-  border-radius: 12px;
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
+  border-radius: 16px;
+  font-size: var(--Font-Size-SM, 14px);
+  line-height: 1.5;
+  word-break: break-word;
   animation: ${fadeIn} 0.2s ease-out;
-  word-wrap: break-word;
 
   ${({ $isCustomer }) =>
     $isCustomer
       ? `
-    align-self: flex-end;
-    background: var(--Color-Primary-Default, #2563eb);
+    background: var(--Color-Action-Primary, #2563eb);
     color: white;
     border-bottom-right-radius: 4px;
+    white-space: pre-wrap;
   `
       : `
-    align-self: flex-start;
     background: white;
     color: var(--Color-Text-Default, #1e293b);
     border-bottom-left-radius: 4px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   `}
 
-  ${({ $isTemp }) =>
-    $isTemp &&
-    `
-    opacity: 0.7;
-  `}
-`;
+  ${({ $isTemp }) => $isTemp && `opacity: 0.7;`}
 
-export const MessageContent = styled.p`
-  margin: 0;
-  font-size: var(--Font-Size-SM, 14px);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  word-break: break-word;
-`;
-
-export const MarkdownContent = styled.div`
-  margin: 0;
-  font-size: var(--Font-Size-SM, 14px);
-  line-height: 1.5;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  white-space: pre-wrap;
-
-  /* Reset margins for first/last elements */
+  /* Markdown styling for AI messages */
   > *:first-child {
     margin-top: 0;
   }
@@ -150,7 +161,6 @@ export const MarkdownContent = styled.div`
     margin-bottom: 0;
   }
 
-  /* Paragraphs */
   p {
     margin: 0 0 0.5em 0;
     &:last-child {
@@ -158,24 +168,23 @@ export const MarkdownContent = styled.div`
     }
   }
 
-  /* Bold and italic */
   strong {
     font-weight: 600;
   }
+
   em {
     font-style: italic;
   }
 
-  /* Lists */
   ul, ol {
     margin: 0.5em 0;
     padding-left: 1.5em;
   }
+
   li {
     margin: 0.25em 0;
   }
 
-  /* Code */
   code {
     font-family: "SF Mono", Monaco, Consolas, monospace;
     font-size: 0.9em;
@@ -183,11 +192,10 @@ export const MarkdownContent = styled.div`
     border-radius: 4px;
     background: ${({ $isCustomer }) =>
       $isCustomer
-        ? 'rgba(255, 255, 255, 0.2)'
-        : 'var(--Color-Background-Subtle, #f1f5f9)'};
+        ? "rgba(255, 255, 255, 0.2)"
+        : "var(--Color-Background-Subtle, #f1f5f9)"};
   }
 
-  /* Code blocks */
   pre {
     margin: 0.5em 0;
     padding: 0.75em;
@@ -195,8 +203,8 @@ export const MarkdownContent = styled.div`
     overflow-x: auto;
     background: ${({ $isCustomer }) =>
       $isCustomer
-        ? 'rgba(0, 0, 0, 0.2)'
-        : 'var(--Color-Background-Subtle, #f1f5f9)'};
+        ? "rgba(0, 0, 0, 0.2)"
+        : "var(--Color-Background-Subtle, #f1f5f9)"};
 
     code {
       padding: 0;
@@ -204,19 +212,15 @@ export const MarkdownContent = styled.div`
     }
   }
 
-  /* Links */
   a {
     color: ${({ $isCustomer }) =>
-      $isCustomer
-        ? '#93c5fd'
-        : 'var(--Color-Primary-Default, #2563eb)'};
+      $isCustomer ? "#93c5fd" : "var(--Color-Action-Primary, #2563eb)"};
     text-decoration: underline;
     &:hover {
       text-decoration: none;
     }
   }
 
-  /* Headers - scaled down for chat */
   h1, h2, h3, h4, h5, h6 {
     margin: 0.5em 0 0.25em 0;
     font-weight: 600;
@@ -226,25 +230,14 @@ export const MarkdownContent = styled.div`
   h2 { font-size: 1.05em; }
   h3, h4, h5, h6 { font-size: 1em; }
 
-  /* Blockquotes */
   blockquote {
     margin: 0.5em 0;
     padding-left: 0.75em;
     border-left: 3px solid ${({ $isCustomer }) =>
       $isCustomer
-        ? 'rgba(255, 255, 255, 0.4)'
-        : 'var(--Color-Border-Default, #e2e8f0)'};
+        ? "rgba(255, 255, 255, 0.4)"
+        : "var(--Color-Border-Default, #e2e8f0)"};
     opacity: 0.9;
-  }
-
-  /* Horizontal rule */
-  hr {
-    margin: 0.75em 0;
-    border: none;
-    border-top: 1px solid ${({ $isCustomer }) =>
-      $isCustomer
-        ? 'rgba(255, 255, 255, 0.3)'
-        : 'var(--Color-Border-Default, #e2e8f0)'};
   }
 `;
 
@@ -252,27 +245,23 @@ export const MessageMeta = styled.div`
   display: flex;
   align-items: center;
   gap: var(--Space-1, 4px);
-  margin-top: var(--Space-1, 4px);
   font-size: var(--Font-Size-XS, 12px);
-  opacity: 0.7;
+  color: var(--Color-Text-Muted, #94a3b8);
+  padding: 0 var(--Space-2, 8px);
 `;
 
 export const SenderName = styled.span`
   font-weight: 500;
-  margin-bottom: var(--Space-1, 4px);
-  display: block;
-  font-size: var(--Font-Size-XS, 12px);
-  opacity: 0.8;
 `;
 
-// Typing indicator
+// Typing Indicator
 export const TypingIndicator = styled.div`
   display: flex;
   align-items: center;
   gap: var(--Space-2, 8px);
-  padding: var(--Space-3, 12px);
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
   background: white;
-  border-radius: 12px;
+  border-radius: 16px;
   border-bottom-left-radius: 4px;
   align-self: flex-start;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -286,7 +275,7 @@ export const TypingDots = styled.div`
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--Color-Primary-Default, #2563eb);
+    background: var(--Color-Action-Primary, #2563eb);
     animation: ${bounce} 1.4s infinite ease-in-out;
 
     &:nth-child(1) { animation-delay: -0.32s; }
@@ -295,61 +284,88 @@ export const TypingDots = styled.div`
   }
 `;
 
-// Input area
-export const InputContainer = styled.div`
-  padding: var(--Space-3, 12px);
-  background: white;
-  border-top: 1px solid var(--Color-Border-Default, #e2e8f0);
-`;
-
-export const InputWrapper = styled.div`
+// Input Area
+export const InputRow = styled.div`
   display: flex;
+  align-items: center;
   gap: var(--Space-2, 8px);
-  align-items: flex-end;
+  padding: var(--Space-3, 12px) var(--Space-4, 16px);
+  border-top: 1px solid var(--Color-Border-Default, #e2e8f0);
+  background: white;
+  flex-shrink: 0;
 `;
 
 export const MessageInput = styled.textarea`
   flex: 1;
-  padding: var(--Space-3, 12px);
+  padding: 11px 12px;
   border: 1px solid var(--Color-Border-Default, #e2e8f0);
   border-radius: 8px;
-  resize: none;
   font-size: var(--Font-Size-SM, 14px);
   font-family: inherit;
-  min-height: 44px;
-  max-height: 120px;
+  color: var(--Color-Text-Default, #1e293b);
+  background: white;
+  resize: none;
+  height: 44px;
+  box-sizing: border-box;
   outline: none;
   transition: border-color 0.2s;
 
   &:focus {
-    border-color: var(--Color-Primary-Default, #2563eb);
+    border-color: var(--Color-Action-Primary, #2563eb);
   }
 
   &:disabled {
-    background: var(--Color-Background-Subtle, #f8fafc);
+    opacity: 0.6;
     cursor: not-allowed;
   }
 
   &::placeholder {
-    color: var(--Color-Text-Subtle, #94a3b8);
+    color: var(--Color-Text-Muted, #94a3b8);
+  }
+`;
+
+export const IconButton = styled.button`
+  width: 44px;
+  height: 44px;
+  background: var(--Color-Background-Subtle, #f1f5f9);
+  border: 1px solid var(--Color-Border-Default, #e2e8f0);
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--Color-Text-Muted, #64748b);
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+
+  &:hover:not(:disabled) {
+    background: var(--Color-Background-Default, #ffffff);
+    border-color: var(--Color-Action-Primary, #2563eb);
+    color: var(--Color-Action-Primary, #2563eb);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 `;
 
 export const SendButton = styled.button`
   width: 44px;
   height: 44px;
+  background: var(--Color-Action-Primary, #2563eb);
+  color: white;
   border: none;
   border-radius: 8px;
-  background: var(--Color-Primary-Default, #2563eb);
-  color: white;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s, transform 0.1s;
+  flex-shrink: 0;
+  transition: background 0.2s, transform 0.1s;
 
   &:hover:not(:disabled) {
-    background: var(--Color-Primary-Hover, #1d4ed8);
+    background: var(--Color-Action-Primary-Hover, #1d4ed8);
   }
 
   &:active:not(:disabled) {
@@ -362,136 +378,128 @@ export const SendButton = styled.button`
   }
 `;
 
-// Welcome screen
-export const WelcomeContainer = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--Space-6, 24px);
+// Error message
+export const ErrorMessage = styled.div`
+  padding: var(--Space-2, 8px) var(--Space-3, 12px);
+  background: var(--Color-Status-Error-Light, #fef2f2);
+  color: var(--Color-Status-Error, #dc2626);
+  border-radius: 8px;
+  font-size: var(--Font-Size-SM, 14px);
   text-align: center;
+  margin: 0 var(--Space-3, 12px) var(--Space-2, 8px);
 `;
 
-export const WelcomeIcon = styled.div`
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--Color-Primary-Subtle, #dbeafe);
-  color: var(--Color-Primary-Default, #2563eb);
+// Connecting overlay
+export const ConnectingOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.95);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: var(--Space-4, 16px);
+  flex-direction: column;
+  gap: var(--Space-3, 12px);
+  z-index: 10;
+  border-radius: 12px;
 `;
 
-export const WelcomeTitle = styled.h2`
-  margin: 0 0 var(--Space-2, 8px);
-  font-size: var(--Font-Size-LG, 18px);
+export const ConnectingSpinner = styled.div`
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--Color-Border-Default, #e2e8f0);
+  border-top-color: var(--Color-Action-Primary, #2563eb);
+  border-radius: 50%;
+  animation: ${spin} 0.8s linear infinite;
+`;
+
+export const ConnectingText = styled.div`
+  color: var(--Color-Text-Subtle, #64748b);
+  font-size: var(--Font-Size-SM, 14px);
+`;
+
+// File preview (selected file before sending)
+export const FilePreview = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--Space-2, 8px);
+  padding: var(--Space-2, 8px) var(--Space-4, 16px);
+  background: var(--Color-Background-Subtle, #f1f5f9);
+  border-top: 1px solid var(--Color-Border-Default, #e2e8f0);
+  font-size: var(--Font-Size-SM, 14px);
+`;
+
+export const FilePreviewName = styled.span`
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--Color-Text-Default, #1e293b);
 `;
 
-export const WelcomeText = styled.p`
-  margin: 0 0 var(--Space-4, 16px);
-  color: var(--Color-Text-Subtle, #64748b);
-  font-size: var(--Font-Size-SM, 14px);
-  line-height: 1.5;
+export const FilePreviewSize = styled.span`
+  font-size: var(--Font-Size-XS, 12px);
+  color: var(--Color-Text-Muted, #64748b);
+  flex-shrink: 0;
 `;
 
-export const WelcomeForm = styled.form`
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--Space-3, 12px);
-`;
-
-export const FormInput = styled.input`
-  padding: var(--Space-3, 12px);
-  border: 1px solid var(--Color-Border-Default, #e2e8f0);
-  border-radius: 8px;
-  font-size: var(--Font-Size-SM, 14px);
-  outline: none;
-  transition: border-color 0.2s;
-
-  &:focus {
-    border-color: var(--Color-Primary-Default, #2563eb);
-  }
-
-  &::placeholder {
-    color: var(--Color-Text-Subtle, #94a3b8);
-  }
-`;
-
-export const StartButton = styled.button`
-  padding: var(--Space-3, 12px);
+export const FilePreviewRemove = styled.button`
+  background: transparent;
   border: none;
-  border-radius: 8px;
-  background: var(--Color-Primary-Default, #2563eb);
-  color: white;
-  font-size: var(--Font-Size-SM, 14px);
-  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s;
-
-  &:hover:not(:disabled) {
-    background: var(--Color-Primary-Hover, #1d4ed8);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-`;
-
-// Loading states
-export const LoadingContainer = styled.div`
+  padding: var(--Space-1, 4px);
+  color: var(--Color-Text-Muted, #64748b);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--Space-4, 16px);
-`;
+  border-radius: 4px;
+  flex-shrink: 0;
 
-export const LoadingSpinner = styled.div`
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--Color-Border-Default, #e2e8f0);
-  border-top-color: var(--Color-Primary-Default, #2563eb);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+  &:hover {
+    background: var(--Color-Background-Default, #ffffff);
+    color: var(--Color-Status-Error, #dc2626);
   }
 `;
 
-// Error state
-export const ErrorMessage = styled.div`
-  padding: var(--Space-3, 12px);
-  background: var(--Color-Error-Subtle, #fef2f2);
-  color: var(--Color-Error-Default, #dc2626);
-  border-radius: 8px;
-  font-size: var(--Font-Size-SM, 14px);
-  text-align: center;
-  margin: var(--Space-2, 8px);
-`;
-
-// Date divider
-export const DateDivider = styled.div`
+// Attachment link in messages (matches /chat WebChat styling)
+export const AttachmentLink = styled.a`
   display: flex;
   align-items: center;
-  gap: var(--Space-3, 12px);
-  margin: var(--Space-2, 8px) 0;
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: ${({ $hasContent }) => ($hasContent ? "8px" : "0")};
+  background: ${({ $isCustomer }) =>
+    $isCustomer ? "rgba(255, 255, 255, 0.15)" : "#f1f5f9"};
+  border-radius: 6px;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: ${({ href }) => (href && href !== "#" ? "pointer" : "default")};
 
-  &::before,
-  &::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--Color-Border-Default, #e2e8f0);
+  /* Override browser default link colors */
+  &, &:link, &:visited, &:hover, &:active {
+    color: ${({ $isCustomer }) => ($isCustomer ? "white" : "#1e293b")};
+  }
+
+  svg {
+    flex-shrink: 0;
+    color: ${({ $isCustomer }) => ($isCustomer ? "white" : "#1e293b")};
+  }
+
+  &:hover {
+    background: ${({ $isCustomer }) =>
+      $isCustomer ? "rgba(255, 255, 255, 0.25)" : "#e2e8f0"};
   }
 `;
 
-export const DateLabel = styled.span`
-  font-size: var(--Font-Size-XS, 12px);
-  color: var(--Color-Text-Subtle, #94a3b8);
+export const AttachmentName = styled.span`
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+`;
+
+export const AttachmentSize = styled.span`
+  font-size: var(--Font-Size-XS, 11px);
+  opacity: 0.7;
+  flex-shrink: 0;
 `;

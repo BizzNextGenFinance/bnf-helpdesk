@@ -1,10 +1,18 @@
-const BASE_URL = import.meta.env?.VITE_API_BASE_URL || "";
+// Support both Vite env vars and window globals (for CDN bundle)
+const getBaseUrl = () => {
+  // CDN bundle uses window globals
+  if (typeof window !== "undefined" && window.__BNF_API_URL__) {
+    return window.__BNF_API_URL__;
+  }
+  // Vite app uses env vars
+  return import.meta.env?.VITE_API_BASE_URL || "";
+};
 
 export function toApiUrl(path) {
   if (typeof path !== "string") return "";
   if (/^(https?:|blob:|data:)/i.test(path)) return path;
 
-  const base = BASE_URL.replace(/\/+$/, "");
+  const base = getBaseUrl().replace(/\/+$/, "");
   const cleanPath = path.replace(/^\/+/, "");
   return `${base}/${cleanPath}`;
 }

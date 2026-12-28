@@ -35,18 +35,22 @@ let io: TypedSocketServer | null = null;
 let presenceCleanupInterval: NodeJS.Timeout | null = null;
 
 export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer => {
-    const allowedOrigins = env.isDevelopment
-        ? [
-              'http://localhost:5173',
-              'http://localhost:5174',
-              'http://localhost:5175',
-              'http://localhost:8080',
-              'http://127.0.0.1:5173',
-              'http://127.0.0.1:5174',
-              'http://127.0.0.1:5175',
-              'http://127.0.0.1:8080',
-          ]
-        : process.env.ALLOWED_ORIGINS?.split(',') || [];
+    // Allow all origins for the embeddable chat widget
+    // The webchat namespace is customer-facing and designed to be embedded on any website
+    const corsOrigin = process.env.WIDGET_ALLOW_ALL_ORIGINS === 'true'
+        ? true // Allow all origins
+        : env.isDevelopment
+            ? [
+                  'http://localhost:5173',
+                  'http://localhost:5174',
+                  'http://localhost:5175',
+                  'http://localhost:8080',
+                  'http://127.0.0.1:5173',
+                  'http://127.0.0.1:5174',
+                  'http://127.0.0.1:5175',
+                  'http://127.0.0.1:8080',
+              ]
+            : process.env.ALLOWED_ORIGINS?.split(',') || [];
 
     io = new SocketServer<
         ClientToServerEvents,
@@ -55,7 +59,7 @@ export const initializeWebSocket = (httpServer: HttpServer): TypedSocketServer =
         SocketData
     >(httpServer, {
         cors: {
-            origin: allowedOrigins,
+            origin: corsOrigin,
             methods: ['GET', 'POST'],
             credentials: true,
         },

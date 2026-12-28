@@ -7,6 +7,7 @@ venv/
 
 # Build outputs
 dist/
+dist-widget/
 build/
 *.egg-info/
 
