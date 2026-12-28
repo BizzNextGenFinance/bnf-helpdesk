@@ -162,6 +162,14 @@ jobs:
             --task-definition ${{ steps.vars.outputs.task_def }} \
             --query taskDefinition > task-definition.json
 
+      - name: Add WIDGET_ALLOW_ALL_ORIGINS env var
+        run: |
+          # Add WIDGET_ALLOW_ALL_ORIGINS if not present (for embeddable chat widget)
+          if ! grep -q "WIDGET_ALLOW_ALL_ORIGINS" task-definition.json; then
+            jq '.containerDefinitions[0].environment += [{"name": "WIDGET_ALLOW_ALL_ORIGINS", "value": "true"}]' task-definition.json > task-definition-updated.json
+            mv task-definition-updated.json task-definition.json
+          fi
+
       - name: Update task definition with new image
         id: task-def
         uses: aws-actions/amazon-ecs-render-task-definition@v1
