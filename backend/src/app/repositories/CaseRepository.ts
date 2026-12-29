@@ -31,6 +31,8 @@ export interface CaseFilterDto {
     toDate?: Date;
     // For GRO: include unassigned escalated cases in this queue
     orUnassignedEscalatedInQueue?: string;
+    // Filter for cases with no assigned agent
+    unassignedOnly?: boolean;
 }
 
 export class CaseRepository extends BaseRepository<Case, CaseAttributes, CaseCreationAttributes> {
@@ -71,8 +73,12 @@ export class CaseRepository extends BaseRepository<Case, CaseAttributes, CaseCre
             where.categoryId = filters.categoryId;
         }
 
+        // Handle unassignedOnly filter - cases with no assigned agent
+        if (filters.unassignedOnly) {
+            where.assignedTo = null;
+        }
         // Handle GRO "my cases" - assigned to them OR unassigned escalated in GRO queue
-        if (filters.assignedTo && filters.orUnassignedEscalatedInQueue) {
+        else if (filters.assignedTo && filters.orUnassignedEscalatedInQueue) {
             where[Op.or as unknown as string] = [
                 { assignedTo: filters.assignedTo },
                 {

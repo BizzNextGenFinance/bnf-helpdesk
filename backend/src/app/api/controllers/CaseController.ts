@@ -92,11 +92,18 @@ class CaseController {
                 sortBy,
                 sortOrder,
                 assignee,
+                assignedTo,
             } = req.query;
 
             let effectiveAgentId = agentId as string | undefined;
             const effectiveQueueId = queueId as string | undefined;
             let orUnassignedEscalatedInQueue: string | undefined;
+            let unassignedOnly: boolean | undefined;
+
+            // Handle assignedTo=null filter for unassigned cases
+            if (assignedTo === 'null') {
+                unassignedOnly = true;
+            }
 
             // Filter by current user's ID only when assignee=mine is passed
             if (
@@ -130,6 +137,7 @@ class CaseController {
                     dateTo: dateTo as Date | undefined,
                     search: search as string,
                     orUnassignedEscalatedInQueue,
+                    unassignedOnly,
                 },
                 {
                     page: Number(page) || 1,

@@ -111,6 +111,8 @@ export interface CaseFilterDto {
     search?: string;
     // For GRO: include unassigned escalated cases in this queue
     orUnassignedEscalatedInQueue?: string;
+    // Filter for cases with no assigned agent
+    unassignedOnly?: boolean;
 }
 
 export interface ResolveCaseDto {
@@ -650,6 +652,7 @@ class CaseService {
             fromDate: filters.dateFrom,
             toDate: filters.dateTo,
             orUnassignedEscalatedInQueue: filters.orUnassignedEscalatedInQueue,
+            unassignedOnly: filters.unassignedOnly,
         };
 
         const result = await caseRepository.findWithFilters(repoFilters, pagination);
