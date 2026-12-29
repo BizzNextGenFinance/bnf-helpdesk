@@ -157,11 +157,20 @@ class ToolExecutor:
         category = args.get("category")
         limit = args.get("limit", 5)
 
+        logger.info(f"[search_knowledge_base] Tool called with query='{query}', category={category}, limit={limit}")
+
         result = await self._rag.search(
             query=query,
             limit=limit,
             category=category
         )
+
+        logger.info(f"[search_knowledge_base] RAG returned {result.total_found} results")
+        if result.results:
+            for i, r in enumerate(result.results[:3]):
+                logger.info(f"[search_knowledge_base] Result {i+1}: title='{r.title}', score={r.score:.3f}")
+        else:
+            logger.warning(f"[search_knowledge_base] No results found for query: '{query}'")
 
         return {
             "results": [

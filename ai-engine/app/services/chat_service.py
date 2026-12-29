@@ -185,11 +185,18 @@ class ChatService:
     async def _search_knowledge(self, query: str) -> List[Dict[str, Any]]:
         """Search knowledge base for relevant context"""
         try:
+            logger.info(f"[Auto-RAG] Searching knowledge base for context, query='{query[:100]}...'")
             result = await self._rag.search(
                 query=query,
                 limit=3,
                 min_score=settings.MIN_SIMILARITY_SCORE
             )
+            logger.info(f"[Auto-RAG] Found {len(result.results)} results")
+            if result.results:
+                for i, r in enumerate(result.results):
+                    logger.info(f"[Auto-RAG] Result {i+1}: title='{r.title}', score={r.score:.3f}")
+            else:
+                logger.warning(f"[Auto-RAG] No results found - check if documents are embedded in knowledge base")
             return [
                 {
                     "title": r.title,
