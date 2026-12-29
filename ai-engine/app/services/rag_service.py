@@ -143,8 +143,13 @@ class RAGService(IRAGService):
 
             logger.info(
                 f"RAG search: query='{query[:50]}...', "
-                f"found={len(results)}, time={search_time_ms}ms"
+                f"found={len(results)}, time={search_time_ms}ms, min_score={min_score}"
             )
+            if results:
+                logger.info(f"RAG top result: title='{results[0].title}', score={results[0].score:.3f}")
+            else:
+                logger.warning(f"RAG search returned 0 results for query: '{query[:100]}'")
+                logger.warning(f"Try lowering MIN_SIMILARITY_SCORE (current: {min_score})")
 
             return RAGResult(
                 query=query,

@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 800
     CHUNK_OVERLAP: int = 150
     TOP_K_RESULTS: int = 5
-    MIN_SIMILARITY_SCORE: float = 0.5
+    MIN_SIMILARITY_SCORE: float = 0.3  # Lowered from 0.5 - too strict was filtering out relevant results
 
     # Embedding Model
     EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
