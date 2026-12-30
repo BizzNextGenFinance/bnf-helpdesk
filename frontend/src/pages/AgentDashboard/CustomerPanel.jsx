@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { X, Phone, Mail, CreditCard, Clock, MessageCircle, AlertTriangle, Shield } from "lucide-react";
+import { Phone, Mail, CreditCard, Clock, MessageCircle, AlertTriangle, Shield } from "lucide-react";
 import Avatar from "../../common/components/Avatar";
 import StatusBadge from "../../common/components/StatusBadge";
 import PriorityBadge from "../../common/components/PriorityBadge";
@@ -313,9 +313,6 @@ export const CustomerPanel = ({
       />
       <PanelHeader>
         <PanelTitle>Details</PanelTitle>
-        <IconButton onClick={onClose}>
-          <X size={18} />
-        </IconButton>
       </PanelHeader>
 
       <CustomerPanelContent>

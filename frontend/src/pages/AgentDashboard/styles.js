@@ -829,6 +829,18 @@ export const ChannelIcon = styled.div`
 // Tab Content Wrapper (for Notes, History, Attachments tabs)
 export const TabContentWrapper = styled.div`
   padding: var(--Space-4);
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  /* Hide scrollbar but keep scrolling */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+  &::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+  }
 `;
 
 export const TabContentContainer = styled.div`

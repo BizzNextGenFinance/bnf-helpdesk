@@ -7,7 +7,7 @@ import {
   UserPlus,
   RotateCcw,
   XCircle,
-  MoreHorizontal,
+  MoreVertical,
   UserCheck,
   LogOut,
   Search,
@@ -71,6 +71,30 @@ const DropdownItem = styled.button`
       $variant === "danger"
         ? "var(--Color-Action-Danger-Light)"
         : "var(--Color-Background-Hover)"};
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`;
+
+const MenuButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--Color-Background-Default);
+  border: none;
+  border-radius: var(--Radius-MD);
+  cursor: pointer;
+  color: var(--Color-Text-Subtle);
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--Color-Background-Hover);
+    color: var(--Color-Text-Default);
   }
 
   &:disabled {
@@ -819,14 +843,13 @@ export const CaseActions = ({
         )}
 
         <DropdownContainer ref={dropdownRef}>
-          <Button
-            variant="secondary"
-            size="sm"
+          <MenuButton
             onClick={() => setShowDropdown(!showDropdown)}
             disabled={disabled}
+            title="More actions"
           >
-            <MoreHorizontal size={16} />
-          </Button>
+            <MoreVertical size={18} />
+          </MenuButton>
 
           {showDropdown && (
             <DropdownMenu>

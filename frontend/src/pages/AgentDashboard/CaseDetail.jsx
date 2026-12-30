@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { ArrowLeft, MessageSquare, FileText, Paperclip, PanelRightClose, PanelRightOpen, AlertCircle, Download, AlertTriangle } from "lucide-react";
+import { ArrowLeft, MessageSquare, FileText, Paperclip, AlertCircle, Download, AlertTriangle } from "lucide-react";
 import { useCases } from "../../common/hooks/useCases";
 import CaseService from "../../services/case.service";
 import { IconButton } from "../../common/components/global-styled-components";
@@ -292,9 +292,6 @@ export const CaseDetail = ({
             onTakeover={takeover}
             onLeaveHandover={leaveHandover}
           />
-          <IconButton onClick={onTogglePanel} title={isPanelOpen ? "Hide details" : "Show details"}>
-            {isPanelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
-          </IconButton>
         </DetailHeaderActions>
       </DetailHeader>
 

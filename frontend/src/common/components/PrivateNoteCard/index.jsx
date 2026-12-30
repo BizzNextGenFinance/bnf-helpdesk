@@ -23,11 +23,24 @@ const formatMarkdownContent = (content) => {
 };
 
 const Card = styled.div`
-  background: var(--Color-Status-Warning-Light, #fef9c3);
-  border: 1px dashed var(--Color-Status-Warning-Border, #fbbf24);
+  background: var(--Color-Status-Success-Light, #dcfce7);
+  border: 1px dashed var(--Color-Status-Success-Border, #22c55e);
   border-radius: var(--Radius-LG);
   padding: var(--Space-3);
-  width: 100%;
+  width: 650px;
+  max-width: 90%;
+  animation: noteSlideIn 0.2s ease-out;
+
+  @keyframes noteSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 `;
 
 const Label = styled.div`
@@ -35,7 +48,7 @@ const Label = styled.div`
   align-items: center;
   gap: var(--Space-1);
   font-size: var(--Font-Size-XS);
-  color: var(--Color-Status-Warning, #d97706);
+  color: var(--Color-Status-Success, #16a34a);
   font-weight: var(--Font-Weight-Medium);
   margin-bottom: var(--Space-2);
 `;
@@ -126,14 +139,14 @@ const Content = styled.div`
   blockquote {
     margin: 0.5em 0;
     padding-left: 0.75em;
-    border-left: 3px solid var(--Color-Status-Warning-Border, #fbbf24);
+    border-left: 3px solid var(--Color-Status-Success-Border, #22c55e);
     opacity: 0.9;
   }
 
   hr {
     margin: 0.75em 0;
     border: none;
-    border-top: 1px solid var(--Color-Status-Warning-Border, #fbbf24);
+    border-top: 1px solid var(--Color-Status-Success-Border, #22c55e);
   }
 
   a {
