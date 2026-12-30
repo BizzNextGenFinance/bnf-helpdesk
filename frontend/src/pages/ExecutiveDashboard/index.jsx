@@ -17,6 +17,14 @@ import {
   Calendar,
 } from "lucide-react";
 import ExecutiveService from "../../services/executive.service";
+import Select from "../../common/components/Select";
+
+const PERIOD_OPTIONS = [
+  { value: 7, label: "Last 7 days" },
+  { value: 14, label: "Last 14 days" },
+  { value: 30, label: "Last 30 days" },
+  { value: 90, label: "Last 90 days" },
+];
 
 // ============ LAYOUT ============
 
@@ -53,21 +61,6 @@ const HeaderActions = styled.div`
   display: flex;
   gap: var(--Space-3);
   align-items: center;
-`;
-
-const PeriodSelect = styled.select`
-  padding: var(--Space-2) var(--Space-4);
-  border: 1px solid var(--Color-Border-Default);
-  border-radius: var(--Radius-MD);
-  background: var(--Color-Background-Default);
-  color: var(--Color-Text-Default);
-  font-size: var(--Font-Size-SM);
-  cursor: pointer;
-
-  &:focus {
-    outline: none;
-    border-color: var(--Color-Action-Primary);
-  }
 `;
 
 const RefreshButton = styled.button`
@@ -503,12 +496,12 @@ const ExecutiveDashboard = () => {
         </HeaderContent>
         <HeaderActions>
           <Calendar size={16} color="var(--Color-Text-Subtle)" />
-          <PeriodSelect value={period} onChange={handlePeriodChange}>
-            <option value={7}>Last 7 days</option>
-            <option value={14}>Last 14 days</option>
-            <option value={30}>Last 30 days</option>
-            <option value={90}>Last 90 days</option>
-          </PeriodSelect>
+          <Select
+            options={PERIOD_OPTIONS}
+            value={period}
+            onChange={handlePeriodChange}
+            fullWidth={false}
+          />
           <RefreshButton
             onClick={() => loadMetrics(true)}
             disabled={refreshing}

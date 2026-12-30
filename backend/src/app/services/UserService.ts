@@ -11,6 +11,7 @@ import {
     UserFilterDto,
 } from '../repositories';
 import { NotFound, Conflict, BusinessError, Forbidden, BadRequest } from '../common/error';
+import { cacheService } from './CacheService';
 import { authService } from './AuthService';
 import { notificationService } from './NotificationService';
 import { env } from '../common/config';
@@ -140,6 +141,11 @@ class UserService {
         const updatedUser = await userRepository.findById(user.id);
         logger.info({ userId: user.id }, 'User accepted invitation');
 
+        // Invalidate cache if new active agent/GRO
+        if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+            await cacheService.invalidateAvailableAgents();
+        }
+
         return this.toUserResponse(updatedUser!);
     }
 
@@ -214,6 +220,9 @@ class UserService {
             }
         }
 
+        const oldRole = user.role;
+        const oldStatus = user.status;
+
         await userRepository.update(userId, {
             ...(dto.firstName && { firstName: dto.firstName }),
             ...(dto.lastName && { lastName: dto.lastName }),
@@ -224,6 +233,18 @@ class UserService {
 
         const updatedUser = await userRepository.findById(userId);
         logger.info({ userId, updatedBy }, 'User updated');
+
+        // Invalidate cache if role or status changed for agent/GRO
+        const newRole = dto.role || oldRole;
+        const newStatus = dto.status || oldStatus;
+        const wasAgentOrGro = oldRole === UserRole.AGENT || oldRole === UserRole.GRO;
+        const isAgentOrGro = newRole === UserRole.AGENT || newRole === UserRole.GRO;
+        const statusChanged = dto.status && oldStatus !== newStatus;
+        const roleChanged = dto.role && oldRole !== newRole;
+
+        if ((wasAgentOrGro || isAgentOrGro) && (roleChanged || statusChanged)) {
+            await cacheService.invalidateAvailableAgents();
+        }
 
         return this.toUserResponse(updatedUser!);
     }
@@ -286,6 +307,11 @@ class UserService {
 
         await userRepository.activate(userId);
         logger.info({ userId, activatedBy }, 'User activated');
+
+        // Invalidate cache if agent/GRO is now active
+        if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+            await cacheService.invalidateAvailableAgents();
+        }
     }
 
     async deactivateUser(userId: string, deactivatedBy: string): Promise<void> {
@@ -312,6 +338,11 @@ class UserService {
             await transaction.commit();
 
             logger.info({ userId, deactivatedBy }, 'User deactivated');
+
+            // Invalidate cache if agent/GRO is now inactive
+            if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+                await cacheService.invalidateAvailableAgents();
+            }
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -372,6 +403,11 @@ class UserService {
             await transaction.commit();
 
             logger.info({ userId, deletedBy }, 'User deleted (soft)');
+
+            // Invalidate cache if agent/GRO was deleted
+            if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+                await cacheService.invalidateAvailableAgents();
+            }
         } catch (error) {
             await transaction.rollback();
             throw error;

@@ -9,6 +9,7 @@ import {
     BaseRepositoryOptions,
 } from '../repositories';
 import { NotFound, Conflict, BusinessError } from '../common/error';
+import { cacheService } from './CacheService';
 import logger from '../common/logger';
 
 const MAX_CATEGORY_DEPTH = 3;
@@ -405,6 +406,9 @@ class CategoryService {
 
         const member = await categoryMemberRepository.addMember(categoryId, userId, addedBy);
 
+        // Invalidate cache since available agents changed
+        await cacheService.invalidateAvailableAgents(categoryId);
+
         logger.info({ categoryId, userId, addedBy }, 'Member added to category');
 
         const addedByUser = await userRepository.findById(addedBy);
@@ -445,6 +449,9 @@ class CategoryService {
             throw new NotFound('Member not found in category', 'AE-CAT013');
         }
 
+        // Invalidate cache since available agents changed
+        await cacheService.invalidateAvailableAgents(categoryId);
+
         logger.info({ categoryId, userId, removedBy }, 'Member removed from category');
     }
 
@@ -454,13 +461,18 @@ class CategoryService {
             throw new NotFound('Category not found', 'AE-CAT001');
         }
 
+        // Try to get from cache
+        const cached = await cacheService.getAvailableAgents<UserBasicResponse[]>(categoryId);
+        if (cached) {
+            logger.debug({ categoryId }, 'Available agents fetched from cache');
+            return cached;
+        }
+
         // Get all active agents and GROs
-        const allAgents = await userRepository.findAll({
-            where: {
-                status: UserStatus.ACTIVE,
-                role: [UserRole.AGENT, UserRole.GRO],
-            },
-        } as never);
+        const allAgents = await userRepository.findMany({
+            status: UserStatus.ACTIVE,
+            role: [UserRole.AGENT, UserRole.GRO],
+        });
 
         // Get current members
         const currentMembers = await categoryMemberRepository.findMembersByCategory(categoryId);
@@ -469,13 +481,18 @@ class CategoryService {
         // Filter out already assigned
         const availableAgents = allAgents.filter((a) => !currentMemberIds.has(a.id));
 
-        return availableAgents.map((a) => ({
+        const result = availableAgents.map((a) => ({
             id: a.id,
             firstName: a.firstName,
             lastName: a.lastName,
             email: a.email,
             role: a.role,
         }));
+
+        // Save to cache
+        await cacheService.setAvailableAgents(categoryId, result);
+
+        return result;
     }
 
     async getCategoryLevel(categoryId: string): Promise<number> {

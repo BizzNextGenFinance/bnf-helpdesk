@@ -12,6 +12,7 @@ import { showToast } from "../../common/redux/actions/uiActions";
 import knowledgeService from "../../services/knowledge.service";
 import DocumentStatusBadge from "./DocumentStatusBadge";
 import Button from "../../common/components/Button";
+import Select from "../../common/components/Select";
 
 const CATEGORIES = [
     { value: "", label: "All Categories" },
@@ -105,30 +106,22 @@ export function DocumentList({ refreshTrigger }) {
             <Filters>
                 <FilterGroup>
                     <FilterLabel>Status:</FilterLabel>
-                    <FilterSelect
+                    <Select
+                        options={STATUSES}
                         value={filters.status}
                         onChange={(e) => handleFilterChange("status", e.target.value)}
-                    >
-                        {STATUSES.map((s) => (
-                            <option key={s.value} value={s.value}>
-                                {s.label}
-                            </option>
-                        ))}
-                    </FilterSelect>
+                        fullWidth={false}
+                    />
                 </FilterGroup>
 
                 <FilterGroup>
                     <FilterLabel>Category:</FilterLabel>
-                    <FilterSelect
+                    <Select
+                        options={CATEGORIES}
                         value={filters.category}
                         onChange={(e) => handleFilterChange("category", e.target.value)}
-                    >
-                        {CATEGORIES.map((c) => (
-                            <option key={c.value} value={c.value}>
-                                {c.label}
-                            </option>
-                        ))}
-                    </FilterSelect>
+                        fullWidth={false}
+                    />
                 </FilterGroup>
 
                 <RefreshButton onClick={fetchDocuments} disabled={loading}>
@@ -272,15 +265,6 @@ const FilterGroup = styled.div`
 const FilterLabel = styled.span`
     font-size: var(--Font-Size-SM);
     color: var(--Color-Text-Subtle);
-`;
-
-const FilterSelect = styled.select`
-    padding: var(--Space-2) var(--Space-3);
-    border: 1px solid var(--Color-Border-Default);
-    border-radius: var(--Radius-MD);
-    font-size: var(--Font-Size-SM);
-    background: var(--Color-Background-Default);
-    color: var(--Color-Text-Default);
 `;
 
 const RefreshButton = styled.button`

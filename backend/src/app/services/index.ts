@@ -93,3 +93,5 @@ export type {
 
 export { systemSettingsService } from './SystemSettingsService';
 export type { AISettings } from './SystemSettingsService';
+
+export { cacheService } from './CacheService';

@@ -11,6 +11,7 @@ import { useDispatch } from "react-redux";
 import { showToast } from "../../common/redux/actions/uiActions";
 import knowledgeService from "../../services/knowledge.service";
 import Button from "../../common/components/Button";
+import Select from "../../common/components/Select";
 
 const ALLOWED_TYPES = [
     "application/pdf",
@@ -186,20 +187,13 @@ export function DocumentUpload({ onUploadComplete }) {
                         />
                     </FormField>
 
-                    <FormField>
-                        <Label>Category</Label>
-                        <Select
-                            value={category}
-                            onChange={(e) => setCategory(e.target.value)}
-                            disabled={isUploading}
-                        >
-                            {CATEGORIES.map((cat) => (
-                                <option key={cat.value} value={cat.value}>
-                                    {cat.label}
-                                </option>
-                            ))}
-                        </Select>
-                    </FormField>
+                    <Select
+                        label="Category"
+                        options={CATEGORIES}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        disabled={isUploading}
+                    />
 
                     {isUploading && (
                         <ProgressContainer>
@@ -372,26 +366,6 @@ const Input = styled.input`
         outline: none;
         border-color: var(--Color-Action-Primary);
         box-shadow: 0 0 0 3px var(--Color-Action-Primary-Light);
-    }
-
-    &:disabled {
-        background: var(--Color-Background-Root);
-        cursor: not-allowed;
-    }
-`;
-
-const Select = styled.select`
-    width: 100%;
-    padding: var(--Space-3);
-    border: 1px solid var(--Color-Border-Default);
-    border-radius: var(--Radius-MD);
-    font-size: var(--Font-Size-SM);
-    background: var(--Color-Background-Default);
-    color: var(--Color-Text-Default);
-
-    &:focus {
-        outline: none;
-        border-color: var(--Color-Action-Primary);
     }
 
     &:disabled {
