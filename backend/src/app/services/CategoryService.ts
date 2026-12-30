@@ -468,10 +468,10 @@ class CategoryService {
             return cached;
         }
 
-        // Get all active agents and GROs
+        // Get all active agents (not GRO - they handle escalations, not category assignments)
         const allAgents = await userRepository.findMany({
             status: UserStatus.ACTIVE,
-            role: [UserRole.AGENT, UserRole.GRO],
+            role: UserRole.AGENT,
         });
 
         // Get current members

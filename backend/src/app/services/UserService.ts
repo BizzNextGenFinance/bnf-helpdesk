@@ -141,8 +141,8 @@ class UserService {
         const updatedUser = await userRepository.findById(user.id);
         logger.info({ userId: user.id }, 'User accepted invitation');
 
-        // Invalidate cache if new active agent/GRO
-        if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+        // Invalidate cache if new active agent
+        if (user.role === UserRole.AGENT) {
             await cacheService.invalidateAvailableAgents();
         }
 
@@ -234,15 +234,15 @@ class UserService {
         const updatedUser = await userRepository.findById(userId);
         logger.info({ userId, updatedBy }, 'User updated');
 
-        // Invalidate cache if role or status changed for agent/GRO
+        // Invalidate cache if role or status changed for agent
         const newRole = dto.role || oldRole;
         const newStatus = dto.status || oldStatus;
-        const wasAgentOrGro = oldRole === UserRole.AGENT || oldRole === UserRole.GRO;
-        const isAgentOrGro = newRole === UserRole.AGENT || newRole === UserRole.GRO;
+        const wasAgent = oldRole === UserRole.AGENT;
+        const isAgent = newRole === UserRole.AGENT;
         const statusChanged = dto.status && oldStatus !== newStatus;
         const roleChanged = dto.role && oldRole !== newRole;
 
-        if ((wasAgentOrGro || isAgentOrGro) && (roleChanged || statusChanged)) {
+        if ((wasAgent || isAgent) && (roleChanged || statusChanged)) {
             await cacheService.invalidateAvailableAgents();
         }
 
@@ -308,8 +308,8 @@ class UserService {
         await userRepository.activate(userId);
         logger.info({ userId, activatedBy }, 'User activated');
 
-        // Invalidate cache if agent/GRO is now active
-        if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+        // Invalidate cache if agent is now active
+        if (user.role === UserRole.AGENT) {
             await cacheService.invalidateAvailableAgents();
         }
     }
@@ -339,8 +339,8 @@ class UserService {
 
             logger.info({ userId, deactivatedBy }, 'User deactivated');
 
-            // Invalidate cache if agent/GRO is now inactive
-            if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+            // Invalidate cache if agent is now inactive
+            if (user.role === UserRole.AGENT) {
                 await cacheService.invalidateAvailableAgents();
             }
         } catch (error) {
@@ -404,8 +404,8 @@ class UserService {
 
             logger.info({ userId, deletedBy }, 'User deleted (soft)');
 
-            // Invalidate cache if agent/GRO was deleted
-            if (user.role === UserRole.AGENT || user.role === UserRole.GRO) {
+            // Invalidate cache if agent was deleted
+            if (user.role === UserRole.AGENT) {
                 await cacheService.invalidateAvailableAgents();
             }
         } catch (error) {
