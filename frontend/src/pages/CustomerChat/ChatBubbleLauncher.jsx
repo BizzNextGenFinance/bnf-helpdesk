@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import styled, { keyframes } from "styled-components";
-import { MessageCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import ChatWidget from "./ChatWidget";
+import bnfLogo from "../../assets/bnf-logo.jpg";
 
 // Animations
 const slideUp = keyframes`
@@ -28,10 +29,10 @@ const slideDown = keyframes`
 
 const pulse = keyframes`
   0%, 100% {
-    box-shadow: 0 4px 12px rgba(40, 68, 78, 0.4);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   }
   50% {
-    box-shadow: 0 4px 20px rgba(40, 68, 78, 0.6);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
   }
 `;
 
@@ -42,22 +43,29 @@ const FloatingBubble = styled.button`
   right: 24px;
   width: 60px;
   height: 60px;
-  border-radius: 50%;
-  background: var(--Color-Action-Primary, #28444e);
-  color: white;
+  border-radius: 12px;
+  background: #ffffff;
   border: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(40, 68, 78, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   transition: transform 0.2s, box-shadow 0.2s;
   z-index: 9998;
   animation: ${pulse} 2s ease-in-out infinite;
+  overflow: hidden;
+  padding: 8px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 
   &:hover {
     transform: scale(1.08);
-    box-shadow: 0 6px 20px rgba(40, 68, 78, 0.5);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
     animation: none;
   }
 
@@ -152,7 +160,7 @@ export const ChatBubbleLauncher = () => {
         </>
       ) : (
         <FloatingBubble onClick={handleOpen} aria-label="Open chat">
-          <MessageCircle size={28} />
+          <img src={bnfLogo} alt="BNF Finance" />
         </FloatingBubble>
       )}
     </>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Send, Paperclip, FileText, X, Download } from "lucide-react";
+import { Send, Paperclip, FileText, X, Download, CreditCard, FileCheck, AlertCircle, HelpCircle, ChevronDown } from "lucide-react";
 import bnfLogo from "../../assets/bnf-logo.jpg";
 import ReactMarkdown from "react-markdown";
 import customerSocketService from "../../services/customerSocket.service";
@@ -35,9 +35,22 @@ import {
   AttachmentLink,
   AttachmentName,
   AttachmentSize,
+  WelcomeContainer,
+  WelcomeIcon,
+  WelcomeTitle,
+  WelcomeSubtitle,
+  QuickActionsGrid,
+  QuickActionButton,
+  QuickActionIcon,
+  QuickActionLabel,
 } from "./styles";
 
 const SESSION_STORAGE_KEY = "bnf_widget_session";
+
+const INPUT_HEIGHT = {
+  MIN: 36,
+  MAX: 84,
+};
 
 /**
  * Sanitize message content - remove any leaked internal markers
@@ -222,20 +235,25 @@ export const ChatWidget = ({ onClose }) => {
     };
   }, []);
 
-  // Send message with optional attachment
-  const handleSendMessage = async () => {
-    if ((!messageText.trim() && !selectedFile) || isSending || !isSessionReady) return;
+  const resetInputHeight = useCallback(() => {
+    if (inputRef.current) {
+      inputRef.current.style.height = `${INPUT_HEIGHT.MIN}px`;
+    }
+  }, []);
 
-    const content = messageText.trim();
-    const file = selectedFile;
+  const handleSend = useCallback(async (quickActionText = null) => {
+    const content = quickActionText || messageText.trim();
+    const file = quickActionText ? null : selectedFile;
+
+    if ((!content && !file) || isSending || !isSessionReady) return;
+
     const tempId = `temp_${Date.now()}`;
 
-    // Optimistic update
     setMessages((prev) => [
       ...prev,
       {
         id: tempId,
-        content: content || (file ? `Attachment: ${file.name}` : ""),
+        content: content || `Attachment: ${file.name}`,
         senderType: "CUSTOMER",
         senderName: "You",
         timestamp: new Date().toISOString(),
@@ -243,20 +261,19 @@ export const ChatWidget = ({ onClose }) => {
         attachment: file ? { fileName: file.name, sizeBytes: file.size } : null,
       },
     ]);
-    setMessageText("");
-    setSelectedFile(null);
+
+    if (!quickActionText) {
+      setMessageText("");
+      setSelectedFile(null);
+    }
     setIsSending(true);
     setError("");
 
     try {
-      let response;
-      if (file) {
-        response = await customerSocketService.sendAttachment(file, content);
-      } else {
-        response = await customerSocketService.sendMessage(content);
-      }
+      const response = file
+        ? await customerSocketService.sendAttachment(file, content)
+        : await customerSocketService.sendMessage(content);
 
-      // Update temp message with real ID and attachment info
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === tempId
@@ -265,36 +282,40 @@ export const ChatWidget = ({ onClose }) => {
                 id: response.messageId,
                 isTemp: false,
                 attachment: msg.attachment
-                  ? {
-                      ...msg.attachment,
-                      id: response.attachmentId,
-                      downloadUrl: response.downloadUrl || "",
-                    }
+                  ? { ...msg.attachment, id: response.attachmentId, downloadUrl: response.downloadUrl || "" }
                   : null,
               }
             : msg
         )
       );
     } catch (err) {
-      // Remove temp message on error
       setMessages((prev) => prev.filter((msg) => msg.id !== tempId));
-      setMessageText(content);
-      setSelectedFile(file);
+      if (!quickActionText) {
+        setMessageText(content);
+        setSelectedFile(file);
+      }
       setError(err.message || "Failed to send message");
     } finally {
       setIsSending(false);
+      resetInputHeight();
     }
-  };
+  }, [messageText, selectedFile, isSending, isSessionReady, resetInputHeight]);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSendMessage();
+      handleSend();
     }
+  };
+
+  const resizeTextarea = (textarea) => {
+    textarea.style.height = `${INPUT_HEIGHT.MIN}px`;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, INPUT_HEIGHT.MAX)}px`;
   };
 
   const handleInputChange = useCallback((e) => {
     setMessageText(e.target.value);
+    resizeTextarea(e.target);
 
     // Send typing indicator
     customerSocketService.sendTyping(true);
@@ -363,28 +384,49 @@ export const ChatWidget = ({ onClose }) => {
         </HeaderInfo>
         {onClose && (
           <CloseButton onClick={onClose} aria-label="Close chat">
-            <X size={20} />
+            <ChevronDown size={24} />
           </CloseButton>
         )}
       </ChatHeader>
 
       <MessagesArea>
-        {/* Welcome message shown initially */}
+        {/* Welcome screen with quick actions shown initially */}
         {messages.length === 0 && isSessionReady && (
-          <MessageGroup $isCustomer={false}>
-            <MessageBubble $isCustomer={false}>
-              Hello! I&apos;m your AI assistant at BNF Finance. How can I help you today?
-              {"\n\n"}I can help you with:
-              {"\n"}- General questions about loans and EMI
-              {"\n"}- Check your loan or payment status (requires verification)
-              {"\n"}- Register a complaint
-              {"\n"}- Request documents like NOC or statements
-              {"\n\n"}Just type your question below!
-            </MessageBubble>
-            <MessageMeta>
-              <SenderName>AI Assistant</SenderName>
-            </MessageMeta>
-          </MessageGroup>
+          <WelcomeContainer>
+            <WelcomeIcon>
+              <img src={bnfLogo} alt="BNF Finance" />
+            </WelcomeIcon>
+            <WelcomeTitle>Welcome to BNF Finance Support</WelcomeTitle>
+            <WelcomeSubtitle>
+              How can we help you today? Choose an option below or type your question.
+            </WelcomeSubtitle>
+            <QuickActionsGrid>
+              <QuickActionButton onClick={() => handleSend("I have a question about my loan and EMI")}>
+                <QuickActionIcon>
+                  <HelpCircle size={20} />
+                </QuickActionIcon>
+                <QuickActionLabel>Loan & EMI Questions</QuickActionLabel>
+              </QuickActionButton>
+              <QuickActionButton onClick={() => handleSend("I want to check my payment status")}>
+                <QuickActionIcon>
+                  <CreditCard size={20} />
+                </QuickActionIcon>
+                <QuickActionLabel>Check Payment Status</QuickActionLabel>
+              </QuickActionButton>
+              <QuickActionButton onClick={() => handleSend("I want to register a complaint")}>
+                <QuickActionIcon>
+                  <AlertCircle size={20} />
+                </QuickActionIcon>
+                <QuickActionLabel>Register a Complaint</QuickActionLabel>
+              </QuickActionButton>
+              <QuickActionButton onClick={() => handleSend("I need to request documents like NOC or statements")}>
+                <QuickActionIcon>
+                  <FileCheck size={20} />
+                </QuickActionIcon>
+                <QuickActionLabel>Request Documents</QuickActionLabel>
+              </QuickActionButton>
+            </QuickActionsGrid>
+          </WelcomeContainer>
         )}
 
         {messages.map((msg) => {
@@ -467,7 +509,7 @@ export const ChatWidget = ({ onClose }) => {
           title="Attach PDF (max 5MB)"
           aria-label="Attach file"
         >
-          <Paperclip size={18} />
+          <Paperclip size={16} />
         </IconButton>
         <MessageInput
           ref={inputRef}
@@ -479,11 +521,11 @@ export const ChatWidget = ({ onClose }) => {
           rows={1}
         />
         <SendButton
-          onClick={handleSendMessage}
+          onClick={() => handleSend()}
           disabled={(!messageText.trim() && !selectedFile) || isSending || !isSessionReady}
           aria-label="Send message"
         >
-          <Send size={18} />
+          <Send size={16} />
         </SendButton>
       </InputRow>
     </WidgetContainer>

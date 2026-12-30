@@ -85,20 +85,20 @@ export const StatusDot = styled.span`
 `;
 
 export const CloseButton = styled.button`
-  background: rgba(255, 255, 255, 0.15);
+  background: transparent;
   border: none;
-  color: white;
+  color: rgba(255, 255, 255, 0.8);
   cursor: pointer;
-  padding: var(--Space-2, 8px);
-  border-radius: 8px;
+  padding: var(--Space-1, 4px);
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s;
+  transition: color 0.2s;
   flex-shrink: 0;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.25);
+    color: white;
   }
 `;
 
@@ -287,17 +287,20 @@ export const TypingDots = styled.div`
 // Input Area
 export const InputRow = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--Space-2, 8px);
-  padding: var(--Space-3, 12px) var(--Space-4, 16px);
+  padding: var(--Space-2, 8px) var(--Space-3, 12px);
   border-top: 1px solid var(--Color-Border-Default, #e2e8f0);
   background: white;
   flex-shrink: 0;
 `;
 
 export const MessageInput = styled.textarea`
+  --input-min-height: 36px;
+  --input-max-height: 84px;
+
   flex: 1;
-  padding: 11px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--Color-Border-Default, #e2e8f0);
   border-radius: 8px;
   font-size: var(--Font-Size-SM, 14px);
@@ -305,10 +308,19 @@ export const MessageInput = styled.textarea`
   color: var(--Color-Text-Default, #1e293b);
   background: white;
   resize: none;
-  height: 44px;
+  min-height: var(--input-min-height);
+  max-height: var(--input-max-height);
   box-sizing: border-box;
   outline: none;
   transition: border-color 0.2s;
+  line-height: 1.4;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   &:focus {
     border-color: var(--Color-Action-Primary, #2563eb);
@@ -325,8 +337,8 @@ export const MessageInput = styled.textarea`
 `;
 
 export const IconButton = styled.button`
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   background: var(--Color-Background-Subtle, #f1f5f9);
   border: 1px solid var(--Color-Border-Default, #e2e8f0);
   border-radius: 8px;
@@ -351,8 +363,8 @@ export const IconButton = styled.button`
 `;
 
 export const SendButton = styled.button`
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   background: var(--Color-Action-Primary, #2563eb);
   color: white;
   border: none;
@@ -502,4 +514,104 @@ export const AttachmentSize = styled.span`
   font-size: var(--Font-Size-XS, 11px);
   opacity: 0.7;
   flex-shrink: 0;
+`;
+
+// Welcome Screen with Quick Actions
+export const WelcomeContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: var(--Space-6, 24px);
+  text-align: center;
+  animation: ${fadeIn} 0.3s ease-out;
+`;
+
+export const WelcomeIcon = styled.div`
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, var(--Color-Action-Primary, #2563eb) 0%, #1d4ed8 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--Space-4, 16px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+
+  img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+  }
+`;
+
+export const WelcomeTitle = styled.h2`
+  font-size: var(--Font-Size-LG, 18px);
+  font-weight: 600;
+  color: var(--Color-Text-Default, #1e293b);
+  margin: 0 0 var(--Space-2, 8px) 0;
+`;
+
+export const WelcomeSubtitle = styled.p`
+  font-size: var(--Font-Size-SM, 14px);
+  color: var(--Color-Text-Subtle, #64748b);
+  margin: 0 0 var(--Space-5, 20px) 0;
+  line-height: 1.5;
+`;
+
+export const QuickActionsGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--Space-3, 12px);
+  width: 100%;
+  max-width: 320px;
+`;
+
+export const QuickActionButton = styled.button`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--Space-2, 8px);
+  padding: var(--Space-4, 16px) var(--Space-3, 12px);
+  background: var(--Color-Background-Default, #ffffff);
+  border: 1px solid var(--Color-Border-Default, #e2e8f0);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+
+  &:hover {
+    border-color: var(--Color-Action-Primary, #2563eb);
+    background: var(--Color-Action-Primary-Light, #eff6ff);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+`;
+
+export const QuickActionIcon = styled.div`
+  width: 40px;
+  height: 40px;
+  background: var(--Color-Action-Primary-Light, #eff6ff);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--Color-Action-Primary, #2563eb);
+
+  ${QuickActionButton}:hover & {
+    background: var(--Color-Action-Primary, #2563eb);
+    color: white;
+  }
+`;
+
+export const QuickActionLabel = styled.span`
+  font-size: var(--Font-Size-SM, 14px);
+  font-weight: 500;
+  color: var(--Color-Text-Default, #1e293b);
+  line-height: 1.3;
 `;
