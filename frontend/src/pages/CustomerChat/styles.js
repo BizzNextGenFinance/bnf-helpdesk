@@ -287,7 +287,7 @@ export const TypingDots = styled.div`
 // Input Area
 export const InputRow = styled.div`
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--Space-2, 8px);
   padding: var(--Space-2, 8px) var(--Space-3, 12px);
   border-top: 1px solid var(--Color-Border-Default, #e2e8f0);
@@ -297,7 +297,7 @@ export const InputRow = styled.div`
 
 export const MessageInput = styled.textarea`
   --input-min-height: 36px;
-  --input-max-height: 84px;
+  --input-max-height: 56px;
 
   flex: 1;
   padding: 8px 12px;

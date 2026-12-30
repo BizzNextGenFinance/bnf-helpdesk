@@ -49,7 +49,7 @@ const SESSION_STORAGE_KEY = "bnf_widget_session";
 
 const INPUT_HEIGHT = {
   MIN: 36,
-  MAX: 84,
+  MAX: 56,
 };
 
 /**
