@@ -61,6 +61,13 @@ class Settings(BaseSettings):
     EMBEDDING_DIMENSION: int = 1024
     EMBEDDING_MAX_INPUT_TOKENS: int = 8000
 
+    # Reranker (Cohere Rerank - only available in us-east-1)
+    RERANKER_ENABLED: bool = True
+    RERANKER_MODEL_ID: str = "cohere.rerank-v3-5:0"
+    RERANKER_REGION: str = "us-east-1"
+    RERANKER_TOP_N: int = 5
+    RERANKER_CANDIDATES: int = 15  # Get more candidates from vector search for reranking
+
     # Prompts
     PROMPT_VERSION: str = "1.0.0"
     PROMPT_DIR: str = "app/prompts"

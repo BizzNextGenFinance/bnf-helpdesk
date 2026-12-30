@@ -21,6 +21,7 @@ from app.core import settings, logger
 from app.core.database import get_db_session
 from app.core.exceptions import RAGSearchError
 from app.services.embedding_service import IEmbeddingService, get_embedding_service
+from app.services.reranker_service import IRerankerService, get_reranker_service
 from app.repositories.knowledge_repository import (
     KnowledgeRepository,
     SearchResult,
@@ -86,16 +87,21 @@ class RAGService(IRAGService):
 
     Provides knowledge context for LLM queries via vector search.
     Embedding generation is handled by background workers.
+    Optional reranking improves accuracy using cross-encoder.
     """
 
     def __init__(
         self,
         embedding_service: Optional[IEmbeddingService] = None,
+        reranker_service: Optional[IRerankerService] = None,
     ):
         self._embedding_service = embedding_service or get_embedding_service()
+        self._reranker_service = reranker_service or get_reranker_service()
         self._metrics = RAGMetrics()
 
-        logger.info("Initialized RAG service")
+        logger.info(
+            f"Initialized RAG service (reranker={'enabled' if settings.RERANKER_ENABLED else 'disabled'})"
+        )
 
     async def search(
         self,
@@ -109,8 +115,9 @@ class RAGService(IRAGService):
 
         Process:
         1. Generate embedding for query
-        2. Search vector store for similar chunks
-        3. Format results with combined context
+        2. Search vector store for similar chunks (get extra candidates if reranking)
+        3. Rerank results using cross-encoder (if enabled)
+        4. Format results with combined context
 
         Args:
             query: Search query text
@@ -127,22 +134,32 @@ class RAGService(IRAGService):
         try:
             query_embedding = await self._embedding_service.embed_text(query)
 
+            # Get more candidates if reranking is enabled
+            search_limit = (
+                settings.RERANKER_CANDIDATES if settings.RERANKER_ENABLED else limit
+            )
+
             async with get_db_session() as session:
                 repo = KnowledgeRepository(session)
                 results = await repo.search_similar(
                     query_embedding=query_embedding,
-                    limit=limit,
+                    limit=search_limit,
                     category=category,
                     min_score=min_score,
                 )
+
+            # Rerank results if enabled and we have results
+            if settings.RERANKER_ENABLED and results:
+                results = await self._rerank_results(query, results, limit)
 
             context_text = self._build_context(results)
             search_time_ms = int((time.time() - start_time) * 1000)
 
             self._metrics.record_search(search_time_ms)
 
+            rerank_status = "+rerank" if settings.RERANKER_ENABLED else ""
             logger.info(
-                f"RAG search: query='{query[:50]}...', "
+                f"RAG search{rerank_status}: query='{query[:50]}...', "
                 f"found={len(results)}, time={search_time_ms}ms, min_score={min_score}"
             )
             if results:
@@ -162,6 +179,61 @@ class RAGService(IRAGService):
         except Exception as e:
             logger.error(f"RAG search failed: {e}", exc_info=True)
             raise RAGSearchError(str(e))
+
+    async def _rerank_results(
+        self,
+        query: str,
+        results: List[SearchResult],
+        limit: int,
+    ) -> List[SearchResult]:
+        """
+        Rerank search results using cross-encoder.
+
+        Args:
+            query: Original search query
+            results: Vector search results to rerank
+            limit: Number of results to return after reranking
+
+        Returns:
+            Reranked and filtered results
+        """
+        try:
+            # Extract chunk texts for reranking
+            documents = [r.chunk_text for r in results]
+
+            # Call reranker
+            rerank_results = await self._reranker_service.rerank(
+                query=query,
+                documents=documents,
+                top_n=limit,
+            )
+
+            # Reorder results based on rerank scores
+            reranked = []
+            for rr in rerank_results:
+                result = results[rr.index]
+                # Update score with rerank score (preserve original in case needed)
+                reranked.append(SearchResult(
+                    article_id=result.article_id,
+                    title=result.title,
+                    chunk_text=result.chunk_text,
+                    chunk_index=result.chunk_index,
+                    score=rr.relevance_score,  # Use rerank score
+                    category=result.category,
+                ))
+
+            logger.debug(
+                f"Reranked {len(results)} results, "
+                f"top score changed: {results[0].score:.3f} -> {reranked[0].score:.3f}"
+                if reranked else ""
+            )
+
+            return reranked
+
+        except Exception as e:
+            logger.warning(f"Reranking failed, using original order: {e}")
+            # Fallback to original results if reranking fails
+            return results[:limit]
 
     def _build_context(self, results: List[SearchResult]) -> str:
         """Build combined context text from search results"""
@@ -184,6 +256,7 @@ class RAGService(IRAGService):
         """Get service metrics"""
         metrics = self._metrics.to_dict()
         metrics["embedding_metrics"] = self._embedding_service.get_metrics()
+        metrics["reranker_metrics"] = self._reranker_service.get_metrics()
         return metrics
 
 
